@@ -7,3 +7,9 @@ venv/
 
 # Files
 *.pyc
+*.json 
+*.pkl 
+*.pickle 
+*.h5 
+*.xlsx 
+*.csv 
