@@ -4,7 +4,7 @@ from torch import functional as F
 from torch.utils.data import Dataset, DataLoader
 from pytorch_lightning import LightningModule, Trainer, metrics
 from sklearn.model_selection import train_test_split
-from ..preprocess.scaler import StandardScaler
+from islander.preprocess.scaler import StandardScaler
 import pandas as pd
 import os
 from collections import OrderedDict
@@ -172,8 +172,8 @@ class ClassicNN(LightningModule):
 
 if __name__ == '__main__':
     # Data
-    folder = '01_Data storage/experiment/'
-    series_dict = get_pandas_series()
+    folder = 'examples/'
+    series_dict = get_pandas_series(folder)
     print('Keys:', series_dict.keys())
     data = series_dict['Feed In']
     scaler = StandardScaler()
