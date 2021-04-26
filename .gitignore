@@ -1,0 +1,9 @@
+# Folder
+.idea/
+__pycache__/
+env/
+venv/
+.cicd/
+
+# Files
+*.pyc
