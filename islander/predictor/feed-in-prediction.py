@@ -23,16 +23,10 @@ class ClassicNN(LightningModule):
             nn.ReLU(True),
             nn.Linear(W, W),
             nn.ReLU(True),
-            nn.Linear(W, W),
-            nn.ReLU(True),
-            nn.Linear(W, W),
-            nn.ReLU(True),
         )
         W = 50
         self.nn_consumption_seasonal = nn.Sequential(
             nn.Linear(24, W),
-            nn.ReLU(True),
-            nn.Linear(W, W),
             nn.ReLU(True),
             nn.Linear(W, W),
             nn.ReLU(True),
@@ -53,23 +47,15 @@ class ClassicNN(LightningModule):
         W = 6
         self.nn_tourism_prev = nn.Sequential(nn.Linear(3, W),
                                              nn.ReLU(True),
-                                             nn.Linear(W, W),
-                                             nn.ReLU(True),
                                              )
         W = 4
         self.nn_tourism_seasonal = nn.Sequential(nn.Linear(1, W),
                                                  nn.ReLU(True),
-                                                 nn.Linear(W, W),
-                                                 nn.ReLU(True),
                                                  )
         W = 10
         self.nn_tourism = nn.Sequential(nn.Linear(10, W),
-                                       nn.ReLU(True),
-                                       nn.Linear(W, W),
-                                       nn.ReLU(True),
-                                       nn.Linear(W, W),
-                                       nn.ReLU(True),
-                                       )
+                                        nn.ReLU(True),
+                                        )
         W = 50
         self.nn_output = nn.Sequential(nn.Linear(110, W),
                                       nn.ReLU(True),
@@ -81,9 +67,9 @@ class ClassicNN(LightningModule):
                                       nn.Linear(24, 24),
                                       )
 
-        self.loss = nn.L1Loss()
-        # self.loss = nn.MSELoss()
         self.train_dataset = train_dataset
+        # self.loss = nn.L1Loss()
+        self.loss = nn.MSELoss()
         self.mse = nn.MSELoss()
 
     def train_dataloader(self):
