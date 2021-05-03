@@ -106,8 +106,10 @@ class SeriesDataset(Dataset):
         return pd.DataFrame(new_dict).set_index('Date')
 
     def __len__(self):
-        len = len(self.feed_in_series_hour.index) - 24
-        print('Length of dataset is', len, 'days')
+        ahead = self.next_days * 24
+        before = 24 * 365  # A year
+        len = len(self.feed_in_series_hour.index) - ahead - before
+        print('Length of dataset is', len, 'hours')
         return len
 
     def get_tourist(self, month, year):
@@ -154,59 +156,70 @@ class SeriesDataset(Dataset):
 class ClassicNN(LightningModule):
     def __init__(self,
                  prev_seq: int,
-                 next_seq: int,
+                 next_seq: int = 24,
                  train_dataset,
-                 W=None,
                  batch_size=32):
         super().__init__()
         self._set_hparams({'batch_size': batch_size, 'learning_rate': 5e-3})
-        self.layers_1 = nn.Sequential(nn.Linear(prev_seq, W),  # In
+        W = 100
+        self.nn_consumption_prev = nn.Sequential(
+            nn.Linear(10 * 24, W),  # In
+            nn.ReLU(True),
+            nn.Linear(W, W),
+            nn.ReLU(True),
+            nn.Linear(W, W),
+            nn.ReLU(True),
+            nn.Linear(W, W),
+            nn.ReLU(True),
+            nn.Linear(W, W // 2),
+            nn.ReLU(True),
+        )
+        W = 50
+        self.nn_consumption_seasonal = nn.Sequential(
+            nn.Linear(24, W),
+            nn.ReLU(True),
+            nn.Linear(W, W // 2),
+            nn.ReLU(True),
+        )
+        W = 100
+        self.nn_consumption = nn.Sequential(
+            nn.Linear(150, W),
+            nn.ReLU(True),
+            nn.Linear(W, W),
+            nn.ReLU(True),
+            nn.Linear(W, W),
+            nn.ReLU(True),
+        )
+        W = 6
+        self.nn_tourism_prev = nn.Sequential(nn.Linear(3, W),
+                                             nn.ReLU(True),
+                                             nn.Linear(W, W),
+                                             nn.ReLU(True),
+                                             )
+        W = 3
+        self.nn_tourism_seasonal = nn.Sequential(nn.Linear(1, W),
+                                                 nn.ReLU(True),
+                                                 nn.Linear(W, W),
+                                                 nn.ReLU(True),
+                                                 )
+        W = 10
+        self.nn_tourism = nn.Sequential(nn.Linear(9, W),
+                                       nn.ReLU(True),
+                                       nn.Linear(W, W),
+                                       nn.ReLU(True),
+                                       nn.Linear(W, W),
+                                       nn.ReLU(True),
+                                       )
+        W = 50
+        self.nn_output = nn.Sequential(nn.Linear(110, W),
                                       nn.ReLU(True),
                                       nn.Linear(W, W),
                                       nn.ReLU(True),
                                       nn.Linear(W, W),
                                       nn.ReLU(True),
-                                      nn.Linear(W, W),
-                                      nn.ReLU(True),
-                                      nn.Linear(W, next_seq),
-                                      nn.Linear(next_seq, next_seq),  # Out
+                                      nn.Linear(W, 24),
+                                      nn.Linear(24, 24),
                                       )
-        # self.layers_2 = nn.Sequential(nn.Linear(prev_seq, W),
-        #                               nn.ReLU(True),
-        #                               nn.Linear(W, W),
-        #                               nn.ReLU(True),
-        #                               nn.Linear(W, W),
-        #                               nn.ReLU(True),
-        #                               nn.Linear(W, next_seq),
-        #                               nn.Linear(next_seq, next_seq),
-        #                               )
-        # self.layers_3 = nn.Sequential(nn.Linear(prev_seq, W),
-        #                               nn.ReLU(True),
-        #                               nn.Linear(W, W),
-        #                               nn.ReLU(True),
-        #                               nn.Linear(W, W),
-        #                               nn.ReLU(True),
-        #                               nn.Linear(W, next_seq),
-        #                               nn.Linear(next_seq, next_seq),
-        #                               )
-        # self.layers_4 = nn.Sequential(nn.Linear(prev_seq, W),
-        #                               nn.ReLU(True),
-        #                               nn.Linear(W, W),
-        #                               nn.ReLU(True),
-        #                               nn.Linear(W, W),
-        #                               nn.ReLU(True),
-        #                               nn.Linear(W, next_seq),
-        #                               nn.Linear(next_seq, next_seq),
-        #                               )
-        # self.layers_5 = nn.Sequential(nn.Linear(prev_seq, W),
-        #                               nn.ReLU(True),
-        #                               nn.Linear(W, W),
-        #                               nn.ReLU(True),
-        #                               nn.Linear(W, W),
-        #                               nn.ReLU(True),
-        #                               nn.Linear(W, next_seq),
-        #                               nn.Linear(next_seq, next_seq),
-        #                               )
 
         # self.loss = nn.L1Loss()
         self.loss = nn.MSELoss()
@@ -226,11 +239,25 @@ class ClassicNN(LightningModule):
         return [optimizer], [scheduler]
 
     def forward(self, x):
-        y = self.layers_1(x)
-        # y += self.layers_2(x)
-        # y += self.layers_3(x)
-        # y += self.layers_4(x)
-        # y += self.layers_5(x)
+        # x = {'consumption': {'previous': torch.tensor(consumption_prev).float(),
+        #                      'seasonal': torch.tensor(consumption_week).float()},
+        #      'tourism': {'previous': torch.tensor(tourist_prev).float(),
+        #                  'seasonal': torch.tensor(tourist_prev).float()}}
+        consumption_seasonal = x['consumption']['seasonal']
+        processed_consumption_seasonal = self.nn_consumption_seasonal(consumption_seasonal)
+        consumption_prev = x['consumption']['previous']
+        processed_consumption_prev = self.nn_consumption_prev(consumption_prev)
+        processed_consumption = torch.cat([processed_consumption_seasonal, processed_consumption_prev])
+        out_1 = self.nn_consumption(processed_consumption)
+        # Tourists
+        tourism_seasonal = x['tourism']['seasonal']
+        processed_tourism_seasonal = self.nn_tourism_seasonal(tourism_seasonal)
+        tourism_prev = x['tourism']['previous']
+        processed_tourism_prev = self.nn_tourism_prev(tourism_prev)
+        processed_tourism = torch.cat([processed_tourism_seasonal, processed_tourism_prev])
+        out_2 = self.nn_tourism(processed_tourism)
+        out_3 = torch.cat([out_1, out_2])
+        y = self.nn_output(out_3)
         return y
 
     def validation_step(self, batch, batch_nb):
@@ -290,8 +317,7 @@ if __name__ == '__main__':
                                   tourist_series=tourist_scaled,
                                   prev_days=prev_days, next_days=next_days)
     # train_dataloader = DataLoader(dataset=train_dataset, batch_size=32, num_workers=4)
-    model = ClassicNN(W=W, prev_seq=prev_days * 10, next_seq=next_days * 24,
-                      batch_size=batch_size, train_dataset=train_dataset)
+    model = ClassicNN(batch_size=batch_size, train_dataset=train_dataset)
     trainer = Trainer(max_epochs=1)  # , gpus=-1)  # For GPUs
     trainer.fit(model=model)
 
