@@ -5,6 +5,7 @@ env/
 venv/
 .cicd/
 lightning_logs/
+*.egg-info/
 
 # Files
 *.pyc
