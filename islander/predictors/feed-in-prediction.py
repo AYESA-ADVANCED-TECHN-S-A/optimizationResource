@@ -5,6 +5,7 @@ from torch.utils.data import Dataset, DataLoader
 from pytorch_lightning import LightningModule, Trainer, metrics
 from sklearn.model_selection import train_test_split
 from islander.preprocess.scaler import StandardScaler
+from islander.preprocess.load import get_feedin_df, get_tourism_df
 import pandas as pd
 import numpy as np
 import os
@@ -21,24 +22,28 @@ class SeriesDataset(Dataset):
       of `(batch_size, seq_len, n_features)` shape.
     """
     def __init__(self,
-                 feedin_series: pd.Series,
-                 tourist_series: pd.Series):
-        # torch.tensor(full_series).float()
-        self.feedin_series = feedin_series
+                 feed_in_series: pd.Series,
+                 tourist_series: pd.Series,
+                 prev_days: int = 10,
+                 next_days: int = 1,
+                 prev_weeks: int = 2,
+                 prev_month: int = 3,
+    ):
+        self.feed_in_series = feed_in_series
         self.tourist_series = tourist_series
-        self.prev_days = 10
-        self.next_days = 1
-        self.prev_weeks = 2
-        self.prev_month = 3
+        self.prev_days = prev_days
+        self.next_days = next_days
+        self.prev_weeks = prev_weeks
+        self.prev_month = prev_month
         # Store feed_in series by 1 hour granularity:
-        self.feedin_series_hour = self.get_series_hour()
+        self.feed_in_series_hour = self.get_series_hour()
 
     def get_series_hour(self):
-        first_year = self.feedin_series.index[0].year
-        last_year = self.feedin_series.index[-1].year
-        last_month = self.feedin_series.index[-1].month
-        last_day = self.feedin_series.index[-1].day
-        last_hour = self.feedin_series.index[-1].hour
+        first_year = self.feed_in_series.index[0].year
+        last_year = self.feed_in_series.index[-1].year
+        last_month = self.feed_in_series.index[-1].month
+        last_day = self.feed_in_series.index[-1].day
+        last_hour = self.feed_in_series.index[-1].hour
 
         new_dict = {'Date': list(),
                     'Feed-in': list()}
@@ -64,8 +69,8 @@ class SeriesDataset(Dataset):
                                                        ' ' + str(hour + 1) + ':00',
                                                       format='%Y-%m-%d %hh:%mm')
                         print(last_element)
-                        mask = (self.feedin_series.index >= first_element) & (self.feedin_series.index < last_element)
-                        avg_feed_in = np.mean(self.feedin_series[mask])
+                        mask = (self.feed_in_series.index >= first_element) & (self.feed_in_series.index < last_element)
+                        avg_feed_in = np.mean(self.feed_in_series[mask])
                         # Store
                         new_dict['Date'].append(first_element)
                         new_dict['Feed-in'].append(avg_feed_in)
@@ -92,8 +97,8 @@ class SeriesDataset(Dataset):
                                                   ' ' + str(hour + 1) + ':00',
                                                   format='%Y-%m-%d %hh:%mm')
                     print(last_element)
-                    mask = (self.feedin_series.index >= first_element) & (self.feedin_series.index < last_element)
-                    avg_feed_in = np.mean(self.feedin_series[mask])
+                    mask = (self.feed_in_series.index >= first_element) & (self.feed_in_series.index < last_element)
+                    avg_feed_in = np.mean(self.feed_in_series[mask])
                     # Store
                     new_dict['Date'].append(first_element)
                     new_dict['Feed-in'].append(avg_feed_in)
@@ -101,63 +106,49 @@ class SeriesDataset(Dataset):
         return pd.DataFrame(new_dict).set_index('Date')
 
     def __len__(self):
-        len = len(self.feedin_series_hour.index) - 24
-        print('Length of dataset is', len)
+        len = len(self.feed_in_series_hour.index) - 24
+        print('Length of dataset is', len, 'days')
         return len
 
     def get_tourist(self, month, year):
         now = pd.to_datetime('-'.join([str(year), str(month)]), format='%Y-%m')
         start_date = now - pd.tseries.offsets.MonthBegin(self.prev_month)
         end_date = now
-        mask_1 = (self.tourist_series.index >= start_date) & (self.feedin_series.index < now)
-        mask_2 = now - pd.tseries.offsets.MonthBegin(12)  # Same month, last year
+        mask_1 = (self.tourist_series.index >= start_date) & (self.tourist_series.index < end_date)
+        # Same month to predict, but last year
+        start_date = now - pd.tseries.offsets.MonthBegin(12)
+        end_date = now - pd.tseries.offsets.MonthBegin(11)
+        mask_2 = (self.tourist_series.index >= start_date) & (self.tourist_series.index < end_date)
         return self.tourist_series[mask_1], self.tourist_series[mask_2]
 
     def get_prev(self, now):
+        start_date = now - pd.tseries.offsets.Day(self.prev_days)
+        mask_1 = (self.feed_in_series_hour.index >= start_date) & (self.feed_in_series_hour.index < now)
+        # Same day to predict, but last week
+        start_date = now - pd.tseries.offsets.Day(7)
+        end_date = now - pd.tseries.offsets.Day(7 - self.next_days)
+        mask_2 = (self.feed_in_series_hour.index > start_date) & (self.feed_in_series_hour.index <= end_date)
+        return self.feed_in_series_hour[mask_1], self.feed_in_series_hour[mask_2]
+
+    def get_y(self, now):
         start_date = now
-        end_date = now - pd.tseries.offsets.Day(self.prev_days)
-        return self.feedin_series_hour
+        end_date = now + pd.tseries.offsets.Day(self.next_days)
+        mask_y = (self.feed_in_series_hour.index > start_date) & (self.feed_in_series_hour.index <= end_date)
+        y = self.feed_in_series_hour[mask_y]
+        return torch.tensor(y).float()
 
     def __getitem__(self, index):
-        df = self.feedin_series_hour.iloc[index]
+        df = self.feed_in_series_hour.iloc[index]
         df_index = df.index
         month, year = df_index.month, df_index.year
         tourist_prev, tourist_year = self.get_tourist(month, year)
-        consumption = self.get_prev(now=df_index)
+        consumption_prev, consumption_week = self.get_prev(now=df_index)
+        x = {'consumption': {'previous': torch.tensor(consumption_prev).float(),
+                             'seasonal': torch.tensor(consumption_week).float()},
+             'tourism': {'previous': torch.tensor(tourist_prev).float(),
+                         'seasonal': torch.tensor(tourist_prev).float()}}
+        y = self.get_y(now=df_index)
         return x, y
-
-
-def get_feedin_df(folder=None, file='feed_in.csv'):
-    """
-    """
-    if folder:
-        path_file = os.path.join(folder, file)
-    else:
-        path_file = file
-    df = pd.read_csv(path_file,
-                     sep=';',
-                     header=0,
-                     index_col=0,
-                     parse_dates=True)
-    columns = df.columns
-    series_dict = {columns[0]: df[columns[0]],
-                   columns[1]: df[columns[1]]}
-    return series_dict
-
-
-def get_tourist_df(folder=None, file='tourist_2017.csv'):
-    """
-    """
-    if folder:
-        path_file = os.path.join(folder, file)
-    else:
-        path_file = file
-    df = pd.read_csv(path_file,
-                     sep=';',
-                     header=0,
-                     index_col=0,
-                     parse_dates=True)
-    return df
 
 
 class ClassicNN(LightningModule):
@@ -280,28 +271,30 @@ class ClassicNN(LightningModule):
 
 if __name__ == '__main__':
     # Data
-    folder = '01_Data storage/experiment/'
-    series_dict = get_pandas_series()
-    print('Keys:', series_dict.keys())
-    data = series_dict['Feed In']
-    scaler = StandardScaler()
-    scaled_data = scaler.fit_transform(data)
+    folder = 'data/'
+    data = get_feedin_df(folder)
+    scaler_feed_in = StandardScaler()
+    feed_in_scaled = scaler_feed_in.fit_transform(data)
+    tourism_data = get_tourism_df(folder)
+    scaler_tourism = StandardScaler()
+    tourist_scaled = scaler_tourism.fit_transform(tourism_data)
     # # After scaling, a default model (only give 0) would give MSE error of 1
-    train_scaled_data, test_scaled_data = scaled_data[scaled_data.index <= pd.to_datetime('2020')], \
-                                          scaled_data[scaled_data.index > pd.to_datetime('2020')]
+    # train_scaled_data, test_scaled_data = scaled_data[scaled_data.index <= pd.to_datetime('2020')], \
+    #                                       scaled_data[scaled_data.index > pd.to_datetime('2020')]
 
-    prev_seq = 30 * 24 * 4  # Days * hours * 4 (15 mins)
-    next_seq = 1 * 24 * 4  # 24 hours
-    W = (prev_seq + next_seq) // 2
+    prev_days = 10
+    next_days = 1  # 24 hours
     batch_size = 100
-
-    train_dataset = SeriesDataset(train_scaled_data, prev_seq=prev_seq, next_seq=next_seq)
+    W = 24 * 20
+    train_dataset = SeriesDataset(feed_in_series=feed_in_scaled,
+                                  tourist_series=tourist_scaled,
+                                  prev_days=prev_days, next_days=next_days)
     # train_dataloader = DataLoader(dataset=train_dataset, batch_size=32, num_workers=4)
-    model = ClassicNN(W=W, prev_seq=prev_seq, next_seq=next_seq,
+    model = ClassicNN(W=W, prev_seq=prev_days * 10, next_seq=next_days * 24,
                       batch_size=batch_size, train_dataset=train_dataset)
     trainer = Trainer(max_epochs=1)  # , gpus=-1)  # For GPUs
     trainer.fit(model=model)
 
-    test_dataset = SeriesDataset(test_scaled_data, prev_seq=prev_seq, next_seq=next_seq)
-    test_dataloader = DataLoader(dataset=test_dataset, batch_size=batch_size, num_workers=4)
-    test_output = trainer.test(model=model, test_dataloaders=test_dataloader, verbose=True)
+    # test_dataset = SeriesDataset(test_scaled_data, prev_seq=prev_seq, next_seq=next_seq)
+    # test_dataloader = DataLoader(dataset=test_dataset, batch_size=batch_size, num_workers=4)
+    # test_output = trainer.test(model=model, test_dataloaders=test_dataloader, verbose=True)
