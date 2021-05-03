@@ -26,80 +26,104 @@ class SeriesDataset(Dataset):
         # torch.tensor(full_series).float()
         self.feedin_series = feedin_series
         self.tourist_series = tourist_series
-        assert len(self.tourist_series.index) == 12 * 4  # Four years
-        self.month_list = [
-            'January',
-            'February',
-            'March',
-            'April',
-            'May',
-            'June',
-            'July',
-            'August',
-            'September',
-            'October',
-            'November',
-            'December',
-        ]
-        self.prev_seq = prev_seq
-        self.next_seq = next_seq
-        # store feed_in series by 1 hour granularity:
+        self.prev_days = 10
+        self.next_days = 1
+        self.prev_weeks = 2
+        self.prev_month = 3
+        # Store feed_in series by 1 hour granularity:
         self.feedin_series_hour = self.get_series_hour()
 
     def get_series_hour(self):
         first_year = self.feedin_series.index[0].year
         last_year = self.feedin_series.index[-1].year
-        day = self.feedin_series.index[0].day
+        last_month = self.feedin_series.index[-1].month
+        last_day = self.feedin_series.index[-1].day
+        last_hour = self.feedin_series.index[-1].hour
 
         new_dict = {'Date': list(),
-                    'avg_feed_in': list()}
+                    'Feed-in': list()}
 
-        for year in range(first_year, last_year + 1):
-            print(year)
-            for month in range(1, 11, 1):
-                for hour in range(24):
+        for year in range(first_year, last_year, 1):
+            print('year:', year)
+            for month in range(1, 12, 1):
+                days = monthrange(year, month)[1]
+                print('month:', month)
+                for day in range(days):
+                    print('day:', day)
+                    for hour in range(24):
+                        print('hour:', hour)
+                        first_element = pd.to_datetime('-'.join([str(year),
+                                                                 str(month),
+                                                                 str(day)]) +
+                                                       ' ' + str(hour) + ':00',
+                                                       format='%Y-%m-%d %hh:%mm')
+                        print(first_element)
+                        last_element = pd.to_datetime('-'.join([str(year),
+                                                                 str(month),
+                                                                 str(day)]) +
+                                                       ' ' + str(hour + 1) + ':00',
+                                                      format='%Y-%m-%d %hh:%mm')
+                        print(last_element)
+                        mask = (self.feedin_series.index >= first_element) & (self.feedin_series.index < last_element)
+                        avg_feed_in = np.mean(self.feedin_series[mask])
+                        # Store
+                        new_dict['Date'].append(first_element)
+                        new_dict['Feed-in'].append(avg_feed_in)
+                        print()
+        # Until the last index
+        print('Until the last index')
+        year = last_year
+        print('year:', year)
+        for month in range(1, last_month + 1, 1):
+            print('month:', month)
+            for day in range(1, last_day + 1, 1):
+                print('day:', day)
+                for hour in range(last_hour):
+                    print('hour:', hour)
                     first_element = pd.to_datetime('-'.join([str(year),
                                                              str(month),
-                                                             day]) + ' 00:00', format='%Y-%m-%d %hh:%mm')
+                                                             str(day)]) +
+                                                   ' ' + str(hour) + ':00',
+                                                   format='%Y-%m-%d %hh:%mm')
                     print(first_element)
                     last_element = pd.to_datetime('-'.join([str(year),
-                                                            str(i + 1),
-                                                            day]) + ' 00:00', format='%Y-%m-%d %hh:%mm')
+                                                            str(month),
+                                                            str(day)]) +
+                                                  ' ' + str(hour + 1) + ':00',
+                                                  format='%Y-%m-%d %hh:%mm')
                     print(last_element)
                     mask = (self.feedin_series.index >= first_element) & (self.feedin_series.index < last_element)
                     avg_feed_in = np.mean(self.feedin_series[mask])
                     # Store
                     new_dict['Date'].append(first_element)
-                    new_dict['avg_feed_in'].append(avg_feed_in)
-            # December
-            first_element = pd.to_datetime('-'.join([str(year),
-                                                     '12',
-                                                     day]) + ' 00:00', format='%Y-%m-%d %hh:%mm')
-            print(first_element)
-            last_element = pd.to_datetime('-'.join([str(year + 1),
-                                                    '1',
-                                                    day]) + ' 00:00', format='%Y-%m-%d %hh:%mm')
-            print(last_element)
-            mask = (self.feedin_series.index >= first_element) & (self.feedin_series.index < last_element)
-            avg_feed_in = np.mean(self.feedin_series[mask])
-            # Store
-            new_dict['Date'].append(first_element)
-            new_dict['avg_feed_in'].append(avg_feed_in)
-            print()
+                    new_dict['Feed-in'].append(avg_feed_in)
+                    print()
         return pd.DataFrame(new_dict).set_index('Date')
 
     def __len__(self):
-        len = 2 * 12
+        len = len(self.feedin_series_hour.index) - 24
         print('Length of dataset is', len)
         return len
 
-    def __getitem__(self, index):  # index from 0 to __len__ - 1
-        tourist_index_1 = index - 24  # Two years
-        tourist_index_2 = index - 12  # One year before
-        tourist_data = self.tourist_series.loc[tourist_index_1, tourist_index_2]
-        #
-        x = self.full_series[index:index + self.prev_seq]
-        y = self.
+    def get_tourist(self, month, year):
+        now = pd.to_datetime('-'.join([str(year), str(month)]), format='%Y-%m')
+        start_date = now - pd.tseries.offsets.MonthBegin(self.prev_month)
+        end_date = now
+        mask_1 = (self.tourist_series.index >= start_date) & (self.feedin_series.index < now)
+        mask_2 = now - pd.tseries.offsets.MonthBegin(12)  # Same month, last year
+        return self.tourist_series[mask_1], self.tourist_series[mask_2]
+
+    def get_prev(self, now):
+        start_date = now
+        end_date = now - pd.tseries.offsets.Day(self.prev_days)
+        return self.feedin_series_hour
+
+    def __getitem__(self, index):
+        df = self.feedin_series_hour.iloc[index]
+        df_index = df.index
+        month, year = df_index.month, df_index.year
+        tourist_prev, tourist_year = self.get_tourist(month, year)
+        consumption = self.get_prev(now=df_index)
         return x, y
 
 
