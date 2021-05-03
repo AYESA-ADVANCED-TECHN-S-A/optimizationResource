@@ -31,9 +31,9 @@ def get_tourism_df(folder=None, column='Number_of_Tourists'):
         df = pd.read_csv(os.path.join(folder, tourism_file),
                          sep=';',
                          header=0,)
-        year = tourism_file.split('_')[1]
+        year = tourism_file.split('_')[1].split('.')[0]
         index = pd.date_range(year, periods=12, freq="m") + pd.tseries.offsets.Day(1) - pd.tseries.offsets.MonthBegin(1)
-        df = df[column].set_index(index)
+        df = df.set_index(index)[column]
         list_df.append(df)
     final_df = pd.concat(list_df)
     return final_df

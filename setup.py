@@ -7,9 +7,9 @@ setup(
     author="Ayesa",
     author_email="cperales@ayesa.com",
     packages=['islander',
-              'islander.predictors',
+              'islander.predictor',
               'islander.preprocess',
-              'islander.utils'
+              'islander.util'
     ],
     zip_safe=False,
     install_requires=['numpy',
