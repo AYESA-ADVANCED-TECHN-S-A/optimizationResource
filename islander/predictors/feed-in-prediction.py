@@ -6,8 +6,10 @@ from pytorch_lightning import LightningModule, Trainer, metrics
 from sklearn.model_selection import train_test_split
 from islander.preprocess.scaler import StandardScaler
 import pandas as pd
+import numpy as np
 import os
 from collections import OrderedDict
+from calendar import monthrange
 
 
 class SeriesDataset(Dataset):
@@ -18,23 +20,90 @@ class SeriesDataset(Dataset):
     DataLoader using this dataset will output batches
       of `(batch_size, seq_len, n_features)` shape.
     """
-    def __init__(self, full_series: pd.Series, prev_seq: int, next_seq: int):
-        self.full_series = torch.tensor(full_series).float()
+    def __init__(self,
+                 feedin_series: pd.Series,
+                 tourist_series: pd.Series):
+        # torch.tensor(full_series).float()
+        self.feedin_series = feedin_series
+        self.tourist_series = tourist_series
+        assert len(self.tourist_series.index) == 12 * 4  # Four years
+        self.month_list = [
+            'January',
+            'February',
+            'March',
+            'April',
+            'May',
+            'June',
+            'July',
+            'August',
+            'September',
+            'October',
+            'November',
+            'December',
+        ]
         self.prev_seq = prev_seq
         self.next_seq = next_seq
+        # store feed_in series by 1 hour granularity:
+        self.feedin_series_hour = self.get_series_hour()
+
+    def get_series_hour(self):
+        first_year = self.feedin_series.index[0].year
+        last_year = self.feedin_series.index[-1].year
+        day = self.feedin_series.index[0].day
+
+        new_dict = {'Date': list(),
+                    'avg_feed_in': list()}
+
+        for year in range(first_year, last_year + 1):
+            print(year)
+            for month in range(1, 11, 1):
+                for hour in range(24):
+                    first_element = pd.to_datetime('-'.join([str(year),
+                                                             str(month),
+                                                             day]) + ' 00:00', format='%Y-%m-%d %hh:%mm')
+                    print(first_element)
+                    last_element = pd.to_datetime('-'.join([str(year),
+                                                            str(i + 1),
+                                                            day]) + ' 00:00', format='%Y-%m-%d %hh:%mm')
+                    print(last_element)
+                    mask = (self.feedin_series.index >= first_element) & (self.feedin_series.index < last_element)
+                    avg_feed_in = np.mean(self.feedin_series[mask])
+                    # Store
+                    new_dict['Date'].append(first_element)
+                    new_dict['avg_feed_in'].append(avg_feed_in)
+            # December
+            first_element = pd.to_datetime('-'.join([str(year),
+                                                     '12',
+                                                     day]) + ' 00:00', format='%Y-%m-%d %hh:%mm')
+            print(first_element)
+            last_element = pd.to_datetime('-'.join([str(year + 1),
+                                                    '1',
+                                                    day]) + ' 00:00', format='%Y-%m-%d %hh:%mm')
+            print(last_element)
+            mask = (self.feedin_series.index >= first_element) & (self.feedin_series.index < last_element)
+            avg_feed_in = np.mean(self.feedin_series[mask])
+            # Store
+            new_dict['Date'].append(first_element)
+            new_dict['avg_feed_in'].append(avg_feed_in)
+            print()
+        return pd.DataFrame(new_dict).set_index('Date')
 
     def __len__(self):
-        len = self.full_series.__len__() - self.next_seq - self.prev_seq
+        len = 2 * 12
         print('Length of dataset is', len)
         return len
 
     def __getitem__(self, index):  # index from 0 to __len__ - 1
+        tourist_index_1 = index - 24  # Two years
+        tourist_index_2 = index - 12  # One year before
+        tourist_data = self.tourist_series.loc[tourist_index_1, tourist_index_2]
+        #
         x = self.full_series[index:index + self.prev_seq]
-        y = self.full_series[index + self.prev_seq:index + self.prev_seq + self.next_seq]
+        y = self.
         return x, y
 
 
-def get_pandas_series(folder=None, file='feed_in.csv'):
+def get_feedin_df(folder=None, file='feed_in.csv'):
     """
     """
     if folder:
@@ -50,6 +119,21 @@ def get_pandas_series(folder=None, file='feed_in.csv'):
     series_dict = {columns[0]: df[columns[0]],
                    columns[1]: df[columns[1]]}
     return series_dict
+
+
+def get_tourist_df(folder=None, file='tourist_2017.csv'):
+    """
+    """
+    if folder:
+        path_file = os.path.join(folder, file)
+    else:
+        path_file = file
+    df = pd.read_csv(path_file,
+                     sep=';',
+                     header=0,
+                     index_col=0,
+                     parse_dates=True)
+    return df
 
 
 class ClassicNN(LightningModule):
@@ -172,8 +256,8 @@ class ClassicNN(LightningModule):
 
 if __name__ == '__main__':
     # Data
-    folder = 'examples/'
-    series_dict = get_pandas_series(folder)
+    folder = '01_Data storage/experiment/'
+    series_dict = get_pandas_series()
     print('Keys:', series_dict.keys())
     data = series_dict['Feed In']
     scaler = StandardScaler()
