@@ -11,7 +11,7 @@ from collections import OrderedDict
 from islander.predictor.dataset import SeriesDataset
 
 
-class ClassicNN(LightningModule):
+class TorchNN(LightningModule):
     def __init__(self,
                  train_dataset,
                  batch_size=32):
@@ -19,7 +19,9 @@ class ClassicNN(LightningModule):
         self._set_hparams({'batch_size': batch_size, 'learning_rate': 5e-4})
         W = 100
         self.nn_consumption_prev = nn.Sequential(
-            nn.Linear(10 * 24, W),  # In
+            nn.Linear(10 * 24, 2 * W),  # In
+            nn.ReLU(True),
+            nn.Linear(2 * W, W),
             nn.ReLU(True),
             nn.Linear(W, W),
             nn.ReLU(True),
@@ -30,14 +32,12 @@ class ClassicNN(LightningModule):
             nn.ReLU(True),
             nn.Linear(W, W),
             nn.ReLU(True),
+            nn.Linear(W, W),
+            nn.ReLU(True),
         )
         W = 100
         self.nn_consumption = nn.Sequential(
             nn.Linear(150, W),
-            nn.ReLU(True),
-            nn.Linear(W, W),
-            nn.ReLU(True),
-            nn.Linear(W, W),
             nn.ReLU(True),
             nn.Linear(W, W),
             nn.ReLU(True),
@@ -64,7 +64,6 @@ class ClassicNN(LightningModule):
                                       nn.Linear(W, W),
                                       nn.ReLU(True),
                                       nn.Linear(W, 24),
-                                      nn.Linear(24, 24),
                                       )
 
         self.train_dataset = train_dataset
@@ -110,6 +109,7 @@ class ClassicNN(LightningModule):
         out_2 = self.nn_tourism(processed_tourism)
         out_3 = torch.cat([out_1, out_2], -1)
         y = self.nn_output(out_3)
+        y[torch.isnan(y)] = 0.0
         return y
 
     def validation_step(self, batch, batch_nb):
@@ -135,6 +135,8 @@ class ClassicNN(LightningModule):
         y_pred = self(x)
         assert y_pred.shape == y.shape
         loss = self.loss(y_pred, y)
+        if torch.isnan(loss).any():
+            loss = loss[torch.isnan(loss)] = 0.0
 
         output = OrderedDict({
             'loss': loss,
@@ -156,23 +158,24 @@ if __name__ == '__main__':
     data = get_feedin_df(folder)
     scaler_feed_in = StandardScaler()
     feed_in_scaled = scaler_feed_in.fit_transform(data)
+    # feed_in_scaled = data
     tourism_data = get_tourism_df(folder)
     scaler_tourism = StandardScaler()
-    tourist_scaled = scaler_tourism.fit_transform(tourism_data)
+    tourism_scaled = scaler_tourism.fit_transform(tourism_data)
+    # tourism_scaled = tourism_data
     # # After scaling, a default model (only give 0) would give MSE error of 1
     # train_scaled_data, test_scaled_data = scaled_data[scaled_data.index <= pd.to_datetime('2020')], \
     #                                       scaled_data[scaled_data.index > pd.to_datetime('2020')]
 
     prev_days = 10
     next_days = 1  # 24 hours
-    batch_size = 500
-    W = 24 * 20
+    batch_size = 100
     train_dataset = SeriesDataset(feed_in_series=feed_in_scaled,
-                                  tourist_series=tourist_scaled,
+                                  tourist_series=tourism_scaled,
                                   prev_days=prev_days, next_days=next_days)
     # train_dataloader = DataLoader(dataset=train_dataset, batch_size=32, num_workers=4)
-    model = ClassicNN(batch_size=batch_size, train_dataset=train_dataset)
-    trainer = Trainer(max_epochs=10)  # , gpus=-1)  # For GPUs
+    model = TorchNN(batch_size=batch_size, train_dataset=train_dataset)
+    trainer = Trainer(max_epochs=20)  # , gpus=-1)  # For GPUs
     trainer.fit(model=model)
 
     # test_dataset = SeriesDataset(test_scaled_data, prev_seq=prev_seq, next_seq=next_seq)
