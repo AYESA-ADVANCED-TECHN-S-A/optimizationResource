@@ -7,6 +7,7 @@ from sklearn.model_selection import train_test_split
 from islander.preprocess.scaler import StandardScaler
 from islander.preprocess.load import get_feedin_df, get_tourism_df
 import os
+from torch.utils.data import DataLoader
 
 
 if __name__ == '__main__':
@@ -38,7 +39,7 @@ if __name__ == '__main__':
     test_dataset = SeriesDataset(own_df=own_df, mode='test')
     # train_dataloader = DataLoader(dataset=train_dataset, batch_size=32, num_workers=4)
     model = TorchNN(batch_size=batch_size, train_dataset=train_dataset)
-    trainer = Trainer(max_epochs=20)  # , gpus=-1)  # For GPUs
+    trainer = Trainer(max_epochs=1)  # , gpus=-1)  # For GPUs
     trainer.fit(model=model)
 
     test_dataloader = DataLoader(dataset=test_dataset, batch_size=batch_size, num_workers=4)
