@@ -72,7 +72,7 @@ class TorchNN(LightningModule):
 
     def train_dataloader(self):
         return DataLoader(self.train_dataset,
-                          shuffle=False,
+                          shuffle=True,
                           num_workers=4,
                           batch_size=self.hparams.batch_size,
                           pin_memory=True)

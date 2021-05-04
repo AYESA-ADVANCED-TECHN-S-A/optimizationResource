@@ -1,7 +1,7 @@
 from islander.preprocess.load import get_tourism_df, get_feedin_df
 from islander.preprocess.scaler import StandardScaler
 from islander.predictor.feed_in import TorchNN
-from islander.predictor.dataset import SeriesDataset
+from islander.predictor.dataset import SeriesDataset, OwnDf
 from pytorch_lightning import Trainer
 from sklearn.model_selection import train_test_split
 from islander.preprocess.scaler import StandardScaler
@@ -13,7 +13,7 @@ if __name__ == '__main__':
     print('From here, I can see', os.listdir())
     print()
     # Data
-    folder = 'data/'
+    folder = 'data'
     if folder not in os.listdir():
         print('Code is not running where it is supposed')
     data = get_feedin_df(folder)
@@ -31,14 +31,16 @@ if __name__ == '__main__':
     prev_days = 10
     next_days = 1  # 24 hours
     batch_size = 100
-    train_dataset = SeriesDataset(feed_in_series=feed_in_scaled,
-                                  tourist_series=tourism_scaled,
-                                  prev_days=prev_days, next_days=next_days)
+    own_df = OwnDf(feed_in_series=feed_in_scaled,
+                   tourist_series=tourism_scaled,
+                   prev_days=prev_days, next_days=next_days)
+    train_dataset = SeriesDataset(own_df=own_df, mode='train')
+    test_dataset = SeriesDataset(own_df=own_df, mode='test')
     # train_dataloader = DataLoader(dataset=train_dataset, batch_size=32, num_workers=4)
     model = TorchNN(batch_size=batch_size, train_dataset=train_dataset)
     trainer = Trainer(max_epochs=20)  # , gpus=-1)  # For GPUs
     trainer.fit(model=model)
 
-    # test_dataset = SeriesDataset(test_scaled_data, prev_seq=prev_seq, next_seq=next_seq)
-    # test_dataloader = DataLoader(dataset=test_dataset, batch_size=batch_size, num_workers=4)
-    # test_output = trainer.test(model=model, test_dataloaders=test_dataloader, verbose=
+    test_dataloader = DataLoader(dataset=test_dataset, batch_size=batch_size, num_workers=4)
+    test_output = trainer.test(model=model, test_dataloaders=test_dataloader)
+

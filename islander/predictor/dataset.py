@@ -1,17 +1,16 @@
-from torch.utils.data import Dataset, DataLoader
+from torch.utils.data import Dataset
 import torch
 import pandas as pd
 import numpy as np
+from sklearn.model_selection import train_test_split
 from calendar import monthrange
 
 
-class SeriesDataset(Dataset):
+class OwnDf:
     """
-    Custom Dataset subclass.
-    It serves as input to DataLoader to transform X
-      into sequence data using rolling window.
-    DataLoader using this dataset will output batches
-      of `(batch_size, seq_len, n_features)` shape.
+    Custom Dataframe.
+    It serves as input to Dataset to extract data from
+    dataframes.
     """
     def __init__(self,
                  feed_in_series: pd.Series,
@@ -21,23 +20,26 @@ class SeriesDataset(Dataset):
                  prev_weeks: int = 2,
                  prev_month: int = 3,
     ):
-        self.feed_in_series = feed_in_series
         self.tourist_series = tourist_series
         self.prev_days = prev_days
         self.next_days = next_days
         self.prev_weeks = prev_weeks
         self.prev_month = prev_month
         # Store feed_in series by 1 hour granularity:
-        self.feed_in_series_hour = self.get_series_hour()
+        self.feed_in_series_hour = self.get_series_hour(feed_in_series)
         self.ahead = self.next_days * 24
         self.before = 24 * 365  # A year
+        # Length
+        length = self.__len__()
+        self.train_index, self.test_index = train_test_split(np.arange(length), test_size=0.2)
 
-    def get_series_hour(self):
-        first_year = self.feed_in_series.index[0].year
-        last_year = self.feed_in_series.index[-1].year
-        last_month = self.feed_in_series.index[-1].month
-        last_day = self.feed_in_series.index[-1].day
-        last_hour = self.feed_in_series.index[-1].hour
+    @staticmethod
+    def get_series_hour(feed_in_series):
+        first_year = feed_in_series.index[0].year
+        last_year = feed_in_series.index[-1].year
+        last_month = feed_in_series.index[-1].month
+        last_day = feed_in_series.index[-1].day
+        last_hour = feed_in_series.index[-1].hour
 
         new_dict = {'Date': list(),
                     'Feed-in': list()}
@@ -59,8 +61,8 @@ class SeriesDataset(Dataset):
                         # print(first_element)
                         last_element = first_element + pd.tseries.offsets.Hour(1)
                         # print(last_element)
-                        mask = (self.feed_in_series.index >= first_element) & (self.feed_in_series.index < last_element)
-                        avg_feed_in = np.mean(self.feed_in_series[mask])
+                        mask = (feed_in_series.index >= first_element) & (feed_in_series.index < last_element)
+                        avg_feed_in = np.mean(feed_in_series[mask])
                         # Store
                         new_dict['Date'].append(first_element)
                         new_dict['Feed-in'].append(avg_feed_in)
@@ -85,8 +87,8 @@ class SeriesDataset(Dataset):
                     print(first_element)
                     last_element = first_element + pd.tseries.offsets.Hour(1)
                     print(last_element)
-                    mask = (self.feed_in_series.index >= first_element) & (self.feed_in_series.index < last_element)
-                    avg_feed_in = np.mean(self.feed_in_series[mask])
+                    mask = (feed_in_series.index >= first_element) & (feed_in_series.index < last_element)
+                    avg_feed_in = np.mean(feed_in_series[mask])
                     # Store
                     new_dict['Date'].append(first_element)
                     new_dict['Feed-in'].append(avg_feed_in)
@@ -134,13 +136,17 @@ class SeriesDataset(Dataset):
         y = torch.tensor(y.values[:, 0]).float()
         return y
 
-    def __getitem__(self, index):
-        index += self.before
+    def get_full_index(self, mode):
+        return self.train_index if mode == 'train' else self.test_index
+
+    def get_x_y(self, index, mode):
+        mode_index = self.get_full_index(mode)[index]
+        mode_index += self.before
         # print('Index', index,
         #       ', before', self.before,
         #       ', length', self.__len__(),
         #       ', after', self.next_days * 24)
-        df_index = self.feed_in_series_hour.index[index]
+        df_index = self.feed_in_series_hour.index[mode_index]
         # print('Now:', df_index)
         # df = self.feed_in_series_hour.loc[df_index]
         month, year = df_index.month, df_index.year
@@ -156,4 +162,29 @@ class SeriesDataset(Dataset):
         #     for subkey, subvale in value.items():
         #         print(key, subkey, subvale.shape)
         # print()
+        return x, y
+
+
+class SeriesDataset(Dataset):
+    """
+    Custom Dataset subclass.
+    It serves as input to DataLoader to transform X
+      into sequence data using rolling window.
+    DataLoader using this dataset will output batches
+      of `(batch_size, seq_len, n_features)` shape.
+    """
+    def __init__(self,
+                 own_df: OwnDf,
+                 mode: str ='train',
+    ):
+        self.own_df = own_df
+        self.mode = mode
+
+    def __len__(self):
+        length = len(self.own_df.get_full_index(self.mode))
+        return length
+
+    def __getitem__(self, index):
+        x, y = self.own_df.get_x_y(index=index,
+                                   mode=self.mode)
         return x, y
