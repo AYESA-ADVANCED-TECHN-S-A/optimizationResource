@@ -13,7 +13,9 @@ from islander.predictor.dataset import SeriesDataset
 class TorchNN(LightningModule):
     def __init__(self,
                  train_dataset,
-                 batch_size=32):
+                 batch_size: int = 32,
+                 scaler=None,
+                 val_dataset=None):
         super().__init__()
         self._set_hparams({'batch_size': batch_size, 'learning_rate': 5e-4})
         W = 100
@@ -66,15 +68,25 @@ class TorchNN(LightningModule):
                                       )
 
         self.train_dataset = train_dataset
+        if val_dataset is not None:
+            self.val_dataset = val_dataset
         # self.loss = nn.L1Loss()
         self.loss = nn.MSELoss()
         self.mse = nn.MSELoss()
+        self.scaler = scaler
 
     def train_dataloader(self):
         return DataLoader(self.train_dataset,
                           shuffle=True,
                           num_workers=4,
                           batch_size=self.hparams.batch_size,
+                          pin_memory=True)
+
+    def val_dataloader(self):
+        return DataLoader(self.val_dataset,
+                          shuffle=False,
+                          num_workers=4,
+                          batch_size=self.hparams.batch_size,  # validate one image (H*W rays) at a time
                           pin_memory=True)
 
     def configure_optimizers(self):
@@ -111,40 +123,70 @@ class TorchNN(LightningModule):
         y[torch.isnan(y)] = 0.0
         return y
 
-    def validation_step(self, batch, batch_nb):
-        x, y = batch
-        y_hat = self.forward(x)
-        return {'val_loss': self.loss(y_hat, y)}
-
-    # def validation_end(self, outputs):
-    #     avg_loss = torch.stack([x['val_loss'] for x in outputs]).mean()
-    #     return {'avg_val_loss': avg_loss}
-
-    def test_step(self, data_batch, batch_nb):
-        x, y = data_batch
-        y_pred = self(x)
-        loss = self.loss(y_pred, y)
-        output = dict({
-            'test_loss': loss  # everything must be a tensor
-        })
-        return output
-
     def training_step(self, batch, batch_idx):
         x, y = batch
         y_pred = self(x)
         assert y_pred.shape == y.shape
         loss = self.loss(y_pred, y)
-        if torch.isnan(loss).any():
-            loss = loss[torch.isnan(loss)] = 0.0
+        output = {'loss': loss}
+        # Log training loss
+        self.log('train/loss', loss)
 
-        output = OrderedDict({
-            'loss': loss,
-            'mse': self.mse(y_pred, y)
-        })
+        # Log metrics
+        if self.scaler:
+            y_pred_descaled = self.scaler.inverse_transform(y_pred)
+            y_descaled = self.scaler.inverse_transform(y)
+            unscaled_loss = self.loss(y_pred_descaled, y_descaled)
+            self.log('train/unscaled_loss', unscaled_loss)
+            output['unscaled'] = unscaled_loss
+
+        return output
+
+    def validation_step(self, batch, batch_nb):
+        x, y = batch
+        y_pred = self.forward(x)
+        loss = self.loss(y_pred, y)
+        output = {'val_loss': loss}
+        self.log('val/loss', loss)
+
+        # Log metrics
+        if self.scaler:
+            y_pred_descaled = self.scaler.inverse_transform(y_pred)
+            y_descaled = self.scaler.inverse_transform(y)
+            unscaled_loss = self.loss(y_pred_descaled, y_descaled)
+            output['val_unscaled'] = unscaled_loss
+            self.log('val/unscaled_loss', unscaled_loss)
+
+        return output
+
+    def validation_end(self, outputs):
+        avg_loss = torch.stack([x['val_loss'] for x in outputs]).mean()
+        output = {'avg_val_loss': avg_loss}
+        if self.scaler:
+            avg_unscaled = torch.stack([x['val_unscaled'] for x in outputs]).mean()
+            output['avg_val_unscaled'] = avg_unscaled
+        return output
+
+    def test_step(self, data_batch, batch_nb):
+        x, y = data_batch
+        y_pred = self(x)
+        loss = self.loss(y_pred, y)
+        output = {'test/loss': loss}
+
+        # Log metrics
+        if self.scaler:
+            y_pred_descaled = self.scaler.inverse_transform(y_pred)
+            y_descaled = self.scaler.inverse_transform(y)
+            unscaled_loss = self.loss(y_pred_descaled, y_descaled)
+            output['test_unscaled'] = unscaled_loss
+            self.log('test/unscaled_loss', unscaled_loss)
         return output
 
     def test_epoch_end(self, outputs):
         avg_loss = torch.stack([x['test_loss'] for x in outputs]).mean()
-        results = {'log': {'avg_test_loss': avg_loss}}
+        output = {'log': {'avg_test_loss': avg_loss}}
+        if self.scaler:
+            avg_unscaled = torch.stack([x['val_unscaled'] for x in outputs]).mean()
+            output['avg_val_unscaled'] = avg_unscaled
         return results
 

@@ -19,6 +19,9 @@ _sources/
 *.html
 *.inv
 
+# WandB
+wandb/
+
 # Files
 *.pyc
 *.json 
