@@ -3,7 +3,7 @@ import cvxopt
 
 def lp_example():
     """
-    Linear Program example.
+    Linear Problem example.
 
     min          8.3 * x_1 + 5.2 * x_2
     subject to:     - x_1 + x_2 <= 3.0

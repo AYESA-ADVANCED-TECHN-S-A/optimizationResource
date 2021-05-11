@@ -6,7 +6,7 @@ def mip_example(w: int = 504,
                 N: int = 100):
     """
     Optimization function from convolutional neural networks,
-    to find the kernel size that W'*H' = W*H*N.
+    to find the kernel size that W'*H'*1 = W*H*N.
     """
     # Initialize Model
     m = GEKKO(remote=False)

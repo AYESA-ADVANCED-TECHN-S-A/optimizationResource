@@ -1,0 +1,9 @@
+
+param: ITEMS:       VALUES      weights:=
+       "hammer"         8           5
+       "wrench"         3           7
+       "screwdriver"    6           4
+       "towel"          11          3
+       "knife"          5           4;
+
+param: maxWeight := 15;

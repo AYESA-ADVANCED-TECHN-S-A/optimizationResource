@@ -1,0 +1,29 @@
+set batteries := "LiOn1" "LiOn2" "LiOn3" "LiOn4" "LiOn5" "Hydro1" "Hydro2" "Hydro3" "Hydro4" "Hydro5";
+
+set time_steps := 1 2 3 4 5 6 7 8 9 10 11 12;
+
+param:                             cost        output  :=
+          "LiOn1"                 1.84          4.0
+          "LiOn2"                 2.19          4.5
+          "LiOn3"                 1.64          3.8
+          "LiOn4"                 1.44          3.5
+          "LiOn5"                 2.23          4.7
+          "Hydro1"                 3.29         7.3
+          "Hydro2"                 4.77         8.7
+          "Hydro3"                 4.29         8.3
+          "Hydro4"                 3.60         8.0
+          "Hydro5"                 3.72         8.1;
+
+param:                          minimum_output  :=
+                1                       24.0
+                2                       26.0
+                3                       29.0
+                4                       33.0
+                5                       38.0
+                6                       45.0
+                7                       42.0
+                8                       39.0
+                9                       30.0
+                10                      28.0
+                11                      27.0
+                12                      22.0;

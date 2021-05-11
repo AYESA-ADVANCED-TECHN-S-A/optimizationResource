@@ -1,7 +1,7 @@
 from pyeasyga.pyeasyga import GeneticAlgorithm
 
 
-def fitness (individual, data):
+def fitness(individual, data):
     """
     Choose only 2 fruits, with the maximum profit.
     """

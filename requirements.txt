@@ -6,3 +6,4 @@ cvxopt
 gekko
 pyomo
 pyeasyga
+numpy
