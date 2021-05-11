@@ -8,19 +8,33 @@ from islander.preprocess.load import get_feedin_df, get_tourism_df
 import os
 from collections import OrderedDict
 from islander.predictor.dataset import SeriesDataset
+from islander.metric.loss import loss_dict
+
+
+def get_learning_rate(optimizer):
+    """
+    Get the learning rate.
+    """
+    for param_group in optimizer.param_groups:
+        return param_group['lr']
 
 
 class TorchNN(LightningModule):
     def __init__(self,
                  train_dataset,
+                 prev_days: int = 10,
+                 next_days: int = 1,
+                 prev_weeks: int = 1,
+                 prev_months: int = 3,
                  batch_size: int = 32,
                  scaler=None,
-                 val_dataset=None):
+                 val_dataset=None,
+                 loss='mse'):
         super().__init__()
         self._set_hparams({'batch_size': batch_size, 'learning_rate': 5e-4})
         W = 100
         self.nn_consumption_prev = nn.Sequential(
-            nn.Linear(10 * 24, 2 * W),  # In
+            nn.Linear(prev_days * 24, 2 * W),  # In
             nn.ReLU(True),
             nn.Linear(2 * W, W),
             nn.ReLU(True),
@@ -29,14 +43,14 @@ class TorchNN(LightningModule):
         )
         W = 50
         self.nn_consumption_seasonal = nn.Sequential(
-            nn.Linear(24, W),
+            nn.Linear(prev_weeks * 24, 2 * W),
             nn.ReLU(True),
-            nn.Linear(W, W),
+            nn.Linear(2 * W, W),
             nn.ReLU(True),
             nn.Linear(W, W),
             nn.ReLU(True),
         )
-        W = 100
+        W = 190
         self.nn_consumption = nn.Sequential(
             nn.Linear(150, W),
             nn.ReLU(True),
@@ -46,34 +60,43 @@ class TorchNN(LightningModule):
             nn.ReLU(True),
         )
         W = 6
-        self.nn_tourism_prev = nn.Sequential(nn.Linear(3, W),
+        self.nn_tourism_prev = nn.Sequential(nn.Linear(prev_months, 2 * W),
+                                             nn.ReLU(True),
+                                             nn.Linear(2 * W, W),
                                              nn.ReLU(True),
                                              )
         W = 4
-        self.nn_tourism_seasonal = nn.Sequential(nn.Linear(1, W),
+        self.nn_tourism_seasonal = nn.Sequential(nn.Linear(1, 2 * W),
+                                                 nn.ReLU(True),
+                                                 nn.Linear(2 * W, W),
                                                  nn.ReLU(True),
                                                  )
         W = 10
-        self.nn_tourism = nn.Sequential(nn.Linear(10, W),
+        self.nn_tourism = nn.Sequential(nn.Linear(10, 2 * W),
+                                        nn.ReLU(True),
+                                        nn.Linear(2 * W, W),
                                         nn.ReLU(True),
                                         )
-        W = 50
-        self.nn_output = nn.Sequential(nn.Linear(110, W),
+        W = 100
+        self.nn_output = nn.Sequential(nn.Linear(200, 2 * W),
+                                      nn.ReLU(True),
+                                      nn.Linear(2 * W, W),
                                       nn.ReLU(True),
                                       nn.Linear(W, W),
                                       nn.ReLU(True),
-                                      nn.Linear(W, W),
-                                      nn.ReLU(True),
-                                      nn.Linear(W, 24),
+                                      nn.Linear(W, next_days * 24),
                                       )
 
         self.train_dataset = train_dataset
         if val_dataset is not None:
             self.val_dataset = val_dataset
-        # self.loss = nn.L1Loss()
-        self.loss = nn.MSELoss()
-        self.mse = nn.MSELoss()
         self.scaler = scaler
+        # LOSS
+        # self.loss = nn.L1Loss()
+        self.loss = loss_dict['mse']()
+        if self.scaler:
+            self.kwh_loss = loss_dict['kwh_loss'](self.scaler)
+            self.house_loss = loss_dict['house_loss'](self.scaler)
 
     def train_dataloader(self):
         return DataLoader(self.train_dataset,
@@ -90,9 +113,9 @@ class TorchNN(LightningModule):
                           pin_memory=True)
 
     def configure_optimizers(self):
-        optimizer = torch.optim.Adam(self.parameters(), lr=self.hparams.learning_rate)
-        scheduler = torch.optim.lr_scheduler.StepLR(optimizer, step_size=3, gamma=0.05)
-        return [optimizer], [scheduler]
+        self.optimizer = torch.optim.Adam(self.parameters(), lr=self.hparams.learning_rate)
+        self.scheduler = torch.optim.lr_scheduler.StepLR(self.optimizer, step_size=3, gamma=0.05)
+        return [self.optimizer], [self.scheduler]
 
     def forward(self, x):
         # x = {'consumption': {'previous': torch.tensor(consumption_prev).float(),
@@ -131,14 +154,16 @@ class TorchNN(LightningModule):
         output = {'loss': loss}
         # Log training loss
         self.log('train/loss', loss)
+        self.log('lr', get_learning_rate(self.optimizer))
 
-        # Log metrics
+        # Scaled metrics
         if self.scaler:
-            y_pred_descaled = self.scaler.inverse_transform(y_pred)
-            y_descaled = self.scaler.inverse_transform(y)
-            unscaled_loss = self.loss(y_pred_descaled, y_descaled)
-            self.log('train/unscaled_loss', unscaled_loss)
-            output['unscaled'] = unscaled_loss
+            kwh_error = self.kwh_loss(y_pred, y)
+            output['train_kwh_error'] = kwh_error
+            self.log('train/kwh_error', kwh_error)
+            house_error = self.house_loss(y_pred, y)
+            output['train_house_error'] = house_error
+            self.log('train/house_error', house_error)
 
         return output
 
@@ -149,13 +174,14 @@ class TorchNN(LightningModule):
         output = {'val_loss': loss}
         self.log('val/loss', loss)
 
-        # Log metrics
+        # Scaled metrics
         if self.scaler:
-            y_pred_descaled = self.scaler.inverse_transform(y_pred)
-            y_descaled = self.scaler.inverse_transform(y)
-            unscaled_loss = self.loss(y_pred_descaled, y_descaled)
-            output['val_unscaled'] = unscaled_loss
-            self.log('val/unscaled_loss', unscaled_loss)
+            kwh_error = self.kwh_loss(y_pred, y)
+            output['val_kwh_error'] = kwh_error
+            self.log('val/kwh_error', kwh_error)
+            house_error = self.house_loss(y_pred, y)
+            output['val_house_error'] = house_error
+            self.log('val/house_error', house_error)
 
         return output
 
@@ -163,30 +189,34 @@ class TorchNN(LightningModule):
         avg_loss = torch.stack([x['val_loss'] for x in outputs]).mean()
         output = {'avg_val_loss': avg_loss}
         if self.scaler:
-            avg_unscaled = torch.stack([x['val_unscaled'] for x in outputs]).mean()
-            output['avg_val_unscaled'] = avg_unscaled
+            avg_kwh_error = torch.stack([x['val_kwh_error'] for x in outputs]).mean()
+            output['log']['avg_val_kwh_error'] = avg_kwh_error
+            avg_house_error = torch.stack([x['val_house_error'] for x in outputs]).mean()
+            output['log']['avg_val_house_error'] = avg_house_error
         return output
 
     def test_step(self, data_batch, batch_nb):
         x, y = data_batch
         y_pred = self(x)
         loss = self.loss(y_pred, y)
-        output = {'test/loss': loss}
+        output = {'test_loss': loss}
+        self.log('test/loss', loss)
 
-        # Log metrics
+        # Scaled metrics
         if self.scaler:
-            y_pred_descaled = self.scaler.inverse_transform(y_pred)
-            y_descaled = self.scaler.inverse_transform(y)
-            unscaled_loss = self.loss(y_pred_descaled, y_descaled)
-            output['test_unscaled'] = unscaled_loss
-            self.log('test/unscaled_loss', unscaled_loss)
+            kwh_error = self.kwh_loss(y_pred, y)
+            output['test_kwh_error'] = kwh_error
+            self.log('test/kwh_error', kwh_error)
+            house_error = self.house_loss(y_pred, y)
+            output['test_house_error'] = house_error
+            self.log('test/house_error', house_error)
         return output
 
     def test_epoch_end(self, outputs):
         avg_loss = torch.stack([x['test_loss'] for x in outputs]).mean()
-        output = {'log': {'avg_test_loss': avg_loss}}
+        self.log('avg_test_loss', avg_loss)
         if self.scaler:
-            avg_unscaled = torch.stack([x['val_unscaled'] for x in outputs]).mean()
-            output['avg_val_unscaled'] = avg_unscaled
-        return results
-
+            avg_kwh_error = torch.stack([x['test_kwh_error'] for x in outputs]).mean()
+            self.log('avg_test_kwh_error', avg_kwh_error)
+            avg_house_error = torch.stack([x['test_house_error'] for x in outputs]).mean()
+            self.log('avg_test_house_error', avg_house_error)
