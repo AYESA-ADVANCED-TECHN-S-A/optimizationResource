@@ -21,7 +21,7 @@ if __name__ == '__main__':
     opts = get_opts_config(sys.argv[1])
     # Weight and Bias
     now = datetime.now()
-    now_str = now.strftime("%Y-%m-%d %H:%m:%S")
+    now_str = now.strftime("%Y-%m-%d %H:%M:%S")
     wandb.login()
     wandb_logger = WandbLogger(project=opts.project,
                                name='_'.join([opts.exp_name, now_str]))
