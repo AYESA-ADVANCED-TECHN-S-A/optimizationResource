@@ -2,6 +2,15 @@ import os
 import pandas as pd
 
 
+def get_avg_day_month(folder, file):
+    """
+    """
+    df = pd.read_csv(os.path.join(folder, file),
+                     sep=';',
+                     index_col=[0, 1])
+    return df
+
+
 def get_feedin_df(folder=None, file='feed_in.csv'):
     """
     """

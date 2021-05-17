@@ -9,6 +9,8 @@ import os
 from collections import OrderedDict
 from islander.predictor.dataset import SeriesDataset
 from islander.metric.loss import loss_dict
+import wandb
+import matplotlib.pyplot as plt
 
 
 def get_learning_rate(optimizer):
@@ -220,3 +222,45 @@ class TorchNN(LightningModule):
             self.log('avg_test_kwh_error', avg_kwh_error)
             avg_house_error = torch.stack([x['test_house_error'] for x in outputs]).mean()
             self.log('avg_test_house_error', avg_house_error)
+            # Graph of a day
+            x, y = self.val_dataset.__getitem__(0)
+            y = self.scaler.inverse_transform(y.detach().clone())
+            y_pred = self(x)
+            y_pred = self.scaler.inverse_transform(y_pred.detach().clone())
+            hours = torch.arange(y.shape[0])
+
+            # # Matplotlib
+            # plt.figure(1)
+            # plt.plot(hours, y)
+            # plt.ylabel("Real consumption")
+            # self.log("chart/consumption", plt)
+            #
+            # plt.figure(2)
+            # plt.plot(hours, y_pred)
+            # plt.ylabel("Pred consumption")
+            # self.log("chart/consumption", plt)
+
+            # # Wandb plotting
+            # real_data = [[x, y] for (x, y) in zip(hours, y)]
+            # pred_data = [[x, y_pred] for (x, y_pred) in zip(hours, y_pred)]
+            # real_table = wandb.Table(data=real_data, columns=["hours", "consumption"])
+            # self.log("real_data", wandb.plot.line(real_table,
+            #                                       "hours", "consumption",
+            #                                       title="Real consumption"))
+            # pred_table = wandb.Table(data=pred_data, columns=["hours", "consumption"])
+            # self.log("pred_data", wandb.plot.line(pred_table,
+            #                                       "hours", "y",
+            #                                       title="Pred consumption"))
+
+            # Wandb table
+            real_data = [[x, y, "real"] for (x, y) in zip(hours, y)]
+            pred_data = [[x, y_pred, "pred"] for (x, y_pred) in zip(hours, y_pred)]
+            table_data = wandb.Table(data=[element for lis in [real_data, pred_data] for element in lis],
+                                     columns=["hours", "consumption", "category"])
+            self.log("prediction", wandb.plot.line(table_data,
+                                                   "hours", "consumption"))
+
+            # # Unique table
+            # real_pred_data = [[x_t, y_pred_t, y_t] for (x_t, y_pred_t, y_t) in zip(hours, y_pred, y)]
+            # real_pred_table = wandb.Table(data=real_pred_data, columns=["hours", "pred_consumption", "real_consumption"])
+            # self.log("real_data", real_pred_table)
