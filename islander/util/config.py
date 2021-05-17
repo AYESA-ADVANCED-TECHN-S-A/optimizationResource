@@ -35,10 +35,19 @@ def get_opts_config(config_file: str, parser=argparse.ArgumentParser()):
         'epochs': int(config.get('MODEL', 'epochs')),
     }
 
+    default_storage = {
+        'storage_folder': config.get('STORAGE', 'storage_folder', fallback='data'),
+        'storage_file': config.get('STORAGE', 'storage_file', fallback='avg_day_month_2019.csv'),
+        'result_storage_folder': config.get('STORAGE', 'result_storage_folder', fallback='results'),
+        'figure_storage_folder': config.get('STORAGE', 'figure_storage_folder', fallback='images'),
+        'excel': config.getboolean('STORAGE', 'excel', fallback=True),
+    }
+
     default = dict()
     default.update(default_model)
     default.update(default_data)
     default.update(default_wandb)
+    default.update(default_storage)
     # parser = argparse.ArgumentParser()
     parser.set_defaults(**default)
     return parser.parse_known_args()[0]
