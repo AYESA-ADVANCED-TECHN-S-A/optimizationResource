@@ -33,6 +33,7 @@ def get_opts_config(config_file: str, parser=argparse.ArgumentParser()):
     default_model = {
         'batch_size': int(config.get('MODEL', 'batch_size')),
         'epochs': int(config.get('MODEL', 'epochs')),
+        'model': config.get('MODEL', 'model', fallback='full'),
     }
 
     default_storage = {
