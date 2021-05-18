@@ -120,7 +120,11 @@ class OwnDf:
         end_date = now - pd.tseries.offsets.Day(7 - self.next_days)
         mask_2 = (self.feed_in_series_hour.index > start_date) & (self.feed_in_series_hour.index <= end_date)
         consumption_week = self.feed_in_series_hour[mask_2]
-        return consumption_prev, consumption_week
+        start_date = now - pd.tseries.offsets.Day(365)
+        end_date = now - pd.tseries.offsets.Day(365 - self.next_days)
+        mask_3 = (self.feed_in_series_hour.index > start_date) & (self.feed_in_series_hour.index <= end_date)
+        consumption_year = self.feed_in_series_hour[mask_3]
+        return consumption_prev, consumption_week, consumption_year
 
     def get_y(self, now):
         start_date = now
@@ -151,9 +155,10 @@ class OwnDf:
         # df = self.feed_in_series_hour.loc[df_index]
         month, year = df_index.month, df_index.year
         tourist_prev, tourist_year = self.get_tourist(month, year)
-        consumption_prev, consumption_week = self.get_consumption(now=df_index)
+        consumption_prev, consumption_week, consumption_year = self.get_consumption(now=df_index)
         x = {'consumption': {'previous': torch.tensor(consumption_prev.values[:, 0]).float(),
-                             'seasonal': torch.tensor(consumption_week.values[:, 0]).float()},
+                             'weekly': torch.tensor(consumption_week.values[:, 0]).float(),
+                             'seasonal': torch.tensor(consumption_year.values[:, 0]).float()},
              'tourism': {'previous': torch.tensor(tourist_prev.values).float(),
                          'seasonal': torch.tensor(tourist_year.values).float()}}
         y = self.get_y(now=df_index)
