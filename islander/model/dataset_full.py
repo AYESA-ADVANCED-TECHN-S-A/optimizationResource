@@ -19,6 +19,7 @@ class OwnDf:
                  next_days: int = 1,
                  prev_weeks: int = 2,
                  prev_month: int = 3,
+                 val_perc: float = 0.2
     ):
         self.tourist_series = tourist_series
         self.prev_days = prev_days
@@ -28,10 +29,11 @@ class OwnDf:
         # Store feed_in series by 1 hour granularity:
         self.feed_in_series_hour = self.get_series_hour(feed_in_series)
         self.ahead = self.next_days * 24
-        self.before = 24 * 365  # A year
+        self.before = 24 * max(365, self.prev_days)  # Maximum of a year or previous days
         # Length
         length = self.__len__()
-        self.train_index, self.test_index = train_test_split(np.arange(length), test_size=0.2)
+        self.train_index, self.test_index = train_test_split(np.arange(length),
+                                                             test_size=val_perc)
 
     @staticmethod
     def get_series_hour(feed_in_series):
@@ -120,7 +122,11 @@ class OwnDf:
         end_date = now - pd.tseries.offsets.Day(7 - self.next_days)
         mask_2 = (self.feed_in_series_hour.index > start_date) & (self.feed_in_series_hour.index <= end_date)
         consumption_week = self.feed_in_series_hour[mask_2]
-        return consumption_prev, consumption_week
+        start_date = now - pd.tseries.offsets.Day(365)
+        end_date = now - pd.tseries.offsets.Day(365 - self.next_days)
+        mask_3 = (self.feed_in_series_hour.index > start_date) & (self.feed_in_series_hour.index <= end_date)
+        consumption_year = self.feed_in_series_hour[mask_3]
+        return consumption_prev, consumption_week, consumption_year
 
     def get_y(self, now):
         start_date = now
@@ -139,29 +145,23 @@ class OwnDf:
     def get_full_index(self, mode):
         return self.train_index if mode == 'train' else self.test_index
 
+    def get_x(self, now):
+        month, year = now.month, now.year
+        tourist_prev, tourist_year = self.get_tourist(month, year)
+        consumption_prev, consumption_week, consumption_year = self.get_consumption(now=now)
+        x = {'consumption': {'previous': torch.tensor(consumption_prev.values[:, 0]).float(),
+                             'weekly': torch.tensor(consumption_week.values[:, 0]).float(),
+                             'seasonal': torch.tensor(consumption_year.values[:, 0]).float()},
+             'tourism': {'previous': torch.tensor(tourist_prev.values).float(),
+                         'seasonal': torch.tensor(tourist_year.values).float()}}
+        return x
+
     def get_x_y(self, index, mode):
         mode_index = self.get_full_index(mode)[index]
         mode_index += self.before
-        # print('Index', index,
-        #       ', before', self.before,
-        #       ', length', self.__len__(),
-        #       ', after', self.next_days * 24)
         df_index = self.feed_in_series_hour.index[mode_index]
-        # print('Now:', df_index)
-        # df = self.feed_in_series_hour.loc[df_index]
-        month, year = df_index.month, df_index.year
-        tourist_prev, tourist_year = self.get_tourist(month, year)
-        consumption_prev, consumption_week = self.get_consumption(now=df_index)
-        x = {'consumption': {'previous': torch.tensor(consumption_prev.values[:, 0]).float(),
-                             'seasonal': torch.tensor(consumption_week.values[:, 0]).float()},
-             'tourism': {'previous': torch.tensor(tourist_prev.values).float(),
-                         'seasonal': torch.tensor(tourist_year.values).float()}}
+        x = self.get_x(now=df_index)
         y = self.get_y(now=df_index)
-        # print('y.shape', y.shape)
-        # for key, value in x.items():
-        #     for subkey, subvale in value.items():
-        #         print(key, subkey, subvale.shape)
-        # print()
         return x, y
 
 
@@ -175,7 +175,7 @@ class SeriesDataset(Dataset):
     """
     def __init__(self,
                  own_df: OwnDf,
-                 mode: str ='train',
+                 mode: str = 'train',
     ):
         self.own_df = own_df
         self.mode = mode

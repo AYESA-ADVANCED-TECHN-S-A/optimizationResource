@@ -1,13 +1,8 @@
-from islander.preprocess.load import get_tourism_df, get_feedin_df
-from islander.preprocess.scaler import StandardScaler
-from islander.predictor.feed_in import TorchNN
-from islander.predictor.dataset import SeriesDataset, OwnDf
+from islander.model import model_dict, SeriesDataset
 from pytorch_lightning import Trainer
-from sklearn.model_selection import train_test_split
 from islander.preprocess.scaler import StandardScaler
 from islander.preprocess.load import get_feedin_df, get_tourism_df
 from islander.util.config import *
-import os
 from torch.utils.data import DataLoader
 from pytorch_lightning.loggers import WandbLogger
 import wandb
@@ -46,19 +41,22 @@ if __name__ == '__main__':
 
     prev_days = opts.prev_days
     next_days = opts.next_days
-    own_df = OwnDf(feed_in_series=feed_in_scaled,
-                   tourist_series=tourism_scaled,
-                   prev_days=prev_days, next_days=next_days)
+    own_df = model_dict[opts.model]['dataset'](feed_in_series=feed_in_scaled,
+                                               tourist_series=tourism_scaled,
+                                               prev_days=prev_days,
+                                               next_days=next_days,
+                                               val_perc=opts.val_perc)
     train_dataset = SeriesDataset(own_df=own_df, mode='train')
     test_dataset = SeriesDataset(own_df=own_df, mode='test')
     # train_dataloader = DataLoader(dataset=train_dataset, batch_size=32, num_workers=4)
     batch_size = opts.batch_size
-    model = TorchNN(batch_size=batch_size,
-                    prev_days=prev_days,
-                    next_days=next_days,
-                    train_dataset=train_dataset,
-                    val_dataset=test_dataset,
-                    scaler=scaler_feed_in)
+
+    model = model_dict[opts.model]['predictor'](batch_size=batch_size,
+                                                prev_days=prev_days,
+                                                next_days=next_days,
+                                                train_dataset=train_dataset,
+                                                val_dataset=test_dataset,
+                                                scaler=scaler_feed_in)
 
     trainer = Trainer(max_epochs=opts.epochs, logger=wandb_logger)  # , gpus=-1)  # For GPUs
     trainer.fit(model=model)

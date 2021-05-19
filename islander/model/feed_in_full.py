@@ -7,8 +7,10 @@ from islander.preprocess.scaler import StandardScaler
 from islander.preprocess.load import get_feedin_df, get_tourism_df
 import os
 from collections import OrderedDict
-from islander.predictor.dataset import SeriesDataset
+from islander.model.dataset_full import SeriesDataset
 from islander.metric.loss import loss_dict
+import wandb
+import matplotlib.pyplot as plt
 
 
 def get_learning_rate(optimizer):
@@ -26,10 +28,10 @@ class TorchNN(LightningModule):
                  next_days: int = 1,
                  prev_weeks: int = 1,
                  prev_months: int = 3,
+                 prev_year: int = 1,
                  batch_size: int = 32,
                  scaler=None,
-                 val_dataset=None,
-                 loss='mse'):
+                 val_dataset=None):
         super().__init__()
         self._set_hparams({'batch_size': batch_size, 'learning_rate': 5e-4})
         W = 100
@@ -42,8 +44,17 @@ class TorchNN(LightningModule):
             nn.ReLU(True),
         )
         W = 50
-        self.nn_consumption_seasonal = nn.Sequential(
+        self.nn_consumption_weekly = nn.Sequential(
             nn.Linear(prev_weeks * 24, 2 * W),
+            nn.ReLU(True),
+            nn.Linear(2 * W, W),
+            nn.ReLU(True),
+            nn.Linear(W, W),
+            nn.ReLU(True),
+        )
+        W = 50
+        self.nn_consumption_seasonal = nn.Sequential(
+            nn.Linear(prev_year * 24, 2 * W),
             nn.ReLU(True),
             nn.Linear(2 * W, W),
             nn.ReLU(True),
@@ -52,7 +63,7 @@ class TorchNN(LightningModule):
         )
         W = 190
         self.nn_consumption = nn.Sequential(
-            nn.Linear(150, W),
+            nn.Linear(200, W),
             nn.ReLU(True),
             nn.Linear(W, W),
             nn.ReLU(True),
@@ -118,17 +129,21 @@ class TorchNN(LightningModule):
         return [self.optimizer], [self.scheduler]
 
     def forward(self, x):
-        # x = {'consumption': {'previous': torch.tensor(consumption_prev).float(),
-        #                      'seasonal': torch.tensor(consumption_week).float()},
+        # x = {'consumption': {'previous': torch.tensor(consumption_prev.values[:, 0]).float(),
+        #                      'weekly': torch.tensor(consumption_week.values[:, 0]).float(),
+        #                      'seasonal': torch.tensor(consumption_year.values[:, 0]).float()},
         #      'tourism': {'previous': torch.tensor(tourist_prev).float(),
-        #                  'seasonal': torch.tensor(tourist_prev).float()}}
+        #                  'seasonal': torch.tensor(tourist_year).float()}}
         consumption_seasonal = x['consumption']['seasonal']
         # print('consumption_seasonal', consumption_seasonal.shape)
         processed_consumption_seasonal = self.nn_consumption_seasonal(consumption_seasonal)
+        consumption_weekly = x['consumption']['weekly']
+        # print('consumption_weekly', consumption_weekly.shape)
+        processed_consumption_weekly = self.nn_consumption_weekly(consumption_weekly)
         consumption_prev = x['consumption']['previous']
         # print('consumption_prev', consumption_prev.shape)
         processed_consumption_prev = self.nn_consumption_prev(consumption_prev)
-        processed_consumption = torch.cat([processed_consumption_seasonal, processed_consumption_prev], -1)
+        processed_consumption = torch.cat([processed_consumption_seasonal, processed_consumption_weekly, processed_consumption_prev], -1)
         # print('processed_consumption', processed_consumption.shape)
         out_1 = self.nn_consumption(processed_consumption)
         # Tourists
@@ -220,3 +235,45 @@ class TorchNN(LightningModule):
             self.log('avg_test_kwh_error', avg_kwh_error)
             avg_house_error = torch.stack([x['test_house_error'] for x in outputs]).mean()
             self.log('avg_test_house_error', avg_house_error)
+            # Graph of a day
+            x, y = self.val_dataset.__getitem__(0)
+            y = self.scaler.inverse_transform(y.detach().clone())
+            y_pred = self(x)
+            y_pred = self.scaler.inverse_transform(y_pred.detach().clone())
+            hours = torch.arange(y.shape[0])
+
+            # # Matplotlib
+            # plt.figure(1)
+            # plt.plot(hours, y)
+            # plt.ylabel("Real consumption")
+            # self.log("chart/consumption", plt)
+            #
+            # plt.figure(2)
+            # plt.plot(hours, y_pred)
+            # plt.ylabel("Pred consumption")
+            # self.log("chart/consumption", plt)
+
+            # # Wandb plotting
+            # real_data = [[x, y] for (x, y) in zip(hours, y)]
+            # pred_data = [[x, y_pred] for (x, y_pred) in zip(hours, y_pred)]
+            # real_table = wandb.Table(data=real_data, columns=["hours", "consumption"])
+            # self.log("real_data", wandb.plot.line(real_table,
+            #                                       "hours", "consumption",
+            #                                       title="Real consumption"))
+            # pred_table = wandb.Table(data=pred_data, columns=["hours", "consumption"])
+            # self.log("pred_data", wandb.plot.line(pred_table,
+            #                                       "hours", "y",
+            #                                       title="Pred consumption"))
+
+            # Wandb table
+            real_data = [[x, y, "real"] for (x, y) in zip(hours, y)]
+            pred_data = [[x, y_pred, "pred"] for (x, y_pred) in zip(hours, y_pred)]
+            table_data = wandb.Table(data=[element for lis in [real_data, pred_data] for element in lis],
+                                     columns=["hours", "consumption", "category"])
+            self.log("prediction", wandb.plot.line(table_data,
+                                                   "hours", "consumption"))
+
+            # # Unique table
+            # real_pred_data = [[x_t, y_pred_t, y_t] for (x_t, y_pred_t, y_t) in zip(hours, y_pred, y)]
+            # real_pred_table = wandb.Table(data=real_pred_data, columns=["hours", "pred_consumption", "real_consumption"])
+            # self.log("real_data", real_pred_table)
