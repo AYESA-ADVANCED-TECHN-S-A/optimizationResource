@@ -42,19 +42,21 @@ if __name__ == '__main__':
     prev_days = opts.prev_days
     next_days = opts.next_days
     own_df = model_dict[opts.model]['dataset'](feed_in_series=feed_in_scaled,
-                                    tourist_series=tourism_scaled,
-                                    prev_days=prev_days, next_days=next_days)
+                                               tourist_series=tourism_scaled,
+                                               prev_days=prev_days,
+                                               next_days=next_days,
+                                               val_perc=opts.val_perc)
     train_dataset = SeriesDataset(own_df=own_df, mode='train')
     test_dataset = SeriesDataset(own_df=own_df, mode='test')
     # train_dataloader = DataLoader(dataset=train_dataset, batch_size=32, num_workers=4)
     batch_size = opts.batch_size
 
     model = model_dict[opts.model]['predictor'](batch_size=batch_size,
-                                   prev_days=prev_days,
-                                   next_days=next_days,
-                                   train_dataset=train_dataset,
-                                   val_dataset=test_dataset,
-                                   scaler=scaler_feed_in)
+                                                prev_days=prev_days,
+                                                next_days=next_days,
+                                                train_dataset=train_dataset,
+                                                val_dataset=test_dataset,
+                                                scaler=scaler_feed_in)
 
     trainer = Trainer(max_epochs=opts.epochs, logger=wandb_logger)  # , gpus=-1)  # For GPUs
     trainer.fit(model=model)

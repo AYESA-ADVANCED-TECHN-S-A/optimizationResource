@@ -28,12 +28,13 @@ def get_opts_config(config_file: str, parser=argparse.ArgumentParser()):
         'folder': config.get('DATA', 'folder', fallback='data/'),
         'prev_days': int(config.get('DATA', 'prev_days', fallback='10')),
         'next_days': int(config.get('DATA', 'next_days', fallback='1')),
+        'val_perc': float(config.get('DATA', 'val_perc', fallback='0.2')),
     }
 
     default_model = {
         'batch_size': int(config.get('MODEL', 'batch_size')),
         'epochs': int(config.get('MODEL', 'epochs')),
-        'model': config.get('MODEL', 'model', fallback='full'),
+        'model': config.get('MODEL', 'model', fallback='without_consumption_year'),
     }
 
     default_storage = {

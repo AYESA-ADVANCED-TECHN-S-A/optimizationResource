@@ -33,3 +33,4 @@ wandb/
 *.csv 
 *.csv#
 *.ini
+script.py
