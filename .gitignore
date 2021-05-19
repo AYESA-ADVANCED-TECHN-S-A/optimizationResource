@@ -34,3 +34,5 @@ wandb/
 *.csv#
 *.ini
 script.py
+
+tsp_script.py
