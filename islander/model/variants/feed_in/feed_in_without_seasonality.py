@@ -22,8 +22,7 @@ class TorchNNWithoutSeasonality(TorchNN):
                  prev_year: int = 1,
                  batch_size: int = 32,
                  scaler=None,
-                 val_dataset=None,
-                 loss='mse'):
+                 val_dataset=None):
         super().__init__(train_dataset=train_dataset,
                          prev_days=prev_days,
                          next_days=next_days,
@@ -32,8 +31,7 @@ class TorchNNWithoutSeasonality(TorchNN):
                          prev_year=prev_year,
                          batch_size=batch_size,
                          scaler=scaler,
-                         val_dataset=val_dataset,
-                         loss=loss)
+                         val_dataset=val_dataset)
         self._set_hparams({'batch_size': batch_size, 'learning_rate': 5e-4})
         W = 100
         self.nn_consumption_prev = nn.Sequential(

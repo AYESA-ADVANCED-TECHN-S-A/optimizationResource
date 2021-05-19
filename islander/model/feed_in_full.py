@@ -31,8 +31,7 @@ class TorchNN(LightningModule):
                  prev_year: int = 1,
                  batch_size: int = 32,
                  scaler=None,
-                 val_dataset=None,
-                 loss='mse'):
+                 val_dataset=None):
         super().__init__()
         self._set_hparams({'batch_size': batch_size, 'learning_rate': 5e-4})
         W = 100
