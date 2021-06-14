@@ -7,6 +7,7 @@ venv/
 lightning_logs/
 *.egg-info
 .ipynb_checkpoints/
+checkpoints/
 
 # Doc
 _static/
@@ -33,4 +34,7 @@ wandb/
 *.csv 
 *.csv#
 *.ini
+*.ckpt
+
+# Scripts
 tsp_script.py

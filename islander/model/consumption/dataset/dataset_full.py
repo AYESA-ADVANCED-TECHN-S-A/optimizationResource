@@ -6,7 +6,7 @@ from sklearn.model_selection import train_test_split
 from calendar import monthrange
 
 
-class OwnDf:
+class DfWrapper:
     """
     Custom Dataframe.
     It serves as input to Dataset to extract data from
@@ -18,14 +18,14 @@ class OwnDf:
                  prev_days: int = 10,
                  next_days: int = 1,
                  prev_weeks: int = 2,
-                 prev_month: int = 3,
+                 prev_months: int = 3,
                  val_perc: float = 0.2
     ):
         self.tourist_series = tourist_series
         self.prev_days = prev_days
         self.next_days = next_days
         self.prev_weeks = prev_weeks
-        self.prev_month = prev_month
+        self.prev_months = prev_months
         # Store feed_in series by 1 hour granularity:
         self.feed_in_series_hour = self.get_series_hour(feed_in_series)
         self.ahead = self.next_days * 24
@@ -104,10 +104,9 @@ class OwnDf:
 
     def get_tourist(self, month, year):
         now = pd.to_datetime('-'.join([str(year), str(month)]), format='%Y/%m')
-        start_date = now - pd.tseries.offsets.MonthBegin(self.prev_month)
-        end_date = now
-        mask_1 = (self.tourist_series.index >= start_date) & (self.tourist_series.index < end_date)
-        # Same month to predict, but last year
+        start_date = now - pd.tseries.offsets.MonthBegin(self.prev_months)
+        end_date = now - pd.tseries.offsets.MonthBegin(3)  # Limit established by Lennart
+        mask_1 = (self.tourist_series.index >= start_date) & (self.tourist_series.index <= end_date)
         start_date = now - pd.tseries.offsets.MonthBegin(12)
         end_date = now - pd.tseries.offsets.MonthBegin(11)
         mask_2 = (self.tourist_series.index >= start_date) & (self.tourist_series.index < end_date)
@@ -133,14 +132,8 @@ class OwnDf:
         end_date = now + pd.tseries.offsets.Day(self.next_days)
         mask_y = (self.feed_in_series_hour.index >= start_date) & (self.feed_in_series_hour.index < end_date)
         y = self.feed_in_series_hour.loc[mask_y]
-        try:
-            assert len(y) == 24
-        except Exception as e:
-            print(start_date, end_date)
-            print(y)
-            raise ValueError(e)
         y = torch.tensor(y.values[:, 0]).float()
-        return y
+        return {'consumption': y}
 
     def get_full_index(self, mode):
         return self.train_index if mode == 'train' else self.test_index
@@ -149,17 +142,28 @@ class OwnDf:
         month, year = now.month, now.year
         tourist_prev, tourist_year = self.get_tourist(month, year)
         consumption_prev, consumption_week, consumption_year = self.get_consumption(now=now)
-        x = {'consumption': {'previous': torch.tensor(consumption_prev.values[:, 0]).float(),
-                             'weekly': torch.tensor(consumption_week.values[:, 0]).float(),
-                             'seasonal': torch.tensor(consumption_year.values[:, 0]).float()},
-             'tourism': {'previous': torch.tensor(tourist_prev.values).float(),
-                         'seasonal': torch.tensor(tourist_year.values).float()}}
-        return x
+        return {'consumption': {'previous': torch.tensor(consumption_prev.values[:, 0]).float(),
+                                'week': torch.tensor(consumption_week.values[:, 0]).float(),
+                                'year': torch.tensor(consumption_year.values[:, 0]).float()},
+                'tourism': {'previous': torch.tensor(tourist_prev.values).float(),
+                            'seasonal': torch.tensor(tourist_year.values).float()}}
 
-    def get_x_y(self, index, mode):
+    def get_df_index(self, index, mode='val'):
         mode_index = self.get_full_index(mode)[index]
         mode_index += self.before
         df_index = self.feed_in_series_hour.index[mode_index]
+        return df_index
+
+    def get_x_y(self, index, mode):
+        df_index = self.get_df_index(index, mode)
+        x = self.get_x(now=df_index)
+        y = self.get_y(now=df_index)
+        return x, y
+
+    def __call__(self, df_index: pd._libs.tslibs.timestamps.Timestamp):
+        """
+        Get X and Y values from pandas datetime index.
+        """
         x = self.get_x(now=df_index)
         y = self.get_y(now=df_index)
         return x, y
@@ -174,17 +178,18 @@ class SeriesDataset(Dataset):
       of `(batch_size, seq_len, n_features)` shape.
     """
     def __init__(self,
-                 own_df: OwnDf,
+                 df_wrapper: DfWrapper,
                  mode: str = 'train',
-    ):
-        self.own_df = own_df
+                 ):
+        self.df_wrapper = df_wrapper
         self.mode = mode
 
     def __len__(self):
-        length = len(self.own_df.get_full_index(self.mode))
+        length = len(self.df_wrapper.get_full_index(self.mode))
         return length
 
     def __getitem__(self, index):
-        x, y = self.own_df.get_x_y(index=index,
+        x, y = self.df_wrapper.get_x_y(index=index,
                                    mode=self.mode)
         return x, y
+

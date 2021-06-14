@@ -7,3 +7,4 @@ gekko
 pyomo
 pyeasyga
 numpy
+matplotlib
