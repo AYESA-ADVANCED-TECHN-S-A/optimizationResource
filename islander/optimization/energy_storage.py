@@ -1,11 +1,9 @@
 import numpy as np
-from matplotlib import pyplot as plt
 from cvxopt import solvers, matrix
 import os
 import pandas as pd
 from islander.preprocess.load import get_avg_day_month
-import sys
-from islander.util.config import get_opts_config
+from islander.plot.storage import save_plot_net
 
 solvers.options['show_progress'] = False
 
@@ -61,30 +59,6 @@ def solve_problem(net,
     return storage
 
 
-def save_plot_net(month,
-                  timesteps,
-                  storage,
-                  consumption,
-                  generation,
-                  net,
-                  final_net,
-                  cumulative_storage,
-                  folder='images'):
-    plt.figure(month)
-    plt.plot(storage, 'c', label='storage')
-    plt.plot(consumption, 'b', label='consumption')
-    plt.plot(generation, 'r', label='generation')
-    plt.plot(net, 'y', label='net\'')
-    plt.plot(final_net, 'm', label='final_net')
-    plt.plot(cumulative_storage, 'g', label='cumulative storage')
-    axis_x = np.arange(timesteps)
-    plt.plot(axis_x, 'k')
-    plt.title('Net importation and storage for month ' + str(month))
-    plt.legend()
-    plt.savefig(os.path.join(folder,
-                             'cumulative_storage_' + str(month)))
-
-
 def get_cumulative_storage(K, storage, timesteps):
     T = [storage[0] + K]
     for i in range(1, timesteps):
@@ -119,7 +93,6 @@ def calculate_storage(data_folder='data',
         os.makedirs(figure_folder, exist_ok=True)
 
         save_plot_net(month=month,
-                      timesteps=timesteps,
                       storage=storage,
                       consumption=consumption,
                       generation=generation,
@@ -150,12 +123,3 @@ def calculate_storage(data_folder='data',
             cumulative_storage_max = cumulative_storage.max()
 
     print('Maximum storage is =', cumulative_storage_max, 'KWh')
-
-
-if __name__ == '__main__':
-    opts = get_opts_config(sys.argv[1])
-    calculate_storage(data_folder=opts.storage_folder,
-                      data_file=opts.storage_file,
-                      result_folder=opts.result_storage_folder,
-                      figure_folder=opts.figure_storage_folder,
-                      excel=opts.excel)
