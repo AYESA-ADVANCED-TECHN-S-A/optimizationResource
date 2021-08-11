@@ -12,9 +12,9 @@ def get_pl(panel_area, solar_irradiance):
     return panel_area * solar_irradiance
 
 
-def maximum_power(short_circuit_current, open_circuit_voltage, form_factor):
+def get_power_pv_kw(short_circuit_current, open_circuit_voltage, form_factor):
     """
-    Obtain maximum solar power, in Watts.
+    Obtain solar power by PV, in KiloWatts.
 
     Parameters
     ------------
@@ -24,7 +24,7 @@ def maximum_power(short_circuit_current, open_circuit_voltage, form_factor):
 
         form_factor :  form factor.
     """
-    return short_circuit_current * open_circuit_voltage * form_factor
+    return 10**3 * short_circuit_current * open_circuit_voltage * form_factor
 
 
 def pv_efficiency(maximum_power, inlet_power):
@@ -46,7 +46,8 @@ def get_form_factor(peak_v, peak_i, short_circuit_current, open_circuit_voltage)
     The form factor is an adimensional number that relates the peak power
     with the product of the open circuit voltage and the short-circuit current.
 
-    TODO: What is the difference between Eq. 9 and Eq. 10
+    Note: Use in case you have peak_v and peak_i. Otherwise, it is a fixed value.
+
 
     Parameters
     -----------
@@ -95,11 +96,13 @@ def get_voltage_open_circuit(T_onc, V_oc_std, T_c):
 
     Parameters
     ------------
-        T_onc : nominal cell temperature, ºC
-        V_oc_std :
-        T_c : cell temperature.
+        T_onc : the temperature coefficient of the open-circuit voltage [V/ºC]
+            nominal cell temperature, ºC
+        V_oc_std : the voltage at the maximum power point under standard
+            test conditions [V]
+        T_c : cell temperature, ºC
     """
-    return T_onc * V_oc_std / T_c
+    return V_oc_std - T_c * T_onc / V_oc_std
 
 
 def get_A(N, A_N):

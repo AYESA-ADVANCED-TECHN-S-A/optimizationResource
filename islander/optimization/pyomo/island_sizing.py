@@ -1,0 +1,303 @@
+import os
+
+import pandas as pd
+import pyomo.environ as pyo
+
+from islander.model.pv import get_power_pv, get_intesity_short_circuit, get_cell_temperature, get_voltage_open_circuit
+
+from islander.model.wind import wind_generation_parameter
+from islander.optimization.data_loading import load_consumption, load_wind, load_irradiance, load_temperature
+from islander.plot.sizing_optimization import plot_input_data
+
+
+# -stored energy:
+def positive_litium_storage_rule(model, t):
+    return 0.0 <= model.litium_charging_efficiency * sum(
+        [model.litium_charging[i] for i in range(t)]) - model.litium_discharging_efficiency * sum(
+        [model.litium_discharging[i] for i in range(t)])
+
+
+def max_litium_storage_rule(model, t):
+    return model.battery_size >= model.hours_per_timestep * (model.litium_charging_efficiency * sum(
+        [model.litium_charging[i] for i in range(t)]) - model.litium_discharging_efficiency * sum(
+        [model.litium_discharging[i] for i in range(t)]))
+
+
+def positive_hydrogen_storage_rule(model, t):
+    return 0.0 <= model.hydrogen_charging_efficiency * sum(
+        [model.hydrogen_charging[i] for i in range(t)]) - model.hydrogen_discharging_efficiency * sum(
+        [model.hydrogen_discharging[i] for i in range(t)])
+
+
+def max_hydrogen_storage_rule(model, t):
+    return model.hydrogen_size >= model.hours_per_timestep * (model.hydrogen_charging_efficiency * sum(
+        [model.hydrogen_charging[i] for i in range(t)]) - model.hydrogen_discharging_efficiency * sum(
+        [model.hydrogen_discharging[i] for i in range(t)]))
+
+
+# -energy flow:
+def litium_energy_flow_rule(model, t):
+    return model.litium_discharging[t] * model.litium_discharging_efficiency <= \
+           model.litium_self_consumption_coeff * (model.litium_charging_efficiency * sum(
+        [model.litium_charging[i] for i in range(t)]) - model.litium_discharging_efficiency * sum(
+        [model.litium_discharging[i] for i in range(t)]))
+
+
+def hydrogen_energy_flow_rule(model, t):
+    return model.hydrogen_discharging[t] * model.hydrogen_discharging_efficiency <= \
+           model.hydrogen_charging_efficiency * sum(
+        [model.hydrogen_charging[i] for i in range(t)]) - model.hydrogen_discharging_efficiency * sum(
+        [model.hydrogen_discharging[i] for i in range(t)])
+
+
+# -size of the h2 components
+def electrolizer_size_rule(model, t):
+    return model.hydrogen_charging_efficiency * model.hydrogen_charging[t] <= model.electrolizer_size
+
+
+def fuel_cell_size_rule(model, t):
+    return model.hydrogen_discharging_efficiency * model.hydrogen_discharging[t] <= model.fuel_cell_size
+
+
+def load_data(starting_day, timesteps_number: int, hours_per_timestep=1):
+    """Load data and filter by starting day and timesteps number"""
+    consumption = load_consumption(data_clustering=hours_per_timestep).loc[starting_day:].values[
+                  :timesteps_number].tolist()
+    wind_speed = load_wind(data_clustering=hours_per_timestep).loc[starting_day:].values[:timesteps_number].tolist()
+    irradiance = load_irradiance(data_clustering=hours_per_timestep).loc[starting_day:].values[
+                 :timesteps_number].tolist()
+    temperature = load_temperature(data_clustering=hours_per_timestep).loc[starting_day:].values[
+                  :timesteps_number].tolist()
+    return {'consumption': consumption,
+            'wind_speed': wind_speed,
+            'irradiance': irradiance,
+            'temperature': temperature}
+
+
+def get_abstract_model(starting_day=pd.to_datetime('2018-01-01'),
+                       timesteps_number: int = 8760,
+                       hours_per_timestep=1,
+                       plot_input=True,
+                       wind_parameters=dict(minimum_wind=5.0,
+                                            optimal_wind=18.91,
+                                            maximum_wind=34.0),
+                       solar_parameters=dict(I_sc_std=10,  # Per 1000 W/m2 irradiance
+                                             V_oc_std=100,  # Per 25ºC
+                                             T_onc=20,  # Nominal Temperature
+                                             FF=0.8,  # Form Factor
+                                             A=1.0),
+                       battery_parameters=dict(litium_charging_efficiency=0.7,
+                                               litium_discharging_efficiency=1.0 / 0.9,
+                                               hydrogen_charging_efficiency=0.47,
+                                               hydrogen_discharging_efficiency=1.0 / 0.65,
+                                               initial_stored_energy=0.0,
+                                               initial_stored_hydrogen=0.0,
+                                               litium_self_consumption_coeff=0.99,
+                                               pci_h2=33.33),
+                       cost_parameters=dict(wind_cost=0.02,
+                                            solar_cost=0.01,
+                                            battery_cost=0.002,
+                                            electrolizer_cost=0.019,
+                                            fuel_cell_cost=0.025,
+                                            hydrogen_tank_cost=0.0003,
+                                            importation_cost=0.4,
+                                            exportation_cost=0)):
+    """Return the model"""
+    model = pyo.ConcreteModel()
+
+    # PARAMETERS
+    model.timesteps_number = timesteps_number  # 336 -- TO MODIFY IN ORDER TO CHANGE THE LENGTH OF THE TIMESERIES
+    model.timesteps = range(model.timesteps_number)
+    model.timesteps_range = pyo.RangeSet(model.timesteps_number - 1)
+    model.hours_per_timestep = hours_per_timestep
+
+    data_dict = load_data(starting_day=starting_day, timesteps_number=timesteps_number,
+                          hours_per_timestep=model.hours_per_timestep)
+    model.consumption = data_dict['consumption']
+    model.wind_speed = data_dict['wind_speed']
+    model.irradiance = data_dict['irradiance']
+    model.temperature = data_dict['temperature']
+
+    if plot_input is True:
+        plot_input_data(consumption=model.consumption, wind_speed=model.wind_speed,
+                        irradiance=model.irradiance, temperature=model.temperature)
+
+    # wind:
+    model.wind_coefficient = [wind_generation_parameter(wind_speed=model.wind_speed[i],
+                                                        minimum_wind=wind_parameters['minimum_wind'],
+                                                        optimal_wind=wind_parameters['optimal_wind'],
+                                                        maximum_wind=wind_parameters['maximum_wind'])
+                              for i in model.timesteps]
+
+    # solar:
+    model.I_sc_std = solar_parameters['I_sc_std']
+    model.V_oc_std = solar_parameters['V_oc_std']
+    model.T_onc = solar_parameters['T_onc']
+    model.FF = solar_parameters['FF']
+    model.A = solar_parameters['A']
+
+    I_sc_g = [get_intesity_short_circuit(G=G,
+                                         I_sc_std=model.I_sc_std)
+              for G in model.irradiance]
+
+    T_c = [get_cell_temperature(T_amb=T,
+                                G=G,
+                                T_onc=model.T_onc)
+           for T, G in zip(model.temperature, model.irradiance)]
+    V_oc = [get_voltage_open_circuit(T_onc=model.T_onc,
+                                     V_oc_std=model.V_oc_std,
+                                     T_c=T_cell)
+            for T_cell in T_c]
+
+    model.pv_generation = [10 ** 3 * get_power_pv(short_circuit_current=i,
+                                                  open_circuit_voltage=v,
+                                                  form_factor=model.FF)
+                           for i, v in zip(I_sc_g, V_oc)]
+
+    # batteries:
+    model.litium_charging_efficiency = battery_parameters['litium_charging_efficiency']
+    model.litium_discharging_efficiency = battery_parameters['litium_discharging_efficiency']
+    model.hydrogen_charging_efficiency = battery_parameters['hydrogen_charging_efficiency']
+    model.hydrogen_discharging_efficiency = battery_parameters['hydrogen_discharging_efficiency']
+    model.initial_stored_energy = battery_parameters['initial_stored_energy']
+    model.initial_stored_hydrogen = battery_parameters['initial_stored_hydrogen']
+    model.litium_self_consumption_coeff = battery_parameters['litium_self_consumption_coeff']
+    model.pci_h2 = battery_parameters['pci_h2']
+
+    # costs:
+    model.wind_cost = cost_parameters['wind_cost']
+    model.solar_cost = cost_parameters['solar_cost']
+    model.battery_cost = cost_parameters['battery_cost']
+    model.electrolizer_cost = cost_parameters['electrolizer_cost']
+    model.fuel_cell_cost = cost_parameters['fuel_cell_cost']
+    model.hydrogen_tank_cost = cost_parameters['hydrogen_tank_cost']
+
+    # VARIABLES
+    # wind:
+    model.max_installed_wind = pyo.Var(within=pyo.NonNegativeReals)
+    # solar:
+    model.number_of_panels = pyo.Var(within=pyo.NonNegativeIntegers)
+    # batteries:
+    model.battery_size = pyo.Var(within=pyo.NonNegativeReals)
+    model.hydrogen_size = pyo.Var(within=pyo.NonNegativeReals)
+    model.electrolizer_size = pyo.Var(within=pyo.NonNegativeReals)
+    model.fuel_cell_size = pyo.Var(within=pyo.NonNegativeReals)
+    model.litium_charging = pyo.Var(model.timesteps, within=pyo.NonNegativeReals)
+    model.litium_discharging = pyo.Var(model.timesteps, within=pyo.NonNegativeReals)
+    model.hydrogen_charging = pyo.Var(model.timesteps, within=pyo.NonNegativeReals)
+    model.hydrogen_discharging = pyo.Var(model.timesteps, within=pyo.NonNegativeReals)
+
+    # CONSTRAINTS
+    # Hardcoded, since there are maximum values that are expected not to fulfill
+    # wind:
+    model.wind_constraint = pyo.Constraint(expr=model.max_installed_wind <= 500000000.0)
+    # solar:
+    model.solar_constraint = pyo.Constraint(expr=model.number_of_panels <= 50000000)
+    model.battery_upperbound_constraint = pyo.Constraint(expr=model.battery_size <= 500000000.0)
+    model.hydrogen_upperbound_constraint = pyo.Constraint(expr=model.hydrogen_size <= 500000000.0)
+
+    model.positive_litium_storage_constraint = pyo.Constraint(model.timesteps_range, rule=positive_litium_storage_rule)
+
+    model.max_litium_storage_constraint = pyo.Constraint(model.timesteps_range, rule=max_litium_storage_rule)
+
+    model.positive_hydrogen_storage_constraint = pyo.Constraint(model.timesteps_range,
+                                                                rule=positive_hydrogen_storage_rule)
+
+    model.max_hydrogen_storage_constraint = pyo.Constraint(model.timesteps_range, rule=max_hydrogen_storage_rule)
+
+    model.litium_energy_flow_constraint = pyo.Constraint(model.timesteps, rule=litium_energy_flow_rule)
+
+    model.hydrogen_energy_flow_constraint = pyo.Constraint(model.timesteps, rule=hydrogen_energy_flow_rule)
+
+    model.electrolizer_size_constraint = pyo.Constraint(model.timesteps, rule=electrolizer_size_rule)
+
+    model.fuel_cell_size_constraint = pyo.Constraint(model.timesteps, rule=fuel_cell_size_rule)
+
+    model.eta = []
+    for t in model.timesteps:
+        if model.irradiance[t] > 1.0:
+            model.eta.append(model.pv_generation[t] / (model.irradiance[t] * model.A))
+
+    return model
+
+
+def solve_model(model, verbose=True):
+    # SOLVER
+    # opt = pyo.SolverFactory('mindtpy')
+    # results = opt.solve(model, mip_solver='glpk', nlp_solver='ipopt', tee=True)
+    opt = pyo.SolverFactory('cbc')
+    results = opt.solve(model, tee=verbose)
+    # results.write()
+    if verbose is True:
+        model.display()
+
+    model.table_of_sizing_results = {
+        'P_p_SOLAR': [
+            model.I_sc_std * model.V_oc_std * model.FF * pyo.value(model.number_of_panels)],
+        'P_max_WIND': [pyo.value(model.max_installed_wind)],
+        'T_BATTERY': [pyo.value(model.battery_size)],
+        'V_H2VESSEL': [pyo.value(model.hydrogen_size)],
+        'B_FC_max': [pyo.value(model.fuel_cell_size)],
+        'B_E_max': [pyo.value(model.electrolizer_size)],
+        'ղ_PV': [sum(model.eta) / float(len(model.eta))],
+        'm_E_max': [pyo.value(model.electrolizer_size) / model.pci_h2],
+        'm_FC_max': [pyo.value(model.fuel_cell_size) / model.pci_h2]
+    }
+    model.table_of_operational_results = {
+        'D': model.consumption,
+        'G': model.irradiance,
+        'T_amb': model.temperature,
+        'W_s': model.wind_speed,
+        'PM': [model.pv_generation[i] * pyo.value(model.number_of_panels) for i in model.timesteps],
+        'P_w': [model.hours_per_timestep * model.wind_coefficient[t] * model.wind_speed[t] * pyo.value(
+            model.max_installed_wind) for t in
+                model.timesteps],
+        'B_k': [
+            model.hours_per_timestep * (pyo.value(model.litium_charging[i]) - pyo.value(model.litium_discharging[i]))
+            for i in
+            model.timesteps],
+        'E_k': [model.hours_per_timestep * (
+                pyo.value(model.litium_charging[i]) * model.litium_charging_efficiency - pyo.value(
+            model.litium_discharging[i]) * model.litium_discharging_efficiency) for i in model.timesteps],
+        'E_k_max': [
+            model.hours_per_timestep * model.litium_self_consumption_coeff * (model.litium_charging_efficiency * sum(
+                [pyo.value(model.litium_charging[i]) for i in range(t)]) - model.litium_discharging_efficiency * sum(
+                [pyo.value(model.litium_discharging[i]) for i in range(t)])) for t in model.timesteps],
+        'B_H2': [model.hours_per_timestep * (
+                pyo.value(model.hydrogen_charging[i]) - pyo.value(model.hydrogen_discharging[i])) for i in
+                 model.timesteps],
+        'E_H2': [model.hours_per_timestep * (
+                pyo.value(model.hydrogen_charging[i]) * model.hydrogen_charging_efficiency - pyo.value(
+            model.hydrogen_discharging[i]) * model.hydrogen_discharging_efficiency) for i in model.timesteps],
+        'm_E': [model.hours_per_timestep * pyo.value(
+            model.hydrogen_charging[i]) * model.hydrogen_charging_efficiency / model.pci_h2 for i in
+                model.timesteps],
+        'm_FC': [model.hours_per_timestep * pyo.value(
+            model.hydrogen_discharging[i]) * model.hydrogen_discharging_efficiency / model.pci_h2 for
+                 i in model.timesteps],
+        'E_H2_max': [model.hours_per_timestep * (model.hydrogen_charging_efficiency * sum(
+            [pyo.value(model.hydrogen_charging[i]) for i in
+             range(t)]) - model.hydrogen_discharging_efficiency * sum(
+            [pyo.value(model.hydrogen_discharging[i]) for i in range(t)])) for t in model.timesteps]
+    }
+    return model, results
+
+
+def save_sizing_results(model, starting_day=pd.to_datetime('2018-01-01'),
+                        folder='optimization_results\\sizing_optimization',
+                        filename='Table_of_sizing_results'):
+    filename = filename + '_start_' + str(starting_day.date()) + '_length_' + str(model.timesteps_number) + '.csv'
+    table_of_sizing_results_df = pd.DataFrame(model.table_of_sizing_results)
+    table_of_sizing_results_df.to_csv(
+        os.path.abspath(folder + filename),
+        index=False, sep=';', decimal=',')
+
+
+def save_operational_results(model, starting_day=pd.to_datetime('2018-01-01'),
+                             folder='optimization_results\\sizing_optimization\\',
+                             filename='Table_of_operational_results'):
+    filename = filename + '_start_' + str(starting_day.date()) + '_length_' + str(model.timesteps_number) + '.csv'
+    table_of_operational_results_df = pd.DataFrame(model.table_of_operational_results)
+    table_of_operational_results_df.to_csv(
+        os.path.abspath(folder + filename),
+        index=False, sep=';', decimal=',')

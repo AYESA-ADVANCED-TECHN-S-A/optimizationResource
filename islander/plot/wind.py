@@ -1,4 +1,5 @@
 from matplotlib import pyplot as plt
+import numpy as np
 import os
 
 
@@ -36,7 +37,7 @@ def save_plot_generated_wind_power(generated_power, folder='images', filename='g
         folder: folder to save the images.
         filename: name of the saved plot.
     """
-    plt.figure(1)
+    plt.figure(2)
 
     plt.plot(generated_power, 'c')
 

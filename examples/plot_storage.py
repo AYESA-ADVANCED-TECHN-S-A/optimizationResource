@@ -1,6 +1,6 @@
 import sys
 from islander.util.config import get_opts_config
-from islander.optimization.energy_storage import calculate_storage
+from islander.optimization.storage.energy_storage import calculate_storage
 
 
 if __name__ == '__main__':
