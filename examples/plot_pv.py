@@ -1,5 +1,5 @@
-from islander.model.pv import get_pl, maximum_power, pv_efficiency, get_form_factor, get_intesity_short_circuit, \
-    get_cell_temperature, get_voltage_open_circuit, get_A, get_N, get_N_p_max, get_N_s_max
+from islander.model.pv import get_power_pv, get_intesity_short_circuit, \
+    get_cell_temperature, get_voltage_open_circuit, get_A
 from islander.plot.pv import save_plot_irradiance, save_plot_generated_pv_power
 import numpy as np
 import pandas as pd
@@ -31,7 +31,7 @@ def load_irradiance(folder, file):
 
 
 if __name__ == '__main__':
-    efficient = 0.8  # P_m / P_l
+    form_factor = 0.8  # peak_v * peak_i / (I_sc * V_oc)
     I_sc_std = 10  # Per 1000 W/m2 irradiance
     V_oc_std = 100  # Per 25ºC
     T_onc = 20  # Nominal Temperature
@@ -55,10 +55,10 @@ if __name__ == '__main__':
                                               T_c=T_cell)
                      for T_cell in T_c])
 
-    P_l = np.array([get_pl(panel_area=A,
-                           solar_irradiance=G)
-                    for G in irradiance])
-    P_m = efficient * P_l
+    P_pv = 10**-3 * N * np.array([get_power_pv(short_circuit_current=i,
+                                               open_circuit_voltage=v,
+                                               form_factor=form_factor)
+                                  for i, v in zip(I_sc_g, V_oc)])
 
     save_plot_irradiance(irradiance=irradiance)
-    save_plot_generated_pv_power(generated_power=P_m)
+    save_plot_generated_pv_power(generated_power=P_pv)

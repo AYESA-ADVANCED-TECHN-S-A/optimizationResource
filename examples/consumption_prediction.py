@@ -1,7 +1,9 @@
 import os
 from glob import glob
-from islander.model import model_dict, SeriesDataset
+from islander.model import model_dict
 from pytorch_lightning import Trainer
+
+from islander.model.consumption.dataset.dataset_full import SeriesDataset
 from islander.preprocess.scaler import StandardScaler
 from islander.preprocess.load import get_feedin_df, get_tourism_df
 from islander.util.config import *

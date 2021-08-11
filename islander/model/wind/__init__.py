@@ -1,1 +1,1 @@
-from .wind import wind_restriction, wind_generation_parameter
+from .wind import wind_restriction, get_wind_generation_parameter

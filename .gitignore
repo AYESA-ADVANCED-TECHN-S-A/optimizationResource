@@ -31,10 +31,13 @@ wandb/
 *.pickle 
 *.h5 
 *.xlsx 
-*.csv 
+*.csv
+!data/*hour.csv
+!optimization_results/sizing_optimization/Table_*.csv
 *.csv#
 *.ini
 *.ckpt
+*.ods
 
 # Scripts
 tsp_script.py
