@@ -15,9 +15,9 @@ from islander.plot.sizing_optimization import plot_litium_B, \
     plot_results_problem_2_proposal_3, plot_results_problem_2_proposal_2, plot_results_problem_2_proposal_4
 
 if __name__ == '__main__':
-    starting_day = pd.to_datetime('2018-01-01')
-    timesteps_number = 50
-    hours_per_timestep = 1
+    starting_day = pd.to_datetime('2019-01-01')
+    timesteps_number = 60  # 365 * 24
+    hours_per_timestep = 4
     model_dict = {'problem_1': {'model': get_model_1, 'plot': plot_results_problem_1,
                                 'sizing_results': save_sizing_results_problem_1,
                                 'operational_results': save_operational_results_problem_1},
@@ -31,19 +31,19 @@ if __name__ == '__main__':
                                            'sizing_results': save_sizing_results_problem_2_proposal_4,
                                            'operational_results': save_operational_results_problem_2_proposal_4}
                   }
-    model = model_dict['problem_2_proposal_2']['model'](starting_day=starting_day,
-                                                        timesteps_number=timesteps_number,
-                                                        hours_per_timestep=hours_per_timestep,
-                                                        plot_input=False)
+    model = model_dict['problem_1']['model'](starting_day=starting_day,
+                                             timesteps_number=timesteps_number,
+                                             hours_per_timestep=hours_per_timestep,
+                                             plot_input=False)
     model, results = solve_model(model=model)
     # save results
-    model_dict['problem_2_proposal_2']['plot'](model=model,
-                                               starting_hour=starting_day.date())
+    model_dict['problem_1']['plot'](model=model,
+                                    starting_hour=starting_day.date())
 
-    model_dict['problem_2_proposal_2']['sizing_results'](model=model, hours_per_timestep=hours_per_timestep,
-                                                         starting_day=starting_day)
-    model_dict['problem_2_proposal_2']['operational_results'](model=model, hours_per_timestep=hours_per_timestep,
-                                                              starting_day=starting_day)
+    model_dict['problem_1']['sizing_results'](model=model, hours_per_timestep=hours_per_timestep,
+                                              starting_day=starting_day)
+    model_dict['problem_1']['operational_results'](model=model, hours_per_timestep=hours_per_timestep,
+                                                   starting_day=starting_day)
 
     # plot_litium_B(litium_charging=model.litium_charging, litium_discharging=model.litium_discharging,
     #               filename="Litium_v2_2_B_", starting_hour=starting_day.date())
