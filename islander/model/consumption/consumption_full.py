@@ -3,7 +3,7 @@ import torch
 from torch.utils.data import DataLoader, Dataset
 from pytorch_lightning import LightningModule
 from islander.util.lr import get_learning_rate
-from islander.metric.loss import loss_dict
+from islander.model.consumption.metric.loss import loss_dict
 from islander.model.consumption.dataset.dataset_full import DfWrapper
 from islander.model.consumption.layer.output import OutputLayers
 

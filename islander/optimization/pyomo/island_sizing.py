@@ -1,13 +1,11 @@
-import os
-
-import pandas as pd
-import pyomo.environ as pyo
-
 from islander.model.pv import get_power_pv, get_intesity_short_circuit, get_cell_temperature, get_voltage_open_circuit
-
-from islander.model.wind import wind_generation_parameter
+from islander.model.wind import get_wind_generation_parameter
 from islander.optimization.data_loading import load_consumption, load_wind, load_irradiance, load_temperature
 from islander.plot.sizing_optimization import plot_input_data
+import os
+import pandas as pd
+import pyomo.environ as pyo
+import datetime as dt
 
 
 # -stored energy:
@@ -59,14 +57,28 @@ def fuel_cell_size_rule(model, t):
     return model.hydrogen_discharging_efficiency * model.hydrogen_discharging[t] <= model.fuel_cell_size
 
 
-def load_data(starting_day, timesteps_number: int, hours_per_timestep=1):
+def load_data(starting_day,
+              timesteps_number: int,
+              hours_per_timestep=1,
+              data_folder='data',
+              consumption_file='consumption_hour.csv',
+              wind_file='wind_50_hour.csv',
+              temperature_irradiance_file='temperature_irradiance_hour.csv'):
     """Load data and filter by starting day and timesteps number"""
-    consumption = load_consumption(data_clustering=hours_per_timestep).loc[starting_day:].values[
+    consumption = load_consumption(folder=data_folder,
+                                   file=consumption_file,
+                                   data_clustering=hours_per_timestep).loc[starting_day:].values[
                   :timesteps_number].tolist()
-    wind_speed = load_wind(data_clustering=hours_per_timestep).loc[starting_day:].values[:timesteps_number].tolist()
-    irradiance = load_irradiance(data_clustering=hours_per_timestep).loc[starting_day:].values[
+    wind_speed = load_wind(folder=data_folder,
+                           file=wind_file,
+                           data_clustering=hours_per_timestep).loc[starting_day:].values[:timesteps_number].tolist()
+    irradiance = load_irradiance(folder=data_folder,
+                                 file=temperature_irradiance_file,
+                                 data_clustering=hours_per_timestep).loc[starting_day:].values[
                  :timesteps_number].tolist()
-    temperature = load_temperature(data_clustering=hours_per_timestep).loc[starting_day:].values[
+    temperature = load_temperature(folder=data_folder,
+                                   file=temperature_irradiance_file,
+                                   data_clustering=hours_per_timestep).loc[starting_day:].values[
                   :timesteps_number].tolist()
     return {'consumption': consumption,
             'wind_speed': wind_speed,
@@ -101,7 +113,12 @@ def get_abstract_model(starting_day=pd.to_datetime('2018-01-01'),
                                             fuel_cell_cost=0.025,
                                             hydrogen_tank_cost=0.0003,
                                             importation_cost=0.4,
-                                            exportation_cost=0)):
+                                            exportation_cost=0),
+                       data_folder='data',
+                       consumption_file='consumption_hour.csv',
+                       wind_file='wind_50_hour.csv',
+                       temperature_irradiance_file='temperature_irradiance_hour.csv'
+                       ):
     """Return the model"""
     model = pyo.ConcreteModel()
 
@@ -111,8 +128,13 @@ def get_abstract_model(starting_day=pd.to_datetime('2018-01-01'),
     model.timesteps_range = pyo.RangeSet(model.timesteps_number - 1)
     model.hours_per_timestep = hours_per_timestep
 
-    data_dict = load_data(starting_day=starting_day, timesteps_number=timesteps_number,
-                          hours_per_timestep=model.hours_per_timestep)
+    data_dict = load_data(starting_day=starting_day,
+                          timesteps_number=timesteps_number,
+                          hours_per_timestep=model.hours_per_timestep,
+                          data_folder=data_folder,
+                          consumption_file=consumption_file,
+                          wind_file=wind_file,
+                          temperature_irradiance_file=temperature_irradiance_file)
     model.consumption = data_dict['consumption']
     model.wind_speed = data_dict['wind_speed']
     model.irradiance = data_dict['irradiance']
@@ -123,7 +145,7 @@ def get_abstract_model(starting_day=pd.to_datetime('2018-01-01'),
                         irradiance=model.irradiance, temperature=model.temperature)
 
     # wind:
-    model.wind_coefficient = [wind_generation_parameter(wind_speed=model.wind_speed[i],
+    model.wind_coefficient = [get_wind_generation_parameter(wind_speed=model.wind_speed[i],
                                                         minimum_wind=wind_parameters['minimum_wind'],
                                                         optimal_wind=wind_parameters['optimal_wind'],
                                                         maximum_wind=wind_parameters['maximum_wind'])
@@ -283,21 +305,29 @@ def solve_model(model, verbose=True):
     return model, results
 
 
-def save_sizing_results(model, starting_day=pd.to_datetime('2018-01-01'),
-                        folder='optimization_results\\sizing_optimization',
+def save_sizing_results(model, starting_day=pd.to_datetime('2019-01-01'),
+                        folder=os.path.join('optimization_results',
+                                            'sizing_optimization'),
                         filename='Table_of_sizing_results'):
-    filename = filename + '_start_' + str(starting_day.date()) + '_length_' + str(model.timesteps_number) + '.csv'
+    os.makedirs(folder, exist_ok=True)
+    now = dt.datetime.today()
+    now_str = now.strftime('%Y%m%d%H%M')
+    filename = now_str + filename + '_start_' + str(starting_day.date()) + '_length_' + str(model.timesteps_number) + '.csv'
     table_of_sizing_results_df = pd.DataFrame(model.table_of_sizing_results)
     table_of_sizing_results_df.to_csv(
-        os.path.abspath(folder + filename),
+        os.path.abspath(os.path.join(folder, filename)),
         index=False, sep=';', decimal=',')
 
 
-def save_operational_results(model, starting_day=pd.to_datetime('2018-01-01'),
-                             folder='optimization_results\\sizing_optimization\\',
+def save_operational_results(model, starting_day=pd.to_datetime('2019-01-01'),
+                             folder=os.path.join('optimization_results',
+                                                 'sizing_optimization'),
                              filename='Table_of_operational_results'):
-    filename = filename + '_start_' + str(starting_day.date()) + '_length_' + str(model.timesteps_number) + '.csv'
+    os.makedirs(folder, exist_ok=True)
+    now = dt.datetime.today()
+    now_str = now.strftime('%Y%m%d%H%M')
+    filename = now_str + filename + '_start_' + str(starting_day.date()) + '_length_' + str(model.timesteps_number) + '.csv'
     table_of_operational_results_df = pd.DataFrame(model.table_of_operational_results)
     table_of_operational_results_df.to_csv(
-        os.path.abspath(folder + filename),
+        os.path.abspath(os.path.join(folder, filename)),
         index=False, sep=';', decimal=',')

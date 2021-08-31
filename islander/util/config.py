@@ -54,12 +54,26 @@ def get_opts_config(config_file: str, parser=argparse.ArgumentParser()):
         'dates': config.get('DAYCHARTS', 'dates', fallback=None)
     }
 
+    default_pyomo = {
+        'problem': config.get('PYOMO', 'problem', fallback='problem_1'),
+        'data_folder': config.get('PYOMO', 'data_folder', fallback='data'),
+        'consumption_file': config.get('PYOMO', 'consumption', fallback='consumption_hour.csv'),
+        'temperature_irradiance_file': config.get('PYOMO', 'temperature_irradiance',
+                                             fallback='temperature_irradiance_hour.csv'),
+        'wind_file': config.get('PYOMO', 'wind', fallback='wind_50_hour.csv'),
+        'verbose': config.getboolean('PYOMO', 'verbose', fallback=False),
+        'starting_day': config.get('PYOMO', 'starting_day', fallback='2019-01-01'),
+        'timesteps_number': int(config.get('PYOMO', 'timesteps_number', fallback='50')),
+        'hours_per_timestep': int(config.get('PYOMO', 'hours_per_timestep', fallback='5')),
+    }
+
     default = dict()
     default.update(default_model)
     default.update(default_data)
     default.update(default_wandb)
     default.update(default_storage)
     default.update(default_daycharts)
+    default.update(default_pyomo)
     # parser = argparse.ArgumentParser()
     parser.set_defaults(**default)
     return parser.parse_known_args()[0]

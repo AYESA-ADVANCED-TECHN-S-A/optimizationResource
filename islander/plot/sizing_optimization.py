@@ -1,6 +1,7 @@
 import os
 import pyomo.environ as pyo
 import matplotlib.pyplot as plt
+import datetime as dt
 
 
 def plot_input_data(consumption, wind_speed, irradiance, temperature, problem_name,
@@ -57,7 +58,8 @@ def plot_results_abstract(litium_charging, litium_discharging, litium_charging_e
 
 def plot_results_problem_1(model, starting_hour, initial_stored_energy=0.0,
                            initial_stored_hydrogen=0.0,
-                           folder='images\\sizing_optimization\\',
+                           folder=os.path.join('optimization_results',
+                                               'images'),
                            filename='Results_problem_1'):
     plot_results_abstract(litium_charging=model.litium_charging, litium_discharging=model.litium_discharging,
                           litium_charging_efficiency=model.litium_charging_efficiency,
@@ -76,7 +78,9 @@ def plot_results_problem_1(model, starting_hour, initial_stored_energy=0.0,
 
     plt.legend(['Li-ion storage', 'h2 storage', 'solar gen', 'wind gen', 'consumption'])
     plt.title('Sizing results problem 1. Obj: ' + str(round(pyo.value(model.obj), 2)))
-    filename = filename + '_start_' + str(starting_hour) + '_length_' + str(len(model.litium_charging))
+    now = dt.datetime.today()
+    now_str = now.strftime('%Y%m%d%H%M')
+    filename = now_str + filename + '_start_' + str(starting_hour) + '_length_' + str(len(model.litium_charging))
     if model.hours_per_timestep > 1:
         filename = filename + '_cluster_' + str(model.hours_per_timestep)
     os.makedirs(folder, exist_ok=True)
@@ -86,7 +90,8 @@ def plot_results_problem_1(model, starting_hour, initial_stored_energy=0.0,
 
 def plot_results_problem_2_proposal_2(model, starting_hour, initial_stored_energy=0.0,
                                       initial_stored_hydrogen=0.0,
-                                      folder='images\\sizing_optimization\\',
+                                      folder=os.path.join('optimization_results',
+                                                          'images'),
                                       filename='Results_problem_2_proposal_2'):
     plot_results_abstract(litium_charging=model.litium_charging, litium_discharging=model.litium_discharging,
                           litium_charging_efficiency=model.litium_charging_efficiency,
@@ -116,7 +121,8 @@ def plot_results_problem_2_proposal_2(model, starting_hour, initial_stored_energ
 def plot_results_problem_2_proposal_3(model, starting_hour,
                                       initial_stored_energy=0.0,
                                       initial_stored_hydrogen=0.0,
-                                      folder='images\\sizing_optimization\\',
+                                      folder=os.path.join('optimization_results',
+                                                          'images'),
                                       filename='Results_problem_2_proposal_3'):
     plot_results_abstract(litium_charging=model.litium_charging, litium_discharging=model.litium_discharging,
                           litium_charging_efficiency=model.litium_charging_efficiency,
@@ -146,7 +152,8 @@ def plot_results_problem_2_proposal_3(model, starting_hour,
 
 def plot_results_problem_2_proposal_4(model, starting_hour, initial_stored_energy=0.0,
                                       initial_stored_hydrogen=0.0,
-                                      folder='images\\sizing_optimization\\',
+                                      folder=os.path.join('optimization_results',
+                                                          'images'),
                                       filename='Results_problem_2_proposal_4'):
     plot_results_abstract(litium_charging=model.litium_charging, litium_discharging=model.litium_discharging,
                           litium_charging_efficiency=model.litium_charging_efficiency,
@@ -174,7 +181,11 @@ def plot_results_problem_2_proposal_4(model, starting_hour, initial_stored_energ
     plt.clf()
 
 
-def plot_litium_B(litium_charging, litium_discharging, starting_hour, folder='images\\sizing_optimization\\litium\\',
+def plot_litium_B(litium_charging,
+                  litium_discharging,
+                  starting_hour,
+                  folder=os.path.join('optimization_results',
+                                      'images'),
                   filename='Litium_B'):
     if len(litium_charging) != len(litium_discharging):
         raise ValueError(

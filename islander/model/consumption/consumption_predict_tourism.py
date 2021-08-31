@@ -1,6 +1,6 @@
 import torch
 from islander.model.consumption.consumption_full import TorchNN
-from islander.metric.loss import loss_dict
+from islander.model.consumption.metric.loss import loss_dict
 from islander.model.consumption.layer.output import PredictTourismOutputLayers
 
 

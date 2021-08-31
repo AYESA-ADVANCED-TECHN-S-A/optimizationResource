@@ -1,6 +1,6 @@
 import pandas as pd
 import pyomo.environ as pyo
-
+import os
 from pyomo.core import inequality
 
 from islander.optimization.pyomo.island_sizing import save_sizing_results, save_operational_results
@@ -85,7 +85,8 @@ def get_model_2_2(starting_day=pd.to_datetime('2018-01-01'),
 
 
 def save_sizing_results_problem_2_proposal_2(model, hours_per_timestep=1, starting_day=pd.to_datetime('2018-01-01'),
-                                             folder='optimization_results\\sizing_optimization\\',
+                                             folder=os.path.join('optimization_results',
+                                                                 'sizing_optimization'),
                                              filename='Table_of_sizing_results_problem_2_proposal_2'):
     model.table_of_sizing_results['Objective'] = pyo.value(model.obj)
     if hours_per_timestep <= 0:
@@ -96,7 +97,8 @@ def save_sizing_results_problem_2_proposal_2(model, hours_per_timestep=1, starti
 
 
 def save_operational_results_problem_2_proposal_2(model, hours_per_timestep=1, starting_day=pd.to_datetime('2018-01-01'),
-                                                  folder='optimization_results\\sizing_optimization\\',
+                                                  folder=os.path.join('optimization_results',
+                                                                      'sizing_optimization'),
                                                   filename='Table_of_operational_results_problem_2_proposal_2'):
     model.table_of_operational_results['Net'] = [model.hours_per_timestep * pyo.value(model.net[t]) for t in
                                                  model.timesteps]
