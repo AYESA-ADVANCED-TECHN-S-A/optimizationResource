@@ -32,8 +32,6 @@ wandb/
 *.h5 
 *.xlsx 
 *.csv
-!data/*hour.csv
-!optimization_results/sizing_optimization/Table_*.csv
 *.csv#
 *.ini
 *.ckpt
