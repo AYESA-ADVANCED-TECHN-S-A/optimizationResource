@@ -1,4 +1,5 @@
-from islander.model.pv import get_power_pv, get_intesity_short_circuit, get_cell_temperature, get_voltage_open_circuit
+from islander.model.pv import get_power_pv, get_power_pv_kw, get_intesity_short_circuit, \
+    get_cell_temperature, get_voltage_open_circuit
 from islander.model.wind import get_wind_generation_parameter
 from islander.optimization.data_loading import load_consumption, load_wind, load_irradiance, load_temperature
 from islander.plot.sizing_optimization import plot_input_data
@@ -146,9 +147,9 @@ def get_abstract_model(starting_day=pd.to_datetime('2018-01-01'),
 
     # wind:
     model.wind_coefficient = [get_wind_generation_parameter(wind_speed=model.wind_speed[i],
-                                                        minimum_wind=wind_parameters['minimum_wind'],
-                                                        optimal_wind=wind_parameters['optimal_wind'],
-                                                        maximum_wind=wind_parameters['maximum_wind'])
+                                                            minimum_wind=wind_parameters['minimum_wind'],
+                                                            optimal_wind=wind_parameters['optimal_wind'],
+                                                            maximum_wind=wind_parameters['maximum_wind'])
                               for i in model.timesteps]
 
     # solar:
@@ -171,9 +172,9 @@ def get_abstract_model(starting_day=pd.to_datetime('2018-01-01'),
                                      T_c=T_cell)
             for T_cell in T_c]
 
-    model.pv_generation = [10 ** 3 * get_power_pv(short_circuit_current=i,
-                                                  open_circuit_voltage=v,
-                                                  form_factor=model.FF)
+    model.pv_generation = [get_power_pv_kw(short_circuit_current=i,
+                                           open_circuit_voltage=v,
+                                           form_factor=model.FF)
                            for i, v in zip(I_sc_g, V_oc)]
 
     # batteries:
