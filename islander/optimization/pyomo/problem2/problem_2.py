@@ -14,13 +14,13 @@ def get_model_2(starting_day=pd.to_datetime('2018-01-01'),
                                       T_onc=20,  # Nominal Temperature
                                       FF=0.8,  # Form Factor
                                       A=1.0),
-                battery_parameters=dict(litium_charging_efficiency=0.7,
-                                        litium_discharging_efficiency=1.0 / 0.9,
+                battery_parameters=dict(lithium_charging_efficiency=0.7,
+                                        lithium_discharging_efficiency=1.0 / 0.9,
                                         hydrogen_charging_efficiency=0.47,
                                         hydrogen_discharging_efficiency=1.0 / 0.65,
                                         initial_stored_energy=0.0,
                                         initial_stored_hydrogen=0.0,
-                                        litium_self_consumption_coeff=0.99,
+                                        lithium_self_consumption_coeff=0.99,
                                         pci_h2=33.33),
                 interconnection_parameters=dict(cable_size=10000),
                 cost_parameters=dict(wind_cost=0.02,
@@ -28,7 +28,11 @@ def get_model_2(starting_day=pd.to_datetime('2018-01-01'),
                                      battery_cost=0.002,
                                      electrolizer_cost=0.019,
                                      fuel_cell_cost=0.025,
-                                     hydrogen_tank_cost=0.0003)):
+                                     hydrogen_tank_cost=0.0003),
+                data_folder='data',
+                consumption_file='consumption_hour.csv',
+                wind_file='wind_50_hour.csv',
+                temperature_irradiance_file='temperature_irradiance_hour.csv'):
     model = get_abstract_model(starting_day=starting_day,
                                timesteps_number=timesteps_number,
                                hours_per_timestep=hours_per_timestep,
@@ -36,7 +40,12 @@ def get_model_2(starting_day=pd.to_datetime('2018-01-01'),
                                wind_parameters=wind_parameters,
                                solar_parameters=solar_parameters,
                                battery_parameters=battery_parameters,
-                               cost_parameters=cost_parameters)
+                               cost_parameters=cost_parameters,
+                               data_folder=data_folder,
+                               consumption_file=consumption_file,
+                               wind_file=wind_file,
+                               temperature_irradiance_file=temperature_irradiance_file
+                               )
 
     model.cable_size = interconnection_parameters['cable_size']
 

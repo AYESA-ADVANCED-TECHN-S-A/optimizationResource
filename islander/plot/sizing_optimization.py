@@ -24,27 +24,17 @@ def plot_input_data(consumption, wind_speed, irradiance, temperature, problem_na
     plt.clf()
 
 
-def plot_results_abstract(litium_charging, litium_discharging, litium_charging_efficiency,
-                          litium_discharging_efficiency, hydrogen_charging, hydrogen_discharging,
-                          hydrogen_charging_efficiency,
-                          hydrogen_discharging_efficiency, pv_generation, number_of_panels, wind_coefficient,
-                          wind_speed,
-                          max_installed_wind, consumption, hours_per_timestep: int = 1, initial_stored_energy=0.0,
+def plot_results_abstract(lithium, hydrogen, pv_generation, wind_generation, consumption, hours_per_timestep: int = 1,
+                          initial_stored_energy=0.0,
                           initial_stored_hydrogen=0.0):
-    if len(consumption) != len(wind_speed) != len(litium_charging) != len(litium_discharging) != len(hydrogen_charging) \
-            != len(hydrogen_discharging) != len(pv_generation) != len(wind_coefficient):
+    if len(consumption) != len(wind_generation) != len(lithium) != len(hydrogen) != len(pv_generation):
         raise ValueError("Inputs do not have the same length. All input array must be of the same size")
-    timesteps = range(len(litium_charging))
+    timesteps = range(len(lithium))
     plt.figure('results')
-    plt.plot([initial_stored_energy + sum([litium_charging_efficiency * pyo.value(litium_charging[i]) -
-                                           litium_discharging_efficiency * pyo.value(litium_discharging[i]) for i in
-                                           range(t)])
-              for t in timesteps])
-    plt.plot([initial_stored_hydrogen + sum([hydrogen_charging_efficiency * pyo.value(
-        hydrogen_charging[i]) - hydrogen_discharging_efficiency *
-                                             pyo.value(hydrogen_discharging[i]) for i in range(t)]) for t in timesteps])
-    plt.plot([pv_generation[i] * pyo.value(number_of_panels) for i in timesteps])
-    plt.plot([wind_coefficient[t] * wind_speed[t] * pyo.value(max_installed_wind) for t in timesteps])
+    plt.plot([initial_stored_energy + lithium[t] for t in timesteps])
+    plt.plot([initial_stored_hydrogen + hydrogen[t] for t in timesteps])
+    plt.plot(pv_generation)
+    plt.plot(wind_generation)
     plt.plot(consumption)
 
     if hours_per_timestep <= 0:
@@ -61,16 +51,11 @@ def plot_results_problem_1(model, starting_hour, initial_stored_energy=0.0,
                            folder=os.path.join('optimization_results',
                                                'images'),
                            filename='Results_problem_1'):
-    plot_results_abstract(litium_charging=model.litium_charging, litium_discharging=model.litium_discharging,
-                          litium_charging_efficiency=model.litium_charging_efficiency,
-                          litium_discharging_efficiency=model.litium_discharging_efficiency,
-                          hydrogen_charging=model.hydrogen_charging, hydrogen_discharging=model.hydrogen_discharging,
-                          hydrogen_charging_efficiency=model.hydrogen_charging_efficiency,
-                          hydrogen_discharging_efficiency=model.hydrogen_discharging_efficiency,
-                          pv_generation=model.pv_generation,
-                          number_of_panels=model.number_of_panels, wind_coefficient=model.wind_coefficient,
-                          wind_speed=model.wind_speed,
-                          max_installed_wind=model.max_installed_wind, consumption=model.consumption,
+    plot_results_abstract(lithium=model.table_of_operational_results['E_k_max'],
+                          hydrogen=model.table_of_operational_results['E_H2_max'],
+                          pv_generation=model.table_of_operational_results['PM'],
+                          wind_generation=model.table_of_operational_results['P_w'],
+                          consumption=model.consumption,
                           hours_per_timestep=model.hours_per_timestep,
                           initial_stored_energy=initial_stored_energy,
                           initial_stored_hydrogen=initial_stored_hydrogen
@@ -80,7 +65,7 @@ def plot_results_problem_1(model, starting_hour, initial_stored_energy=0.0,
     plt.title('Sizing results problem 1. Obj: ' + str(round(pyo.value(model.obj), 2)))
     now = dt.datetime.today()
     now_str = now.strftime('%Y%m%d%H%M')
-    filename = now_str + filename + '_start_' + str(starting_hour) + '_length_' + str(len(model.litium_charging))
+    filename = now_str + filename + '_start_' + str(starting_hour) + '_length_' + str(len(model.lithium_charging))
     if model.hours_per_timestep > 1:
         filename = filename + '_cluster_' + str(model.hours_per_timestep)
     os.makedirs(folder, exist_ok=True)
@@ -93,24 +78,21 @@ def plot_results_problem_2_proposal_2(model, starting_hour, initial_stored_energ
                                       folder=os.path.join('optimization_results',
                                                           'images'),
                                       filename='Results_problem_2_proposal_2'):
-    plot_results_abstract(litium_charging=model.litium_charging, litium_discharging=model.litium_discharging,
-                          litium_charging_efficiency=model.litium_charging_efficiency,
-                          litium_discharging_efficiency=model.litium_discharging_efficiency,
-                          hydrogen_charging=model.hydrogen_charging, hydrogen_discharging=model.hydrogen_discharging,
-                          hydrogen_charging_efficiency=model.hydrogen_charging_efficiency,
-                          hydrogen_discharging_efficiency=model.hydrogen_discharging_efficiency,
-                          pv_generation=model.pv_generation,
-                          number_of_panels=model.number_of_panels, wind_coefficient=model.wind_coefficient,
-                          wind_speed=model.wind_speed,
-                          max_installed_wind=model.max_installed_wind, consumption=model.consumption,
+    plot_results_abstract(lithium=model.table_of_operational_results['E_k_max'],
+                          hydrogen=model.table_of_operational_results['E_H2_max'],
+                          pv_generation=model.table_of_operational_results['PM'],
+                          wind_generation=model.table_of_operational_results['P_w'],
+                          consumption=model.consumption,
                           hours_per_timestep=model.hours_per_timestep,
                           initial_stored_energy=initial_stored_energy,
                           initial_stored_hydrogen=initial_stored_hydrogen
                           )
-    plt.plot([pyo.value(model.net[t]) for t in range(len(model.litium_charging))])
+    plt.plot([model.hours_per_timestep * pyo.value(model.net[t]) for t in range(len(model.net))])
     plt.legend(['Li-ion storage', 'h2 storage', 'solar gen', 'wind gen', 'consumption', 'net'])
     plt.title('Sizing results problem 2 proposal 2. Obj: ' + str(round(pyo.value(model.obj), 2)))
-    filename = filename + '_start_' + str(starting_hour) + '_length_' + str(len(model.litium_charging))
+    now = dt.datetime.today()
+    now_str = now.strftime('%Y%m%d%H%M')
+    filename = now_str + filename + '_start_' + str(starting_hour) + '_length_' + str(len(model.lithium_charging))
     if model.hours_per_timestep > 1:
         filename = filename + '_cluster_' + str(model.hours_per_timestep)
     os.makedirs(folder, exist_ok=True)
@@ -124,25 +106,22 @@ def plot_results_problem_2_proposal_3(model, starting_hour,
                                       folder=os.path.join('optimization_results',
                                                           'images'),
                                       filename='Results_problem_2_proposal_3'):
-    plot_results_abstract(litium_charging=model.litium_charging, litium_discharging=model.litium_discharging,
-                          litium_charging_efficiency=model.litium_charging_efficiency,
-                          litium_discharging_efficiency=model.litium_discharging_efficiency,
-                          hydrogen_charging=model.hydrogen_charging, hydrogen_discharging=model.hydrogen_discharging,
-                          hydrogen_charging_efficiency=model.hydrogen_charging_efficiency,
-                          hydrogen_discharging_efficiency=model.hydrogen_discharging_efficiency,
-                          pv_generation=model.pv_generation,
-                          number_of_panels=model.number_of_panels, wind_coefficient=model.wind_coefficient,
-                          wind_speed=model.wind_speed,
-                          max_installed_wind=model.max_installed_wind, consumption=model.consumption,
+    plot_results_abstract(lithium=model.table_of_operational_results['E_k_max'],
+                          hydrogen=model.table_of_operational_results['E_H2_max'],
+                          pv_generation=model.table_of_operational_results['PM'],
+                          wind_generation=model.table_of_operational_results['P_w'],
+                          consumption=model.consumption,
                           hours_per_timestep=model.hours_per_timestep,
                           initial_stored_energy=initial_stored_energy,
                           initial_stored_hydrogen=initial_stored_hydrogen
                           )
-    plt.plot([pyo.value(model.importation[t]) for t in range(len(model.litium_charging))])
-    plt.plot([pyo.value(model.exportation[t]) for t in range(len(model.litium_charging))])
+    plt.plot([model.hours_per_timestep * pyo.value(model.importation[t]) for t in range(len(model.importation))])
+    plt.plot([model.hours_per_timestep * pyo.value(model.exportation[t]) for t in range(len(model.importation))])
     plt.legend(['Li-ion storage', 'h2 storage', 'solar gen', 'wind gen', 'consumption', 'importation', 'exportation'])
     plt.title('Sizing results problem 2 proposal 3. Obj: ' + str(round(pyo.value(model.obj), 2)))
-    filename = filename + '_start_' + str(starting_hour) + '_length_' + str(len(model.litium_charging))
+    now = dt.datetime.today()
+    now_str = now.strftime('%Y%m%d%H%M')
+    filename = now_str + filename + '_start_' + str(starting_hour) + '_length_' + str(len(model.lithium_charging))
     if model.hours_per_timestep > 1:
         filename = filename + '_cluster_' + str(model.hours_per_timestep)
     os.makedirs(folder, exist_ok=True)
@@ -155,25 +134,22 @@ def plot_results_problem_2_proposal_4(model, starting_hour, initial_stored_energ
                                       folder=os.path.join('optimization_results',
                                                           'images'),
                                       filename='Results_problem_2_proposal_4'):
-    plot_results_abstract(litium_charging=model.litium_charging, litium_discharging=model.litium_discharging,
-                          litium_charging_efficiency=model.litium_charging_efficiency,
-                          litium_discharging_efficiency=model.litium_discharging_efficiency,
-                          hydrogen_charging=model.hydrogen_charging, hydrogen_discharging=model.hydrogen_discharging,
-                          hydrogen_charging_efficiency=model.hydrogen_charging_efficiency,
-                          hydrogen_discharging_efficiency=model.hydrogen_discharging_efficiency,
-                          pv_generation=model.pv_generation,
-                          number_of_panels=model.number_of_panels, wind_coefficient=model.wind_coefficient,
-                          wind_speed=model.wind_speed,
-                          max_installed_wind=model.max_installed_wind, consumption=model.consumption,
+    plot_results_abstract(lithium=model.table_of_operational_results['E_k_max'],
+                          hydrogen=model.table_of_operational_results['E_H2_max'],
+                          pv_generation=model.table_of_operational_results['PM'],
+                          wind_generation=model.table_of_operational_results['P_w'],
+                          consumption=model.consumption,
                           hours_per_timestep=model.hours_per_timestep,
                           initial_stored_energy=initial_stored_energy,
                           initial_stored_hydrogen=initial_stored_hydrogen
                           )
-    plt.plot([pyo.value(model.importation[t]) for t in range(len(model.litium_charging))])
-    plt.plot([pyo.value(model.exportation[t]) for t in range(len(model.litium_charging))])
+    plt.plot([model.hours_per_timestep * pyo.value(model.importation[t]) for t in range(len(model.importation))])
+    plt.plot([model.hours_per_timestep * pyo.value(model.exportation[t]) for t in range(len(model.importation))])
     plt.legend(['Li-ion storage', 'h2 storage', 'solar gen', 'wind gen', 'consumption', 'importation', 'exportation'])
     plt.title('Sizing results problem 2 proposal 4. Obj: ' + str(round(pyo.value(model.obj), 2)))
-    filename = filename + '_start_' + str(starting_hour) + '_length_' + str(len(model.litium_charging))
+    now = dt.datetime.today()
+    now_str = now.strftime('%Y%m%d%H%M')
+    filename = now_str + filename + '_start_' + str(starting_hour) + '_length_' + str(len(model.lithium_charging))
     if model.hours_per_timestep > 1:
         filename = filename + '_cluster_' + str(model.hours_per_timestep)
     os.makedirs(folder, exist_ok=True)
@@ -181,43 +157,43 @@ def plot_results_problem_2_proposal_4(model, starting_hour, initial_stored_energ
     plt.clf()
 
 
-def plot_litium_B(litium_charging,
-                  litium_discharging,
+def plot_lithium_B(lithium_charging,
+                  lithium_discharging,
                   starting_hour,
                   folder=os.path.join('optimization_results',
                                       'images'),
-                  filename='Litium_B'):
-    if len(litium_charging) != len(litium_discharging):
+                  filename='Lithium_B'):
+    if len(lithium_charging) != len(lithium_discharging):
         raise ValueError(
             "Inputs do not have the same length."
             "Found lengths are: {charging_length} and {discharging_length}".format(
-                charging_length=len(litium_charging), discharging_length=len(litium_discharging)))
-    timesteps = len(litium_charging)
-    plt.figure("litium")
-    plt.title("Litium_charging_discharging_B")
-    plt.plot([pyo.value(litium_charging[i]) for i in range(timesteps)])
-    plt.plot([pyo.value(litium_discharging[i]) for i in range(timesteps)], linestyle='--')
+                charging_length=len(lithium_charging), discharging_length=len(lithium_discharging)))
+    timesteps = len(lithium_charging)
+    plt.figure("lithium")
+    plt.title("Lithium_charging_discharging_B")
+    plt.plot([pyo.value(lithium_charging[i]) for i in range(timesteps)])
+    plt.plot([pyo.value(lithium_discharging[i]) for i in range(timesteps)], linestyle='--')
     plt.legend(['charging', 'discharging'])
-    filename = filename + '_start_' + str(starting_hour) + '_length_' + str(len(litium_charging))
+    filename = filename + '_start_' + str(starting_hour) + '_length_' + str(len(lithium_charging))
     os.makedirs(folder, exist_ok=True)
     plt.savefig(os.path.join(folder, filename))
     plt.clf()
 
 
-def plot_litium_E(litium_charging, litium_discharging, starting_hour, folder='images\\sizing_optimization\\litium\\',
-                  filename='Litium_E'):
-    if len(litium_charging) != len(litium_discharging):
+def plot_lithium_E(lithium_charging, lithium_discharging, starting_hour, folder='images\\sizing_optimization\\lithium\\',
+                  filename='Lithium_E'):
+    if len(lithium_charging) != len(lithium_discharging):
         raise ValueError(
             "Inputs do not have the same length."
             "Found lengths are: {charging_length} and {discharging_length}".format(
-                charging_length=len(litium_charging), discharging_length=len(litium_discharging)))
-    timesteps = len(litium_charging)
-    plt.figure("litium")
-    plt.title("Litium_charging_discharging_E")
-    plt.plot([pyo.value(litium_charging[i]) for i in range(timesteps)])
-    plt.plot([pyo.value(litium_discharging[i]) for i in range(timesteps)], linestyle='--')
+                charging_length=len(lithium_charging), discharging_length=len(lithium_discharging)))
+    timesteps = len(lithium_charging)
+    plt.figure("lithium")
+    plt.title("Lithium_charging_discharging_E")
+    plt.plot([pyo.value(lithium_charging[i]) for i in range(timesteps)])
+    plt.plot([pyo.value(lithium_discharging[i]) for i in range(timesteps)], linestyle='--')
     plt.legend(['charging', 'discharging'])
-    filename = filename + '_start_' + str(starting_hour) + '_length_' + str(len(litium_charging))
+    filename = filename + '_start_' + str(starting_hour) + '_length_' + str(len(lithium_charging))
     os.makedirs(folder, exist_ok=True)
     plt.savefig(os.path.join(folder, filename))
     plt.clf()

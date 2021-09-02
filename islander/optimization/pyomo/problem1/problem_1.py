@@ -9,10 +9,10 @@ from islander.optimization.pyomo.island_sizing import get_abstract_model, save_s
 def consumption_rule(model, t):
     """Constraint of the consumption demand"""
     return inequality(- 0.001, model.hours_per_timestep * (
-                model.consumption[t] + model.litium_charging[t] + model.hydrogen_charging[t] - (
+                model.consumption[t] + model.lithium_charging[t] + model.hydrogen_charging[t] - (
                 model.pv_generation[t] * model.number_of_panels +
                 model.wind_coefficient[t] * model.wind_speed[t] *
-                model.max_installed_wind) - model.litium_discharging[t] - model.hydrogen_discharging[t]), 0.001)
+                model.max_installed_wind) - model.lithium_discharging[t] - model.hydrogen_discharging[t]), 0.001)
 
 
 def get_model_1(starting_day=pd.to_datetime('2018-01-01'),
@@ -27,13 +27,13 @@ def get_model_1(starting_day=pd.to_datetime('2018-01-01'),
                                       T_onc=20,  # Nominal Temperature
                                       FF=0.8,  # Form Factor
                                       A=1.0),
-                battery_parameters=dict(litium_charging_efficiency=0.7,
-                                        litium_discharging_efficiency=1.0 / 0.9,
+                battery_parameters=dict(lithium_charging_efficiency=0.7,
+                                        lithium_discharging_efficiency=1.0 / 0.9,
                                         hydrogen_charging_efficiency=0.47,
                                         hydrogen_discharging_efficiency=1.0 / 0.65,
                                         initial_stored_energy=0.0,
                                         initial_stored_hydrogen=0.0,
-                                        litium_self_consumption_coeff=0.99,
+                                        lithium_self_consumption_coeff=0.99,
                                         pci_h2=33.33),
                 cost_parameters=dict(wind_cost=0.02,
                                      solar_cost=0.01,
