@@ -10,16 +10,16 @@ import datetime as dt
 
 
 # -stored energy:
-def positive_litium_storage_rule(model, t):
-    return 0.0 <= model.litium_charging_efficiency * sum(
-        [model.litium_charging[i] for i in range(t)]) - model.litium_discharging_efficiency * sum(
-        [model.litium_discharging[i] for i in range(t)])
+def positive_lithium_storage_rule(model, t):
+    return 0.0 <= model.lithium_charging_efficiency * sum(
+        [model.lithium_charging[i] for i in range(t)]) - model.lithium_discharging_efficiency * sum(
+        [model.lithium_discharging[i] for i in range(t)])
 
 
-def max_litium_storage_rule(model, t):
-    return model.battery_size >= model.hours_per_timestep * (model.litium_charging_efficiency * sum(
-        [model.litium_charging[i] for i in range(t)]) - model.litium_discharging_efficiency * sum(
-        [model.litium_discharging[i] for i in range(t)]))
+def max_lithium_storage_rule(model, t):
+    return model.battery_size >= model.hours_per_timestep * (model.lithium_charging_efficiency * sum(
+        [model.lithium_charging[i] for i in range(t)]) - model.lithium_discharging_efficiency * sum(
+        [model.lithium_discharging[i] for i in range(t)]))
 
 
 def positive_hydrogen_storage_rule(model, t):
@@ -35,11 +35,11 @@ def max_hydrogen_storage_rule(model, t):
 
 
 # -energy flow:
-def litium_energy_flow_rule(model, t):
-    return model.litium_discharging[t] * model.litium_discharging_efficiency <= \
-           model.litium_self_consumption_coeff * (model.litium_charging_efficiency * sum(
-        [model.litium_charging[i] for i in range(t)]) - model.litium_discharging_efficiency * sum(
-        [model.litium_discharging[i] for i in range(t)]))
+def lithium_energy_flow_rule(model, t):
+    return model.lithium_discharging[t] * model.lithium_discharging_efficiency <= \
+           model.lithium_self_consumption_coeff * (model.lithium_charging_efficiency * sum(
+        [model.lithium_charging[i] for i in range(t)]) - model.lithium_discharging_efficiency * sum(
+        [model.lithium_discharging[i] for i in range(t)]))
 
 
 def hydrogen_energy_flow_rule(model, t):
@@ -99,13 +99,13 @@ def get_abstract_model(starting_day=pd.to_datetime('2018-01-01'),
                                              T_onc=20,  # Nominal Temperature
                                              FF=0.8,  # Form Factor
                                              A=1.0),
-                       battery_parameters=dict(litium_charging_efficiency=0.7,
-                                               litium_discharging_efficiency=1.0 / 0.9,
+                       battery_parameters=dict(lithium_charging_efficiency=0.7,
+                                               lithium_discharging_efficiency=1.0 / 0.9,
                                                hydrogen_charging_efficiency=0.47,
                                                hydrogen_discharging_efficiency=1.0 / 0.65,
                                                initial_stored_energy=0.0,
                                                initial_stored_hydrogen=0.0,
-                                               litium_self_consumption_coeff=0.99,
+                                               lithium_self_consumption_coeff=0.99,
                                                pci_h2=33.33),
                        cost_parameters=dict(wind_cost=0.02,
                                             solar_cost=0.01,
@@ -178,13 +178,13 @@ def get_abstract_model(starting_day=pd.to_datetime('2018-01-01'),
                            for i, v in zip(I_sc_g, V_oc)]
 
     # batteries:
-    model.litium_charging_efficiency = battery_parameters['litium_charging_efficiency']
-    model.litium_discharging_efficiency = battery_parameters['litium_discharging_efficiency']
+    model.lithium_charging_efficiency = battery_parameters['lithium_charging_efficiency']
+    model.lithium_discharging_efficiency = battery_parameters['lithium_discharging_efficiency']
     model.hydrogen_charging_efficiency = battery_parameters['hydrogen_charging_efficiency']
     model.hydrogen_discharging_efficiency = battery_parameters['hydrogen_discharging_efficiency']
     model.initial_stored_energy = battery_parameters['initial_stored_energy']
     model.initial_stored_hydrogen = battery_parameters['initial_stored_hydrogen']
-    model.litium_self_consumption_coeff = battery_parameters['litium_self_consumption_coeff']
+    model.lithium_self_consumption_coeff = battery_parameters['lithium_self_consumption_coeff']
     model.pci_h2 = battery_parameters['pci_h2']
 
     # costs:
@@ -205,8 +205,8 @@ def get_abstract_model(starting_day=pd.to_datetime('2018-01-01'),
     model.hydrogen_size = pyo.Var(within=pyo.NonNegativeReals)
     model.electrolizer_size = pyo.Var(within=pyo.NonNegativeReals)
     model.fuel_cell_size = pyo.Var(within=pyo.NonNegativeReals)
-    model.litium_charging = pyo.Var(model.timesteps, within=pyo.NonNegativeReals)
-    model.litium_discharging = pyo.Var(model.timesteps, within=pyo.NonNegativeReals)
+    model.lithium_charging = pyo.Var(model.timesteps, within=pyo.NonNegativeReals)
+    model.lithium_discharging = pyo.Var(model.timesteps, within=pyo.NonNegativeReals)
     model.hydrogen_charging = pyo.Var(model.timesteps, within=pyo.NonNegativeReals)
     model.hydrogen_discharging = pyo.Var(model.timesteps, within=pyo.NonNegativeReals)
 
@@ -219,16 +219,16 @@ def get_abstract_model(starting_day=pd.to_datetime('2018-01-01'),
     model.battery_upperbound_constraint = pyo.Constraint(expr=model.battery_size <= 500000000.0)
     model.hydrogen_upperbound_constraint = pyo.Constraint(expr=model.hydrogen_size <= 500000000.0)
 
-    model.positive_litium_storage_constraint = pyo.Constraint(model.timesteps_range, rule=positive_litium_storage_rule)
+    model.positive_lithium_storage_constraint = pyo.Constraint(model.timesteps_range, rule=positive_lithium_storage_rule)
 
-    model.max_litium_storage_constraint = pyo.Constraint(model.timesteps_range, rule=max_litium_storage_rule)
+    model.max_lithium_storage_constraint = pyo.Constraint(model.timesteps_range, rule=max_lithium_storage_rule)
 
     model.positive_hydrogen_storage_constraint = pyo.Constraint(model.timesteps_range,
                                                                 rule=positive_hydrogen_storage_rule)
 
     model.max_hydrogen_storage_constraint = pyo.Constraint(model.timesteps_range, rule=max_hydrogen_storage_rule)
 
-    model.litium_energy_flow_constraint = pyo.Constraint(model.timesteps, rule=litium_energy_flow_rule)
+    model.lithium_energy_flow_constraint = pyo.Constraint(model.timesteps, rule=lithium_energy_flow_rule)
 
     model.hydrogen_energy_flow_constraint = pyo.Constraint(model.timesteps, rule=hydrogen_energy_flow_rule)
 
@@ -271,21 +271,21 @@ def solve_model(model, verbose=True):
         'G': model.irradiance,
         'T_amb': model.temperature,
         'W_s': model.wind_speed,
-        'PM': [model.pv_generation[i] * pyo.value(model.number_of_panels) for i in model.timesteps],
+        'PM': [model.hours_per_timestep * model.pv_generation[i] * pyo.value(model.number_of_panels) for i in model.timesteps],
         'P_w': [model.hours_per_timestep * model.wind_coefficient[t] * model.wind_speed[t] * pyo.value(
             model.max_installed_wind) for t in
                 model.timesteps],
         'B_k': [
-            model.hours_per_timestep * (pyo.value(model.litium_charging[i]) - pyo.value(model.litium_discharging[i]))
+            model.hours_per_timestep * (pyo.value(model.lithium_charging[i]) - pyo.value(model.lithium_discharging[i]))
             for i in
             model.timesteps],
         'E_k': [model.hours_per_timestep * (
-                pyo.value(model.litium_charging[i]) * model.litium_charging_efficiency - pyo.value(
-            model.litium_discharging[i]) * model.litium_discharging_efficiency) for i in model.timesteps],
+                pyo.value(model.lithium_charging[i]) * model.lithium_charging_efficiency - pyo.value(
+            model.lithium_discharging[i]) * model.lithium_discharging_efficiency) for i in model.timesteps],
         'E_k_max': [
-            model.hours_per_timestep * model.litium_self_consumption_coeff * (model.litium_charging_efficiency * sum(
-                [pyo.value(model.litium_charging[i]) for i in range(t)]) - model.litium_discharging_efficiency * sum(
-                [pyo.value(model.litium_discharging[i]) for i in range(t)])) for t in model.timesteps],
+            model.hours_per_timestep * model.lithium_self_consumption_coeff * (model.lithium_charging_efficiency * sum(
+                [pyo.value(model.lithium_charging[i]) for i in range(t)]) - model.lithium_discharging_efficiency * sum(
+                [pyo.value(model.lithium_discharging[i]) for i in range(t)])) for t in model.timesteps],
         'B_H2': [model.hours_per_timestep * (
                 pyo.value(model.hydrogen_charging[i]) - pyo.value(model.hydrogen_discharging[i])) for i in
                  model.timesteps],
