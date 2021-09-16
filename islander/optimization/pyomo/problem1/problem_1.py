@@ -1,6 +1,6 @@
 import pandas as pd
 import pyomo.environ as pyo
-
+import os
 from pyomo.core import inequality
 
 from islander.optimization.pyomo.island_sizing import get_abstract_model, save_sizing_results, save_operational_results
@@ -9,10 +9,10 @@ from islander.optimization.pyomo.island_sizing import get_abstract_model, save_s
 def consumption_rule(model, t):
     """Constraint of the consumption demand"""
     return inequality(- 0.001, model.hours_per_timestep * (
-                model.consumption[t] + model.litium_charging[t] + model.hydrogen_charging[t] - (
+                model.consumption[t] + model.lithium_charging[t] + model.hydrogen_charging[t] - (
                 model.pv_generation[t] * model.number_of_panels +
                 model.wind_coefficient[t] * model.wind_speed[t] *
-                model.max_installed_wind) - model.litium_discharging[t] - model.hydrogen_discharging[t]), 0.001)
+                model.max_installed_wind) - model.lithium_discharging[t] - model.hydrogen_discharging[t]), 0.001)
 
 
 def get_model_1(starting_day=pd.to_datetime('2018-01-01'),
@@ -27,20 +27,25 @@ def get_model_1(starting_day=pd.to_datetime('2018-01-01'),
                                       T_onc=20,  # Nominal Temperature
                                       FF=0.8,  # Form Factor
                                       A=1.0),
-                battery_parameters=dict(litium_charging_efficiency=0.7,
-                                        litium_discharging_efficiency=1.0 / 0.9,
+                battery_parameters=dict(lithium_charging_efficiency=0.7,
+                                        lithium_discharging_efficiency=1.0 / 0.9,
                                         hydrogen_charging_efficiency=0.47,
                                         hydrogen_discharging_efficiency=1.0 / 0.65,
                                         initial_stored_energy=0.0,
                                         initial_stored_hydrogen=0.0,
-                                        litium_self_consumption_coeff=0.99,
+                                        lithium_self_consumption_coeff=0.99,
                                         pci_h2=33.33),
                 cost_parameters=dict(wind_cost=0.02,
                                      solar_cost=0.01,
                                      battery_cost=0.002,
                                      electrolizer_cost=0.019,
                                      fuel_cell_cost=0.025,
-                                     hydrogen_tank_cost=0.0003)):
+                                     hydrogen_tank_cost=0.0003),
+                data_folder='data',
+                consumption_file='consumption_hour.csv',
+                wind_file='wind_50_hour.csv',
+                temperature_irradiance_file='temperature_irradiance_hour.csv'
+                ):
     model = get_abstract_model(starting_day=starting_day,
                                timesteps_number=timesteps_number,
                                hours_per_timestep=hours_per_timestep,
@@ -48,7 +53,12 @@ def get_model_1(starting_day=pd.to_datetime('2018-01-01'),
                                wind_parameters=wind_parameters,
                                solar_parameters=solar_parameters,
                                battery_parameters=battery_parameters,
-                               cost_parameters=cost_parameters)
+                               cost_parameters=cost_parameters,
+                               data_folder=data_folder,
+                               consumption_file=consumption_file,
+                               wind_file=wind_file,
+                               temperature_irradiance_file=temperature_irradiance_file
+                               )
 
     model.consumption_constraint = pyo.Constraint(model.timesteps, rule=consumption_rule)
     # OBJECTIVE
@@ -64,8 +74,9 @@ def get_model_1(starting_day=pd.to_datetime('2018-01-01'),
     return model
 
 
-def save_sizing_results_problem_1(model, hours_per_timestep=1, starting_day=pd.to_datetime('2018-01-01'),
-                                  folder='optimization_results\\sizing_optimization\\',
+def save_sizing_results_problem_1(model, hours_per_timestep=1, starting_day=pd.to_datetime('2019-01-01'),
+                                  folder=os.path.join('optimization_results',
+                                                      'sizing_optimization'),
                                   filename='Table_of_sizing_results_problem_1'):
     model.table_of_sizing_results['Objective'] = pyo.value(model.obj)
     if hours_per_timestep <= 0:
@@ -75,8 +86,9 @@ def save_sizing_results_problem_1(model, hours_per_timestep=1, starting_day=pd.t
     save_sizing_results(model=model, starting_day=starting_day, folder=folder, filename=filename)
 
 
-def save_operational_results_problem_1(model, hours_per_timestep=1, starting_day=pd.to_datetime('2018-01-01'),
-                                       folder='optimization_results\\sizing_optimization\\',
+def save_operational_results_problem_1(model, hours_per_timestep=1, starting_day=pd.to_datetime('2019-01-01'),
+                                       folder=os.path.join('optimization_results',
+                                                           'sizing_optimization'),
                                        filename='Table_of_operational_results_problem_1'):
     if hours_per_timestep <= 0:
         raise ValueError("hours_per_timestep should be a positive integer")
