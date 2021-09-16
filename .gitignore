@@ -8,6 +8,8 @@ lightning_logs/
 *.egg-info
 .ipynb_checkpoints/
 checkpoints/
+optimization_results/
+data/
 
 # Doc
 _static/
@@ -20,6 +22,7 @@ _sources/
 *.png
 *.html
 *.inv
+*.pdf
 
 # WandB
 wandb/
@@ -32,8 +35,6 @@ wandb/
 *.h5 
 *.xlsx 
 *.csv
-!data/*hour.csv
-!optimization_results/sizing_optimization/Table_*.csv
 *.csv#
 *.ini
 *.ckpt

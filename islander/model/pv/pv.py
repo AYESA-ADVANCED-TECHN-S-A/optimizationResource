@@ -12,6 +12,21 @@ def get_pl(panel_area, solar_irradiance):
     return panel_area * solar_irradiance
 
 
+def get_power_pv(short_circuit_current, open_circuit_voltage, form_factor):
+    """
+    Obtain solar power by PV, in Watts.
+
+    Parameters
+    ------------
+        short_circuit_current : Short-circuit current, A
+
+        open_circuit_voltage : Open-circuit voltage, V
+
+        form_factor :  form factor.
+    """
+    return short_circuit_current * open_circuit_voltage * form_factor
+
+
 def get_power_pv_kw(short_circuit_current, open_circuit_voltage, form_factor):
     """
     Obtain solar power by PV, in KiloWatts.

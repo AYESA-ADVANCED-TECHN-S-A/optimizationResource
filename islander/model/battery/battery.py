@@ -1,143 +1,111 @@
-import numpy as np
-
-
-def energy_flow(exchanged_energy, charging_efficiency=0.7, discharging_efficiency=0.9):
+def get_exchanged_energy(energy_to_and_from_the_grid, storage_level):
     """
-    Obtain the actual energy flow 'E_k[t], given the energy going in or out of a battery and the efficiency of the battery
+    Obtain the exchanged energy 'B_k' given the energy from/to the grid 'B'_k' and the stored energy 'E_k_max'
 
     Parameters
     ---------
-        exchanged_energy : 'B_k[t]', energy going in or out of the battery, (kWh)
+    energy_to_and_from_the_grid : float
+        the energy given or requested by the grid to the H2 storage system 'B'_k[t]' (kWh)
 
-        charging_efficiency : 'e_(k,CH)', efficiency of the battery while charging
-
-        discharging_efficiency : 'e_(k,DIS)', efficiency of the battery while discharging
+    storage_level : float
+        'E_k_max[t]' energy stored in the vessel (kWh)
     """
-    # return min(exchanged_energy * charging_efficiency,
-    #            exchanged_energy * (1 / discharging_efficiency))
-    if exchanged_energy > 0:
+    if energy_to_and_from_the_grid >= 0:
+        return energy_to_and_from_the_grid
+    if - energy_to_and_from_the_grid < storage_level:
+        return energy_to_and_from_the_grid
+    return - storage_level
+
+
+def get_energy_flow(exchanged_energy, charging_efficiency=0.7, discharging_efficiency=0.9):
+    """
+    Obtain the actual energy flow 'E_k[t]', given the energy going in and out of the battery
+
+    Parameters
+    ---------
+        exchanged_energy : float
+            'B_H2[t]', energy going in or out of the battery, (kWh)
+
+
+        charging_efficiency : float, default=0.7
+            'e_E', charging efficiency
+
+        discharging_efficiency : float, default=0.9
+            'e_FC', discharging efficiency
+    """
+    if exchanged_energy >= 0.0:
         return exchanged_energy * charging_efficiency
-    return exchanged_energy * (1 / discharging_efficiency)
+    return exchanged_energy * (1.0 / discharging_efficiency)
 
 
-# def delta_storage(previous_energy_flow, current_energy_flow):
-#     """
-#     Obtain the delta of stored energy 'E_k[t]' from  timestep [t-1] to timestep [t]
-#
-#     Parameters
-#     ---------
-#         previous_energy_flow : 'B_k[t-1]' * 'e_k[t-1]'  energy flow at timestep [t-1] (kWh)
-#
-#         current_energy_flow : 'B_k[t]' * 'e_k[t]'  energy flow at timestep [t] (kWh)
-#     """
-#     return current_energy_flow + previous_energy_flow
-
-
-def calculate_storage(previous_storage_level,
-                      exchanged_energy,
-                      maximum_storage,
-                      charging_efficiency=0.7,
-                      discharging_efficiency=0.9,
-                      degradation=0):
+def get_storage_level(current_energy_flow, previous_storage_level, selfconsumption_factor=0.99):
     """
-    Obtain current storage level 'E_k_max[t]' (kWh),
-    energy flow in the battery 'E [t]' (kWh),
-    and energy flow in the electric grid B [t] (kWh).
+    Obtain current storage level 'E_k_max[t]' (kWh)
 
     Parameters
     ---------
-    previous_storage_level : 'E_k_max[t-1]' stored energy at previous timestep (kWh)
+    current_energy_flow : float
+        'E_k[t]' delta of stored energy at current timestep (kWh)
 
-    maximum_storage : maximum energy that can be stored (kWh)
+    previous_storage_level : float
+        'E_k_max[t-1]' stored energy at previous timestep (kWh)
 
-    exchanged_energy : 'E_k[t]' delta of stored energy at current timestep (kWh)
-
-    charging_efficiency : 'e_(k,CH)', efficiency of the battery while charging
-
-    discharging_efficiency : 'e_(k,DIS)', efficiency of the battery while discharging
-
-    degradation: degradation parameter, depending on the timesteps.
-        It is a counter, and each time the counter goes up, the degradation
-        is worse.
+    selfconsumption_factor : float
+        factor which models the self-consumption of the battery due to degradation
     """
-    if exchanged_energy > 0:  # generation - consumption > 0, charging
-        # prop = 1.0 if degradation == 0 else (1.0 - degradation / 100)  # Nonlinear degradation
-        prop = 0.99  # For Matteo
-        E_max_t = min(prop * previous_storage_level + exchanged_energy * charging_efficiency,
-                      maximum_storage)
-        E_t = - (E_max_t - prop * previous_storage_level)  # < 0
-        B_t = E_t / charging_efficiency  # < 0, storing energy
-    else:  # generation - consumption < 0, discharging
-        E_max_t = max(0.0,
-                      previous_storage_level + exchanged_energy * (1 / discharging_efficiency))
-        E_t = - (E_max_t - previous_storage_level)  # > 0
-        B_t = E_t * discharging_efficiency  # > 0, generating energy
-    N_t = exchanged_energy + B_t  # generation + B_t - consumption
-    return {'B_t': B_t,
-            'E_t': E_t,
-            'E_max_t': E_max_t,
-            'N_t': N_t}
+    if current_energy_flow < 0:
+        selfconsumption_factor = 1.0
+    return max(0.0, selfconsumption_factor * previous_storage_level + current_energy_flow)
 
 
-def calculate_storage_timeseries(exchanged_energy, initial_stored_energy, maximum_storage,
-                                 charging_efficiency=0.7, discharging_efficiency=0.9):
+def get_storage_timeseries(energy_to_and_from_the_grid_timeseries, initial_stored_energy,
+                           charging_efficiency=0.7, discharging_efficiency=0.9, selfconsumption_factor=0.99):
     """
-    Obtain the timeseries of the stored energy 'E_k_max[0]' ... 'E_k_max[N]',
+    Obtain the timeseries of the energy flow 'E_k[0]' ... 'E_k[N]'
+    and of the level of storage 'E_k_max[0]' ... 'E_k_max[N]'
     given the timeseries of the energy flows 'B_k'
 
     Parameters
     ---------
-    exchanged_energy : energy flows in the grid 'B_k[1]' ... 'b_k[N]' (kWh). Ideally, 0.
+    energy_to_and_from_the_grid_timeseries : [float]
+        the series of energy given or requested by the grid to the H2 storage system 'B'_k[1]' ... 'B'_k[N]' (kWh)
 
-    initial_stored_energy : energy 'k' stored at timestep 't'=0 (kWh)
+    initial_stored_energy : float
+        energy stored at timestep 't'=0 (kWh)
 
-    maximum_storage : maximum energy 'k' that can be stored (kWh)
+    charging_efficiency : float, default=0.7
+        'e_(k,CH))', efficiency of the electrolizer
 
-    charging_efficiency : 'e_(k,CH)', efficiency of the battery while charging
+    discharging_efficiency : float, default=0.9
+        'e_(k,DIS)', efficiency of the fuel cell
 
-    discharging_efficiency : 'e_(k,DIS)', efficiency of the battery while discharging
+    selfconsumption_factor : float
+        factor which models the self-consumption of the battery due to degradation
     """
-    length = len(exchanged_energy)
-    B = np.empty(length)
-    E = np.empty(length)
-    N = np.empty(length)
-    E_max = np.empty(length)
-    previous_storage_level = initial_stored_energy
-    for t, l in enumerate(exchanged_energy):
-        battery_dict = calculate_storage(previous_storage_level=previous_storage_level,
-                                         exchanged_energy=l,
-                                         maximum_storage=maximum_storage,
-                                         charging_efficiency=charging_efficiency,
-                                         discharging_efficiency=discharging_efficiency)
-        previous_storage_level = battery_dict['E_max_t']
-        B[t] = battery_dict['B_t']
-        E[t] = battery_dict['E_t']
-        N[t] = battery_dict['N_t']
-        E_max[t] = battery_dict['E_max_t']
-    return {'B': B,
-            'E': E,
-            'E_max': E_max}
-
-
-def max_storage(exchanged_energy_timeseries, initial_stored_energy, timestep,
-                charging_efficiency=0.7, discharging_efficiency=0.9):
-    """
-    Obtain a specific storage level 'E_k_max' at timestep [t]
-
-    Parameters
-    ---------
-    exchanged_energy_timeseries : timeseries of the energy flows 'B_k[1]' ... 'b_k[N]' (kWh)
-
-    initial_stored_energy : energy 'k' stored at timestep t=0 (kWh)
-
-    timestep : the time
-
-    charging_efficiency : 'e_(k,CH)', efficiency of the battery while charging
-
-    discharging_efficiency : 'e_(k,DIS)', efficiency of the battery while discharging
-
-    """
-    return max_storage_timeseries(exchanged_energy_timeseries=exchanged_energy_timeseries,
-                                  initial_stored_energy=initial_stored_energy,
-                                  charging_efficiency=charging_efficiency,
-                                  discharging_efficiency=discharging_efficiency)[timestep]
+    timesteps = len(energy_to_and_from_the_grid_timeseries)
+    exchanged_energy = []
+    energy_flow = []
+    storage_level = [initial_stored_energy]
+    charging_counter = 0
+    for i in range(timesteps):
+        current_exchanged_energy = get_exchanged_energy(
+            energy_to_and_from_the_grid=energy_to_and_from_the_grid_timeseries[i],
+            storage_level=storage_level[i])
+        if current_exchanged_energy >= 0.0:
+            charging_counter += 1
+        else:
+            charging_counter = 0
+        if charging_counter >= 24:
+            selfconsumption_factor = selfconsumption_factor * 0.99
+        exchanged_energy.append(current_exchanged_energy)
+        current_energy_flow = get_energy_flow(exchanged_energy=current_exchanged_energy,
+                                              charging_efficiency=charging_efficiency,
+                                              discharging_efficiency=discharging_efficiency)
+        energy_flow.append(current_energy_flow)
+        storage_level.append(get_storage_level(previous_storage_level=storage_level[i],
+                                               current_energy_flow=current_energy_flow,
+                                               selfconsumption_factor=selfconsumption_factor))
+    timeseries_dict = {'exchanged_energy_timeseries': exchanged_energy,
+                       'energy_flow_timeseries': energy_flow,
+                       'storage_level_timeseries': storage_level}
+    return timeseries_dict

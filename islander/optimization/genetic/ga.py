@@ -129,7 +129,7 @@ def calculate_net(P_max_wind,
     L = power_solar + power_wind - consumption
     previous_storage_level = 0.0
     net = np.empty_like(L)
-    # Litium
+    # lithium
     B_storage = np.empty_like(L)
     E_storage = np.empty_like(L)
     E_max_storage = np.empty_like(L)
