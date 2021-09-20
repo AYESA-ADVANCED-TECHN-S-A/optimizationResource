@@ -64,7 +64,7 @@ def get_opts_config(config_file: str, parser=argparse.ArgumentParser()):
         'verbose': config.getboolean('PYOMO', 'verbose', fallback=False),
         'starting_day': config.get('PYOMO', 'starting_day', fallback='2019-01-01'),
         'timesteps_number': int(config.get('PYOMO', 'timesteps_number', fallback='50')),
-        'hours_per_timestep': int(config.get('PYOMO', 'hours_per_timestep', fallback='5')),
+        'hours_per_timestep': int(config.get('PYOMO', 'hours_per_timestep', fallback='1')),
     }
 
     default = dict()
