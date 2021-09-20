@@ -5,8 +5,8 @@ import pyomo.environ as pyo
 
 from pyomo.core import inequality
 
-from islander.optimization.pyomo.island_sizing import save_sizing_results, save_operational_results
-from islander.optimization.pyomo.problem2.problem_2 import get_model_2
+from islander.optimization.pyomo.deprecated.island_sizing import save_sizing_results, save_operational_results
+from islander.optimization.pyomo.deprecated.problem2.problem_2 import get_model_2
 
 
 def consumption_rule(model, t):

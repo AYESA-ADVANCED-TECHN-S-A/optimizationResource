@@ -39,7 +39,7 @@ def get_power_pv_kw(short_circuit_current, open_circuit_voltage, form_factor):
 
         form_factor :  form factor.
     """
-    return 10**3 * short_circuit_current * open_circuit_voltage * form_factor
+    return 10**-3 * short_circuit_current * open_circuit_voltage * form_factor
 
 
 def pv_efficiency(maximum_power, inlet_power):

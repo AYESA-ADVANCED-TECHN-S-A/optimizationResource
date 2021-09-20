@@ -1,5 +1,5 @@
 import pandas as pd
-from islander.optimization.pyomo.island_sizing import get_abstract_model
+from islander.optimization.pyomo.deprecated.island_sizing import get_abstract_model
 
 
 def get_model_2(starting_day=pd.to_datetime('2018-01-01'),

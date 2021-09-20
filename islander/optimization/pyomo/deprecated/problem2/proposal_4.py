@@ -1,28 +1,30 @@
+import os
+
 import pandas as pd
 import pyomo.environ as pyo
-import os
+
 from pyomo.core import inequality
 
-from islander.optimization.pyomo.island_sizing import save_sizing_results, save_operational_results
-from islander.optimization.pyomo.problem2.problem_2 import get_model_2
+from islander.optimization.pyomo.deprecated.island_sizing import save_sizing_results, save_operational_results
+from islander.optimization.pyomo.deprecated.problem2.problem_2 import get_model_2
 
 
 def consumption_rule(model, t):
     """Constraint of the consumption demand"""
     return inequality(- 0.001,
                       model.hours_per_timestep * (
-                              model.consumption[t] + model.lithium_charging[t] + model.hydrogen_charging[t] -
-                              model.pv_generation[t] * model.number_of_panels -
+                              model.consumption[t] + model.lithium_charging[t] + model.hydrogen_charging[t] +
+                              model.exportation[t] - model.pv_generation[t] * model.number_of_panels -
                               model.wind_coefficient[t] * model.wind_speed[t] * model.max_installed_wind -
                               model.lithium_discharging[t] -
-                              model.hydrogen_discharging[t] - model.net[t]), 0.001)
+                              model.hydrogen_discharging[t] - model.importation[t]), 0.001)
 
 
 def interconnection_rule(model, t):
-    return inequality(- model.cable_size, model.net[t] / model.hours_per_timestep, model.cable_size)
+    return (model.importation[t] + model.exportation[t]) / model.hours_per_timestep <= model.cable_size
 
 
-def get_model_2_2(starting_day=pd.to_datetime('2018-01-01'),
+def get_model_2_4(starting_day=pd.to_datetime('2018-01-01'),
                   timesteps_number: int = 8760,
                   hours_per_timestep=1,
                   plot_input=True,
@@ -49,7 +51,7 @@ def get_model_2_2(starting_day=pd.to_datetime('2018-01-01'),
                                        electrolizer_cost=0.019,
                                        fuel_cell_cost=0.025,
                                        hydrogen_tank_cost=0.0003,
-                                       net_cost=0.4),
+                                       importation_cost=0.4),
                   data_folder='data',
                   consumption_file='consumption_hour.csv',
                   wind_file='wind_50_hour.csv',
@@ -69,15 +71,15 @@ def get_model_2_2(starting_day=pd.to_datetime('2018-01-01'),
                         temperature_irradiance_file=temperature_irradiance_file
                         )
     # COSTS
-    model.net_cost = cost_parameters['net_cost']
+    model.importation_cost = cost_parameters['importation_cost']
 
     # VARIABLES
-    model.net = pyo.Var(model.timesteps, within=pyo.Reals)
+    model.importation = pyo.Var(model.timesteps, within=pyo.NonNegativeReals)
+    model.exportation = pyo.Var(model.timesteps, within=pyo.NonNegativeReals)
 
     # CONSTRAINTS
     model.consumption_constraint = pyo.Constraint(model.timesteps, rule=consumption_rule)
     model.interconnection_constraint = pyo.Constraint(model.timesteps, rule=interconnection_rule)
-    model.buy_more_than_you_sell = pyo.Constraint(expr=sum([model.net[t] for t in model.timesteps]) >= 0.0)
 
     # OBJECTIVE
     model.obj = pyo.Objective(
@@ -86,17 +88,18 @@ def get_model_2_2(starting_day=pd.to_datetime('2018-01-01'),
              model.battery_cost * model.battery_size +
              model.hydrogen_tank_cost * model.hydrogen_size +
              model.fuel_cell_cost * model.fuel_cell_size +
-             model.electrolizer_cost * model.electrolizer_size + model.net_cost * model.hours_per_timestep * sum(
-            model.net[t] for t in model.timesteps),
+             model.electrolizer_cost * model.electrolizer_size +
+             model.hours_per_timestep * model.importation_cost * sum(
+            model.importation[t] + model.exportation[t] for t in model.timesteps),
         sense=pyo.minimize)
 
     return model
 
 
-def save_sizing_results_problem_2_proposal_2(model, hours_per_timestep=1, starting_day=pd.to_datetime('2019-01-01'),
+def save_sizing_results_problem_2_proposal_4(model, hours_per_timestep=1, starting_day=pd.to_datetime('2019-01-01'),
                                              folder=os.path.join('optimization_results',
                                                                  'sizing_optimization'),
-                                             filename='Table_of_sizing_results_problem_2_proposal_2'):
+                                             filename='Table_of_sizing_results_problem_2_proposal_4'):
     model.table_of_sizing_results['Objective'] = pyo.value(model.obj)
     if hours_per_timestep <= 0:
         raise ValueError("hours_per_timestep should be a positive integer")
@@ -105,13 +108,15 @@ def save_sizing_results_problem_2_proposal_2(model, hours_per_timestep=1, starti
     save_sizing_results(model=model, starting_day=starting_day, folder=folder, filename=filename)
 
 
-def save_operational_results_problem_2_proposal_2(model, hours_per_timestep=1,
+def save_operational_results_problem_2_proposal_4(model, hours_per_timestep=1,
                                                   starting_day=pd.to_datetime('2019-01-01'),
                                                   folder=os.path.join('optimization_results',
                                                                       'sizing_optimization'),
-                                                  filename='Table_of_operational_results_problem_2_proposal_2'):
-    model.table_of_operational_results['Net'] = [model.hours_per_timestep * pyo.value(model.net[t]) for t in
-                                                 model.timesteps]
+                                                  filename='Table_of_operational_results_problem_2_proposal_4'):
+    model.table_of_operational_results['Import'] = [model.hours_per_timestep * pyo.value(model.importation[t]) for t in
+                                                    model.timesteps]
+    model.table_of_operational_results['Export'] = [model.hours_per_timestep * pyo.value(model.exportation[t]) for t in
+                                                    model.timesteps]
     if hours_per_timestep <= 0:
         raise ValueError("hours_per_timestep should be a positive integer")
     if hours_per_timestep > 1:
