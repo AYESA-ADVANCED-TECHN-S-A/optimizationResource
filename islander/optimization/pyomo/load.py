@@ -3,6 +3,30 @@ import numpy as np
 import pandas as pd
 
 
+def load_data(starting_day,
+              hours: int,
+              data_folder='data',
+              consumption_file='consumption_hour.csv',
+              wind_file='wind_50_hour.csv',
+              temperature_irradiance_file='temperature_irradiance_hour.csv'):
+    """Load data and filter by starting day and number of hours"""
+    consumption = load_consumption(folder=data_folder,
+                                   file=consumption_file).loc[starting_day:].values[
+                  :hours]
+    wind_speed = load_wind(folder=data_folder,
+                           file=wind_file).loc[starting_day:].values[:hours]
+    irradiance = load_irradiance(folder=data_folder,
+                                 file=temperature_irradiance_file).loc[starting_day:].values[
+                 :hours]
+    temperature = load_temperature(folder=data_folder,
+                                   file=temperature_irradiance_file).loc[starting_day:].values[
+                  :hours]
+    return {'consumption': consumption,
+            'wind_speed': wind_speed,
+            'irradiance': irradiance,
+            'temperature': temperature}
+
+
 def cluster_hours_array(array, hours_per_timestep):
     indexes = list(range(0, len(array), hours_per_timestep))
     for idx in indexes[:-1]:
