@@ -44,21 +44,21 @@ def plot_results_sizing_problem(model, starting_hour, initial_stored_energy=0.0,
 
     timesteps = range(len(lithium))
     plt.figure('results')
-    if model.battery_flag is True:
+    if model.flags['battery'] is True:
         plt.plot([initial_stored_energy + lithium[t] for t in timesteps], label='battery')
-    if model.hydrogen_flag is True:
+    if model.flags['hydrogen'] is True:
         plt.plot([initial_stored_hydrogen + hydrogen[t] for t in timesteps], label='H2')
-    if model.solar_park_flag is True:
+    if model.flags['solar_park'] is True:
         plt.plot(pv_park_generation, label='pv park')
-    if model.solar_prosumers_flag is True:
+    if model.flags['solar_prosumers'] is True:
         plt.plot(pv_prosumers_generation, label='prosumers')
-    if model.onshore_flag is True:
+    if model.flags['onshore'] is True:
         plt.plot(onshore_generation, label='onshore')
-    if model.offshore_floating_flag is True:
+    if model.flags['offshore_floating'] is True:
         plt.plot(offshore_floating_generation, label='floating')
-    if model.offshore_foundation_flag is True:
+    if model.flags['offshore_foundation'] is True:
         plt.plot(offshore_foundation_generation, label='foundation')
-    if model.interconnection_flag is True:
+    if model.flags['interconnection'] is True:
         plt.plot(interconnection, label='intercon')
     plt.plot(consumption, label='consumption')
 
