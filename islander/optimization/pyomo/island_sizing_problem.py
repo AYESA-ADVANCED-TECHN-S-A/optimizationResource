@@ -1,7 +1,7 @@
 from islander.model.pv import get_power_pv_kw, get_intesity_short_circuit, \
     get_cell_temperature, get_voltage_open_circuit
 from islander.model.wind import get_wind_generation_parameter
-from islander.optimization.data_loading import load_consumption, load_wind, load_irradiance, load_temperature,\
+from islander.optimization.data_loading import load_consumption, load_wind, load_irradiance, load_temperature, \
     cluster_hours_array
 from islander.plot.sizing_optimization import plot_input_data
 import os
@@ -26,7 +26,7 @@ def lithium_auxiliary_2_rule(model, t):
 def lithium_auxiliary_3_rule(model, t):
     """Constraint in power"""
     return - model.lithium_net[t] / model.hours_per_timestep + \
-           model.lithium_auxiliary[t]/ model.hours_per_timestep - \
+           model.lithium_auxiliary[t] / model.hours_per_timestep - \
            model.lithium_min_power * model.lithium_boolean[t] <= - model.lithium_min_power
 
 
@@ -88,8 +88,8 @@ def lithium_energy_flow_rule(model, t):
 def hydrogen_energy_flow_rule(model, t):
     """Constraint in energy"""
     return model.hydrogen_discharging[t] * model.hydrogen_discharging_efficiency <= (
-           model.hydrogen_charging_efficiency * sum(model.hydrogen_charging[:t]) -
-           model.hydrogen_discharging_efficiency * sum(model.hydrogen_discharging[:t]))
+            model.hydrogen_charging_efficiency * sum(model.hydrogen_charging[:t]) -
+            model.hydrogen_discharging_efficiency * sum(model.hydrogen_discharging[:t]))
 
 
 # Discharge cycle rule
@@ -126,7 +126,8 @@ def consumption_rule(model, t):
                           model.pv_park_generation[t] * model.number_of_park_panels -
                           model.pv_prosumers_generation[t] * model.number_of_prosumers_panels -
                           model.windmill_onshore_power[t] * model.max_installed_onshore -
-                          model.windmill_offshore_power[t] * model.max_installed_offshore -
+                          model.windmill_offshore_floating_power[t] * model.max_installed_offshore_floating -
+                          model.windmill_offshore_foundation_power[t] * model.max_installed_offshore_foundation -
                           model.lithium_net[t] -
                           model.hydrogen_discharging[t] - model.net[t],
                           0.001)
@@ -176,15 +177,24 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
                                       onshore_maintenance_cost=0.001,
                                       onshore_installation_space=0.1,
                                       total_onshore_space=1000.0),
-              offshore_flag=True,
-              offshore_parameters=dict(minimum_wind=5.0,
-                                       optimal_wind=18.91,
-                                       maximum_wind=34.0,
-                                       initial_installed_offshore_power=0.0,
-                                       offshore_installation_cost=0.03,
-                                       offshore_maintenance_cost=0.003,
-                                       offshore_installation_space=0.1,
-                                       total_offshore_space=1000.0),
+              offshore_floating_flag=True,
+              offshore_floating_parameters=dict(minimum_wind=5.0,
+                                                optimal_wind=18.91,
+                                                maximum_wind=34.0,
+                                                initial_installed_offshore_floating_power=0.0,
+                                                offshore_floating_installation_cost=0.03,
+                                                offshore_floating_maintenance_cost=0.004,
+                                                offshore_floating_installation_space=0.1,
+                                                total_offshore_floating_space=1000.0),
+              offshore_foundation_flag=True,
+              offshore_foundation_parameters=dict(minimum_wind=5.0,
+                                                  optimal_wind=18.91,
+                                                  maximum_wind=34.0,
+                                                  initial_installed_offshore_foundation_power=0.0,
+                                                  offshore_foundation_installation_cost=0.04,
+                                                  offshore_foundation_maintenance_cost=0.003,
+                                                  offshore_foundation_installation_space=0.1,
+                                                  total_offshore_foundation_space=1000.0),
               solar_park_flag=True,
               solar_park_parameters=dict(I_sc_std=10,  # Per 1000 W/m2 irradiance
                                          V_oc_std=100,  # Per 25ºC
@@ -250,6 +260,16 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
     model.timesteps_range = pyo.RangeSet(0, model.timesteps_number - 1)  # Behaviour similar to range
     model.hours_per_timestep = hours_per_timestep
 
+    # FLAGS
+    model.onshore_flag = onshore_flag
+    model.offshore_floating_flag = offshore_floating_flag
+    model.offshore_foundation_flag = offshore_foundation_flag
+    model.solar_park_flag = solar_park_flag
+    model.solar_prosumers_flag = solar_prosumers_flag
+    model.battery_flag = battery_flag
+    model.hydrogen_flag = hydrogen_flag
+    model.interconnection_flag = interconnection_flag
+
     data_dict = load_data(starting_day=starting_day,
                           hours=timesteps_number * hours_per_timestep,
                           data_folder=data_folder,
@@ -257,7 +277,7 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
                           wind_file=wind_file,
                           temperature_irradiance_file=temperature_irradiance_file)
 
-    if onshore_flag is False:
+    if model.onshore_flag is False:
         onshore_parameters = dict(minimum_wind=0.0,
                                   optimal_wind=0.0,
                                   maximum_wind=0.0,
@@ -268,18 +288,29 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
                                   total_onshore_space=100.0
                                   )
 
-    if offshore_flag is False:
-        offshore_parameters = dict(minimum_wind=0.0,
+    if model.offshore_floating_flag is False:
+        offshore_floating_parameters = dict(minimum_wind=0.0,
                                    optimal_wind=0.0,
                                    maximum_wind=0.0,
-                                   initial_installed_offshore_power=0.0,
-                                   offshore_installation_cost=0.0,
-                                   offshore_maintenance_cost=0.0,
-                                   offshore_installation_space=0.1,
-                                   total_offshore_space=100.0
+                                   initial_installed_offshore_floating_power=0.0,
+                                   offshore_floating_installation_cost=0.0,
+                                   offshore_floating_maintenance_cost=0.0,
+                                   offshore_floating_installation_space=0.1,
+                                   total_offshore_floating_space=100.0
                                    )
 
-    if solar_park_flag is False:
+    if model.offshore_foundation_flag is False:
+        offshore_foundation_parameters = dict(minimum_wind=0.0,
+                                   optimal_wind=0.0,
+                                   maximum_wind=0.0,
+                                   initial_installed_offshore_foundation_power=0.0,
+                                   offshore_foundation_installation_cost=0.0,
+                                   offshore_foundation_maintenance_cost=0.0,
+                                   offshore_foundation_installation_space=0.1,
+                                   total_offshore_foundation_space=100.0
+                                   )
+
+    if model.solar_park_flag is False:
         solar_park_parameters = dict(I_sc_std=10,  # Per 1000 W/m2 irradiance
                                      V_oc_std=100,  # Per 25ºC
                                      T_onc=20,  # Nominal Temperature
@@ -292,7 +323,7 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
                                      total_solar_park_space=100.0
                                      )
 
-    if solar_prosumers_flag is False:
+    if model.solar_prosumers_flag is False:
         solar_prosumers_parameters = dict(I_sc_std=10,  # Per 1000 W/m2 irradiance
                                           V_oc_std=100,  # Per 25ºC
                                           T_onc=20,  # Nominal Temperature
@@ -304,7 +335,7 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
                                           solar_prosumers_installation_space=0.1,
                                           total_solar_prosumers_space=100.0)
 
-    if battery_flag is False:
+    if model.battery_flag is False:
         battery_parameters = dict(lithium_charging_efficiency=0.0,
                                   lithium_discharging_efficiency=0.0,
                                   initial_stored_energy=0.0,
@@ -317,7 +348,7 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
                                   total_battery_space=100.0
                                   )
 
-    if hydrogen_flag is False:
+    if model.hydrogen_flag is False:
         hydrogen_parameters = dict(hydrogen_charging_efficiency=0.0,
                                    hydrogen_discharging_efficiency=0.0,
                                    initial_stored_hydrogen=0.0,
@@ -334,7 +365,7 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
                                    total_hydrogen_space=100.0
                                    )
 
-    if interconnection_flag is False:
+    if model.interconnection_flag is False:
         interconnection_parameters = dict(cable_size=0.0,
                                           net_cost=0.0)
 
@@ -359,18 +390,42 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
     assert len(model.windmill_onshore_power) == model.timesteps_number
     model.onshore_installation_space = onshore_parameters['onshore_installation_space']
     model.total_onshore_space = onshore_parameters['total_onshore_space']
-    # wind offshore
-    model.offshore_coefficient = np.array([get_wind_generation_parameter(wind_speed=model.wind_speed[i],
-                                                                         minimum_wind=offshore_parameters['minimum_wind'],
-                                                                         optimal_wind=offshore_parameters['optimal_wind'],
-                                                                         maximum_wind=offshore_parameters['maximum_wind'])
+
+    # wind offshore floating
+    model.offshore_floating_coefficient = np.array([get_wind_generation_parameter(wind_speed=model.wind_speed[i],
+                                                                         minimum_wind=offshore_floating_parameters[
+                                                                             'minimum_wind'],
+                                                                         optimal_wind=offshore_floating_parameters[
+                                                                             'optimal_wind'],
+                                                                         maximum_wind=offshore_floating_parameters[
+                                                                             'maximum_wind'])
                                            for i in range(model.timesteps_number * model.hours_per_timestep)])
 
-    windmill_offshore_power = model.offshore_coefficient * model.wind_speed
-    model.windmill_offshore_power = cluster_hours_array(windmill_offshore_power, model.hours_per_timestep)
-    assert len(model.windmill_offshore_power) == model.timesteps_number
-    model.offshore_installation_space = offshore_parameters['offshore_installation_space']
-    model.total_offshore_space = offshore_parameters['total_offshore_space']
+    windmill_offshore_floating_power = model.offshore_floating_coefficient * model.wind_speed
+    model.windmill_offshore_floating_power = cluster_hours_array(windmill_offshore_floating_power, model.hours_per_timestep)
+    assert len(model.windmill_offshore_floating_power) == model.timesteps_number
+    model.offshore_floating_installation_space = offshore_floating_parameters['offshore_floating_installation_space']
+    model.total_offshore_floating_space = offshore_floating_parameters['total_offshore_floating_space']
+
+    # wind offshore foundation
+    model.offshore_foundation_coefficient = np.array([get_wind_generation_parameter(wind_speed=model.wind_speed[i],
+                                                                                  minimum_wind=
+                                                                                  offshore_foundation_parameters[
+                                                                                      'minimum_wind'],
+                                                                                  optimal_wind=
+                                                                                  offshore_foundation_parameters[
+                                                                                      'optimal_wind'],
+                                                                                  maximum_wind=
+                                                                                  offshore_foundation_parameters[
+                                                                                      'maximum_wind'])
+                                                    for i in range(model.timesteps_number * model.hours_per_timestep)])
+
+    windmill_offshore_foundation_power = model.offshore_foundation_coefficient * model.wind_speed
+    model.windmill_offshore_foundation_power = cluster_hours_array(windmill_offshore_foundation_power,
+                                                                 model.hours_per_timestep)
+    assert len(model.windmill_offshore_foundation_power) == model.timesteps_number
+    model.offshore_foundation_installation_space = offshore_foundation_parameters['offshore_foundation_installation_space']
+    model.total_offshore_foundation_space = offshore_foundation_parameters['total_offshore_foundation_space']
 
     # solar_park:
     model.solar_park_I_sc_std = solar_park_parameters['I_sc_std']
@@ -461,8 +516,11 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
     model.onshore_installation_cost = onshore_parameters['onshore_installation_cost']
     model.onshore_maintenance_cost = onshore_parameters['onshore_maintenance_cost']
 
-    model.offshore_installation_cost = offshore_parameters['offshore_installation_cost']
-    model.offshore_maintenance_cost = offshore_parameters['offshore_maintenance_cost']
+    model.offshore_floating_installation_cost = offshore_floating_parameters['offshore_floating_installation_cost']
+    model.offshore_floating_maintenance_cost = offshore_floating_parameters['offshore_floating_maintenance_cost']
+
+    model.offshore_foundation_installation_cost = offshore_foundation_parameters['offshore_foundation_installation_cost']
+    model.offshore_foundation_maintenance_cost = offshore_foundation_parameters['offshore_foundation_maintenance_cost']
 
     model.solar_park_installation_cost = solar_park_parameters['solar_park_installation_cost']
     model.solar_park_maintenance_cost = solar_park_parameters['solar_park_maintenance_cost']
@@ -486,28 +544,33 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
 
     # VARIABLES
     # wind:
-    if onshore_flag is True:
+    if model.onshore_flag is True:
         model.max_installed_onshore = pyo.Var(within=pyo.NonNegativeReals)
     else:
         model.max_installed_onshore = pyo.Param(initialize=0.0)
 
-    if offshore_flag is True:
-        model.max_installed_offshore = pyo.Var(within=pyo.NonNegativeReals)
+    if model.offshore_floating_flag is True:
+        model.max_installed_offshore_floating = pyo.Var(within=pyo.NonNegativeReals)
     else:
-        model.max_installed_offshore = pyo.Param(initialize=0.0)
+        model.max_installed_offshore_floating = pyo.Param(initialize=0.0)
+
+    if model.offshore_foundation_flag is True:
+        model.max_installed_offshore_foundation = pyo.Var(within=pyo.NonNegativeReals)
+    else:
+        model.max_installed_offshore_foundation = pyo.Param(initialize=0.0)
 
     # solar_park:
-    if solar_park_flag is True:
+    if model.solar_park_flag is True:
         model.number_of_park_panels = pyo.Var(within=pyo.NonNegativeIntegers)
     else:
         model.number_of_park_panels = pyo.Param(initialize=0)
     # solar_prosumers:
-    if solar_prosumers_flag is True:
+    if model.solar_prosumers_flag is True:
         model.number_of_prosumers_panels = pyo.Var(within=pyo.NonNegativeIntegers)
     else:
         model.number_of_prosumers_panels = pyo.Param(initialize=0)
     # batteries:
-    if battery_flag is True:
+    if model.battery_flag is True:
         model.battery_size = pyo.Var(within=pyo.NonNegativeReals)
         model.temp_lithium_net = pyo.Var(model.timesteps_range, within=pyo.Reals)
         model.temp_lithium_auxiliary = pyo.Var(model.timesteps_range, within=pyo.NonNegativeReals)
@@ -520,7 +583,7 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
     model.lithium_net = [model.temp_lithium_net[t] for t in model.timesteps_range]
     model.lithium_auxiliary = [model.temp_lithium_auxiliary[t] for t in model.timesteps_range]
 
-    if hydrogen_flag is True:
+    if model.hydrogen_flag is True:
         model.temp_hydrogen_charging = pyo.Var(model.timesteps_range, within=pyo.NonNegativeReals)
         model.temp_hydrogen_discharging = pyo.Var(model.timesteps_range, within=pyo.NonNegativeReals)
         model.hydrogen_size = pyo.Var(within=pyo.NonNegativeReals)
@@ -535,7 +598,7 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
     model.hydrogen_charging = [model.temp_hydrogen_charging[t] for t in model.timesteps_range]
     model.hydrogen_discharging = [model.temp_hydrogen_discharging[t] for t in model.timesteps_range]
 
-    if interconnection_flag is True:
+    if model.interconnection_flag is True:
         model.temp_net = pyo.Var(model.timesteps_range, within=pyo.Reals)
     else:
         model.temp_net = pyo.Param(model.timesteps_range, initialize=0.0)
@@ -545,7 +608,7 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
     # Hardcoded, since there are maximum values that are expected not to fulfill
 
     # wind:
-    if onshore_flag is True:
+    if model.onshore_flag is True:
         # Constraint in power
         model.onshore_constraint = pyo.Constraint(
             expr=pyo.inequality(onshore_parameters['initial_installed_onshore_power'],
@@ -556,18 +619,30 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
         model.onshore_space_constraint = pyo.Constraint(
             expr=model.onshore_installation_space * model.max_installed_onshore <= model.total_onshore_space)
 
-    if offshore_flag is True:
+    if model.offshore_floating_flag is True:
         # Constraint in power
-        model.offshore_constraint = pyo.Constraint(
-            expr=pyo.inequality(offshore_parameters['initial_installed_offshore_power'],
-                                model.max_installed_offshore,
+        model.offshore_floating_constraint = pyo.Constraint(
+            expr=pyo.inequality(offshore_floating_parameters['initial_installed_offshore_floating_power'],
+                                model.max_installed_offshore_floating,
                                 50000000.0))
         # Constraint in power
         # TODO: These two constraint are redundary. The same variable has two upper bounds
-        model.offshore_space_constraint = pyo.Constraint(
-            expr=model.offshore_installation_space * model.max_installed_offshore <= model.total_offshore_space)
+        model.offshore_floating_space_constraint = pyo.Constraint(
+            expr=model.offshore_floating_installation_space * model.max_installed_offshore_floating <= model.total_offshore_floating_space)
+
+    if model.offshore_foundation_flag is True:
+        # Constraint in power
+        model.offshore_foundation_constraint = pyo.Constraint(
+            expr=pyo.inequality(offshore_foundation_parameters['initial_installed_offshore_foundation_power'],
+                                model.max_installed_offshore_foundation,
+                                50000000.0))
+        # Constraint in power
+        # TODO: These two constraint are redundary. The same variable has two upper bounds
+        model.offshore_foundation_space_constraint = pyo.Constraint(
+            expr=model.offshore_foundation_installation_space * model.max_installed_offshore_foundation <= model.total_offshore_foundation_space)
+
     # solar_park:
-    if solar_park_flag is True:
+    if model.solar_park_flag is True:
         upper_bound_park = min(500000,
                                int(model.total_solar_park_space / model.solar_park_installation_space))
         model.solar_park_constraint = pyo.Constraint(
@@ -576,7 +651,7 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
                                 upper_bound_park))
 
     # solar_prosumers:
-    if solar_prosumers_flag is True:
+    if model.solar_prosumers_flag is True:
         upper_bound_prossumers = min(500000,
                                      int(model.total_solar_prosumers_space / model.solar_prosumers_installation_space))
         model.solar_prosumers_constraint = pyo.Constraint(
@@ -585,7 +660,7 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
                                 upper_bound_prossumers))
 
     # battery boolean linearization
-    if battery_flag is True:
+    if model.battery_flag is True:
         upper_bound_battery = min(500000000.0,
                                   model.total_battery_space / model.battery_installation_space)
         model.battery_upperbound_constraint = pyo.Constraint(expr=model.battery_size <= upper_bound_battery)
@@ -606,7 +681,7 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
                 pyo.Constraint(range(int(model.timesteps_number - 24 / model.hours_per_timestep)),
                                rule=lithium_discharge_cycle_rule)
 
-    if hydrogen_flag is True:
+    if model.hydrogen_flag is True:
         model.hydrogen_upperbound_constraint = pyo.Constraint(expr=model.hydrogen_size <= 500000000.0)
         model.positive_hydrogen_storage_constraint = pyo.Constraint(model.timesteps_range,
                                                                     rule=positive_hydrogen_storage_rule)
@@ -619,7 +694,7 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
                  model.electrolizer_installation_space * model.electrolizer_size +
                  model.fuel_cell_installation_space * model.fuel_cell_size <= model.total_hydrogen_space)
 
-    if interconnection_flag is True:
+    if model.interconnection_flag is True:
         model.interconnection_constraint = pyo.Constraint(model.timesteps_range, rule=interconnection_rule)
         model.buy_more_than_you_sell = pyo.Constraint(expr=sum(model.net) >= 0.0)
 
@@ -630,7 +705,8 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
     power_prosumer_panel_FF = model.solar_prosumers_FF * model.solar_prosumers_V_oc_std * model.solar_prosumers_I_sc_std
     model.obj = pyo.Objective(  # Power
         expr=model.onshore_installation_cost * model.max_installed_onshore +
-             model.offshore_installation_cost * model.max_installed_offshore +
+             model.offshore_floating_installation_cost * model.max_installed_offshore_floating +
+             model.offshore_foundation_installation_cost * model.max_installed_offshore_foundation +
              model.solar_park_installation_cost * model.number_of_park_panels * power_park_panel_FF +
              model.solar_prosumers_installation_cost * model.number_of_prosumers_panels * power_prosumer_panel_FF +
              model.battery_installation_cost * model.battery_size +
@@ -641,8 +717,10 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
              model.net_cost * sum(model.net) +
              model.onshore_maintenance_cost * model.max_installed_onshore *
              sum(model.windmill_onshore_power) +
-             model.offshore_maintenance_cost * model.max_installed_offshore *
-             sum(model.windmill_offshore_power) +
+             model.offshore_floating_maintenance_cost * model.max_installed_offshore_floating *
+             sum(model.windmill_offshore_floating_power) +
+             model.offshore_foundation_maintenance_cost * model.max_installed_offshore_foundation *
+             sum(model.windmill_offshore_foundation_power) +
              model.solar_park_maintenance_cost * model.number_of_park_panels * sum(model.pv_park_generation) +
              model.solar_prosumers_maintenance_cost * model.number_of_prosumers_panels *
              sum(model.pv_prosumers_generation) +
@@ -680,7 +758,8 @@ def solve_model(model, verbose=True):
             model.solar_prosumers_I_sc_std * model.solar_prosumers_V_oc_std * model.solar_prosumers_FF * pyo.value(
                 model.number_of_prosumers_panels)],
         'P_max_onshore': [pyo.value(model.max_installed_onshore)],
-        'P_max_offshore': [pyo.value(model.max_installed_offshore)],
+        'P_max_offshore_floating': [pyo.value(model.max_installed_offshore_floating)],
+        'P_max_offshore_foundation': [pyo.value(model.max_installed_offshore_foundation)],
         'E_max_battery': [pyo.value(model.battery_size)],
         'm_max_hydrogen': [pyo.value(model.hydrogen_size)],
         'P_max_fuel_cell': [pyo.value(model.fuel_cell_size)],
@@ -703,7 +782,9 @@ def solve_model(model, verbose=True):
             for i in
             model.timesteps_range],
         'Onshore_generation': np.array(model.windmill_onshore_power) * pyo.value(model.max_installed_onshore),
-        'Offshore_generation': np.array(model.windmill_offshore_power) * pyo.value(model.max_installed_offshore),
+        'Offshore_floating_generation': np.array(model.windmill_offshore_floating_power) * pyo.value(model.max_installed_offshore_floating),
+        'Offshore_foundation_generation': np.array(model.windmill_offshore_foundation_power) * pyo.value(
+            model.max_installed_offshore_foundation),
         'Battery_operation': [
             (- pyo.value(model.lithium_net[i]))
             for i in
@@ -711,14 +792,14 @@ def solve_model(model, verbose=True):
         'E_k': [(
                 - pyo.value(model.lithium_net[i]) * model.lithium_charging_efficiency + pyo.value(
             model.lithium_auxiliary[i]) * (model.lithium_charging_efficiency - model.lithium_discharging_efficiency))
-                for i in model.timesteps_range],
+            for i in model.timesteps_range],
         'Battery_level': [(
                 - model.lithium_charging_efficiency * sum([pyo.value(model.lithium_net[i]) for i in range(t)]) + (
                 model.lithium_charging_efficiency - model.lithium_discharging_efficiency) * sum(
             [pyo.value(model.lithium_auxiliary[i]) for i in range(t)])) for t in model.timesteps_range],
-        'Hydrogen_operation': [ (
+        'Hydrogen_operation': [(
                 pyo.value(model.hydrogen_charging[i]) - pyo.value(model.hydrogen_discharging[i])) for i in
-                               model.timesteps_range],
+            model.timesteps_range],
         'E_H2': [(
                 pyo.value(model.hydrogen_charging[i]) * model.hydrogen_charging_efficiency - pyo.value(
             model.hydrogen_discharging[i]) * model.hydrogen_discharging_efficiency) for i in model.timesteps_range],

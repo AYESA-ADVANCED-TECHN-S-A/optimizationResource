@@ -34,7 +34,8 @@ def plot_results_sizing_problem(model, starting_hour, initial_stored_energy=0.0,
     pv_park_generation = model.table_of_operational_results['Solar_park_generation']
     pv_prosumers_generation = model.table_of_operational_results['Solar_prosumers_generation']
     onshore_generation = model.table_of_operational_results['Onshore_generation']
-    offshore_generation = model.table_of_operational_results['Offshore_generation']
+    offshore_floating_generation = model.table_of_operational_results['Offshore_floating_generation']
+    offshore_foundation_generation = model.table_of_operational_results['Offshore_foundation_generation']
     interconnection = model.table_of_operational_results['Net']
     consumption = model.consumption
     hours_per_timestep = model.hours_per_timestep
@@ -43,13 +44,22 @@ def plot_results_sizing_problem(model, starting_hour, initial_stored_energy=0.0,
 
     timesteps = range(len(lithium))
     plt.figure('results')
-    plt.plot([initial_stored_energy + lithium[t] for t in timesteps], label='battery')
-    plt.plot([initial_stored_hydrogen + hydrogen[t] for t in timesteps], label='H2')
-    plt.plot(pv_park_generation, label='pv park')
-    plt.plot(pv_prosumers_generation, label='prosumers')
-    plt.plot(onshore_generation, label='onshore')
-    plt.plot(offshore_generation, label='offshore')
-    plt.plot(interconnection, label='intercon')
+    if model.battery_flag is True:
+        plt.plot([initial_stored_energy + lithium[t] for t in timesteps], label='battery')
+    if model.hydrogen_flag is True:
+        plt.plot([initial_stored_hydrogen + hydrogen[t] for t in timesteps], label='H2')
+    if model.solar_park_flag is True:
+        plt.plot(pv_park_generation, label='pv park')
+    if model.solar_prosumers_flag is True:
+        plt.plot(pv_prosumers_generation, label='prosumers')
+    if model.onshore_flag is True:
+        plt.plot(onshore_generation, label='onshore')
+    if model.offshore_floating_flag is True:
+        plt.plot(offshore_floating_generation, label='floating')
+    if model.offshore_foundation_flag is True:
+        plt.plot(offshore_foundation_generation, label='foundation')
+    if model.interconnection_flag is True:
+        plt.plot(interconnection, label='intercon')
     plt.plot(consumption, label='consumption')
 
     if hours_per_timestep <= 0:
