@@ -65,6 +65,15 @@ def get_opts_config(config_file: str, parser=argparse.ArgumentParser()):
         'starting_day': config.get('PYOMO', 'starting_day', fallback='2019-01-01'),
         'timesteps_number': int(config.get('PYOMO', 'timesteps_number', fallback='50')),
         'hours_per_timestep': int(config.get('PYOMO', 'hours_per_timestep', fallback='1')),
+        # Flags
+        'onshore_flag': config.getboolean('PYOMO', 'onshore_flag', fallback=True),
+        'offshore_floating_flag': config.getboolean('PYOMO', 'offshore_floating_flag', fallback=True),
+        'offshore_foundation_flag': config.getboolean('PYOMO', 'offshore_foundation_flag', fallback=True),
+        'solar_park_flag': config.getboolean('PYOMO', 'solar_park_flag', fallback=True),
+        'solar_prosumer_flag': config.getboolean('PYOMO', 'solar_prosumer_flag', fallback=True),
+        'battery_flag': config.getboolean('PYOMO', 'battery_flag', fallback=True),
+        'hydrogen_flag': config.getboolean('PYOMO', 'hydrogen_flag', fallback=True),
+        'interconnection_flag': config.getboolean('PYOMO', 'interconnection_flag', fallback=True),
     }
 
     default = dict()

@@ -35,6 +35,11 @@ def cluster_hours_array(array, hours_per_timestep):
     return array[indexes].tolist()
 
 
+def disaggregate_hours(array, hours_per_timestep):
+    array = np.repeat(array, hours_per_timestep) / hours_per_timestep
+    return array
+
+
 def load_wind(folder='data', file='wind_50_hour.csv'):
     df = pd.read_csv(os.path.join(folder, file),
                      sep=';', index_col='date', parse_dates=True)

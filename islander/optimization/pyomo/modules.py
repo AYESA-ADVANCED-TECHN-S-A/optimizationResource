@@ -182,58 +182,58 @@ def add_solar_park(model, solar_park_parameters):
     return model
 
 
-def add_solar_prosumers(model, solar_prosumers_parameters):
+def add_solar_prosumer(model, solar_prosumer_parameters):
     """
     Add variables, constraints and parameters to the model.
     """
     # Parameters
-    model.solar_prosumers_I_sc_std = solar_prosumers_parameters['I_sc_std']
-    model.solar_prosumers_V_oc_std = solar_prosumers_parameters['V_oc_std']
-    model.solar_prosumers_T_onc = solar_prosumers_parameters['T_onc']
-    model.solar_prosumers_FF = solar_prosumers_parameters['FF']
-    model.solar_prosumers_A = solar_prosumers_parameters['A']
+    model.solar_prosumer_I_sc_std = solar_prosumer_parameters['I_sc_std']
+    model.solar_prosumer_V_oc_std = solar_prosumer_parameters['V_oc_std']
+    model.solar_prosumer_T_onc = solar_prosumer_parameters['T_onc']
+    model.solar_prosumer_FF = solar_prosumer_parameters['FF']
+    model.solar_prosumer_A = solar_prosumer_parameters['A']
 
-    solar_prosumers_I_sc_g = [get_intesity_short_circuit(G=G,
-                                                         I_sc_std=model.solar_prosumers_I_sc_std)
+    solar_prosumer_I_sc_g = [get_intesity_short_circuit(G=G,
+                                                         I_sc_std=model.solar_prosumer_I_sc_std)
                               for G in model.irradiance]
 
-    solar_prosumers_T_c = [get_cell_temperature(T_amb=T,
+    solar_prosumer_T_c = [get_cell_temperature(T_amb=T,
                                                 G=G,
-                                                T_onc=model.solar_prosumers_T_onc)
+                                                T_onc=model.solar_prosumer_T_onc)
                            for T, G in zip(model.temperature, model.irradiance)]
-    solar_prosumers_V_oc = [get_voltage_open_circuit(T_onc=model.solar_prosumers_T_onc,
-                                                     V_oc_std=model.solar_prosumers_V_oc_std,
+    solar_prosumer_V_oc = [get_voltage_open_circuit(T_onc=model.solar_prosumer_T_onc,
+                                                     V_oc_std=model.solar_prosumer_V_oc_std,
                                                      T_c=T_cell)
-                            for T_cell in solar_prosumers_T_c]
+                            for T_cell in solar_prosumer_T_c]
 
-    pv_prosumers_generation = np.array([get_power_pv_kw(short_circuit_current=i,
+    pv_prosumer_generation = np.array([get_power_pv_kw(short_circuit_current=i,
                                                         open_circuit_voltage=v,
-                                                        form_factor=model.solar_prosumers_FF)
-                                        for i, v in zip(solar_prosumers_I_sc_g, solar_prosumers_V_oc)])
-    model.pv_prosumers_generation = cluster_hours_array(pv_prosumers_generation, model.hours_per_timestep)
-    assert len(model.pv_prosumers_generation) == model.timesteps_number
+                                                        form_factor=model.solar_prosumer_FF)
+                                        for i, v in zip(solar_prosumer_I_sc_g, solar_prosumer_V_oc)])
+    model.pv_prosumer_generation = cluster_hours_array(pv_prosumer_generation, model.hours_per_timestep)
+    assert len(model.pv_prosumer_generation) == model.timesteps_number
 
-    model.solar_prosumers_installation_space = solar_prosumers_parameters['solar_prosumers_installation_space']
-    model.total_solar_prosumers_space = solar_prosumers_parameters['total_solar_prosumers_space']
-    power_prosumers_panel_FF = model.solar_prosumers_FF * model.solar_prosumers_V_oc_std * model.solar_prosumers_I_sc_std
+    model.solar_prosumer_installation_space = solar_prosumer_parameters['solar_prosumer_installation_space']
+    model.total_solar_prosumer_space = solar_prosumer_parameters['total_solar_prosumer_space']
+    power_prosumer_panel_FF = model.solar_prosumer_FF * model.solar_prosumer_V_oc_std * model.solar_prosumer_I_sc_std
 
-    model.solar_prosumers_installation_cost = solar_prosumers_parameters['solar_prosumers_installation_cost']
-    model.solar_prosumers_maintenance_cost = solar_prosumers_parameters['solar_prosumers_maintenance_cost']
+    model.solar_prosumer_installation_cost = solar_prosumer_parameters['solar_prosumer_installation_cost']
+    model.solar_prosumer_maintenance_cost = solar_prosumer_parameters['solar_prosumer_maintenance_cost']
     # Variable
-    model.number_of_prosumers_panels = pyo.Var(within=pyo.NonNegativeIntegers)
+    model.number_of_prosumer_panels = pyo.Var(within=pyo.NonNegativeIntegers)
     # Constraints
-    upper_bound_prosumers = min(500000,
-                                 int(model.total_solar_prosumers_space / model.solar_prosumers_installation_space))
-    model.solar_prosumers_constraint = pyo.Constraint(
-        expr=pyo.inequality(solar_prosumers_parameters['initial_installed_panels'],
-                            model.number_of_prosumers_panels,
-                            upper_bound_prosumers))
+    upper_bound_prosumer = min(500000,
+                                 int(model.total_solar_prosumer_space / model.solar_prosumer_installation_space))
+    model.solar_prosumer_constraint = pyo.Constraint(
+        expr=pyo.inequality(solar_prosumer_parameters['initial_installed_panels'],
+                            model.number_of_prosumer_panels,
+                            upper_bound_prosumer))
     # Addition to objective and consumption rule
-    model.consumption_expr = [model.consumption_expr[t] - model.pv_prosumers_generation[t] -
-                              model.number_of_prosumers_panels for t in model.timesteps_range]
-    obj_expr = model.solar_prosumers_installation_cost * model.number_of_prosumers_panels * power_prosumers_panel_FF + \
-               model.solar_prosumers_maintenance_cost * model.number_of_prosumers_panels * \
-               sum(model.pv_prosumers_generation)
+    model.consumption_expr = [model.consumption_expr[t] - model.pv_prosumer_generation[t] *
+                              model.number_of_prosumer_panels for t in model.timesteps_range]
+    obj_expr = model.solar_prosumer_installation_cost * model.number_of_prosumer_panels * power_prosumer_panel_FF + \
+               model.solar_prosumer_maintenance_cost * model.number_of_prosumer_panels * \
+               sum(model.pv_prosumer_generation)
     if hasattr(model, 'obj_fun'):
         obj_expr += model.obj_fun
     model.obj_fun = obj_expr
@@ -372,7 +372,7 @@ module_dict = {
     'interconnection': add_interconnection,
     'hydrogen': add_hydrogen,
     'battery': add_battery,
-    'solar_prosumers': add_solar_prosumers,
+    'solar_prosumer': add_solar_prosumer,
     'solar_park': add_solar_park,
     'onshore': add_onshore,
     'offshore_floating': add_offshore_floating,
