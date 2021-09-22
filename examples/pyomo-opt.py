@@ -1,5 +1,6 @@
-from islander.optimization.pyomo.optimization import get_model, solve_model, save_sizing_results, save_operational_results
-from islander.plot.sizing_optimization import plot_results_sizing_problem
+from islander.optimization.pyomo.optimization import get_model, solve_model
+from islander.optimization.pyomo.save import save_sizing_results, save_operational_results
+from islander.plot.optimization import plot_results_sizing_problem
 from islander.util.config import get_opts_config
 import os
 import pandas as pd
@@ -20,6 +21,14 @@ if __name__ == '__main__':
                       timesteps_number=timesteps_number,
                       hours_per_timestep=hours_per_timestep,
                       plot_input=False,
+                      onshore_flag=opts.onshore_flag,
+                      offshore_floating_flag=opts.offshore_floating_flag,
+                      offshore_foundation_flag=opts.offshore_foundation_flag,
+                      solar_park_flag=opts.solar_park_flag,
+                      solar_prosumer_flag=opts.solar_prosumer_flag,
+                      battery_flag=opts.battery_flag,
+                      hydrogen_flag=opts.hydrogen_flag,
+                      interconnection_flag=opts.interconnection_flag,
                       data_folder=opts.data_folder,
                       consumption_file=opts.consumption_file,
                       wind_file=opts.wind_file,

@@ -29,52 +29,50 @@ def plot_results_sizing_problem(model, starting_hour, initial_stored_energy=0.0,
                                 folder=os.path.join('optimization_results',
                                                     'images'),
                                 filename='Results_sizing_problem'):
-    lithium = model.table_of_operational_results['Battery_level']
-    hydrogen = model.table_of_operational_results['Hydrogen_level']
-    pv_park_generation = model.table_of_operational_results['Solar_park_generation']
-    pv_prosumers_generation = model.table_of_operational_results['Solar_prosumers_generation']
-    onshore_generation = model.table_of_operational_results['Onshore_generation']
-    offshore_floating_generation = model.table_of_operational_results['Offshore_floating_generation']
-    offshore_foundation_generation = model.table_of_operational_results['Offshore_foundation_generation']
-    interconnection = model.table_of_operational_results['Net']
-    consumption = model.consumption
-    hours_per_timestep = model.hours_per_timestep
-    initial_stored_energy = initial_stored_energy
-    initial_stored_hydrogen = initial_stored_hydrogen
 
-    timesteps = range(len(lithium))
+    consumption = model.table_of_operational_results['Consumption']
+    hours_per_timestep = model.hours_per_timestep
+    timesteps = model.timesteps_range
     plt.figure('results')
     if model.flags['battery'] is True:
+        lithium = model.table_of_operational_results['Battery_level']
+        initial_stored_energy = initial_stored_energy
         plt.plot([initial_stored_energy + lithium[t] for t in timesteps], label='battery')
     if model.flags['hydrogen'] is True:
+        hydrogen = model.table_of_operational_results['Hydrogen_level']
+        initial_stored_hydrogen = initial_stored_hydrogen
         plt.plot([initial_stored_hydrogen + hydrogen[t] for t in timesteps], label='H2')
     if model.flags['solar_park'] is True:
+        pv_park_generation = model.table_of_operational_results['Solar_park_generation']
         plt.plot(pv_park_generation, label='pv park')
-    if model.flags['solar_prosumers'] is True:
-        plt.plot(pv_prosumers_generation, label='prosumers')
+    if model.flags['solar_prosumer'] is True:
+        pv_prosumer_generation = model.table_of_operational_results['Solar_prosumer_generation']
+        plt.plot(pv_prosumer_generation, label='prosumer')
     if model.flags['onshore'] is True:
+        onshore_generation = model.table_of_operational_results['Onshore_generation']
         plt.plot(onshore_generation, label='onshore')
     if model.flags['offshore_floating'] is True:
+        offshore_floating_generation = model.table_of_operational_results['Offshore_floating_generation']
         plt.plot(offshore_floating_generation, label='floating')
     if model.flags['offshore_foundation'] is True:
+        offshore_foundation_generation = model.table_of_operational_results['Offshore_foundation_generation']
         plt.plot(offshore_foundation_generation, label='foundation')
     if model.flags['interconnection'] is True:
+        interconnection = model.table_of_operational_results['Net']
         plt.plot(interconnection, label='intercon')
     plt.plot(consumption, label='consumption')
 
     if hours_per_timestep <= 0:
         raise ValueError("hours_per_timestep should be a positive integer")
-    elif hours_per_timestep > 1:
-        plt.xlabel(str(hours_per_timestep) + ' Hours')
-    else:
-        plt.xlabel('Hours')
+    plt.xlabel('Hours')
     plt.ylabel('kWh')
 
     plt.legend()
-    plt.title('Sizing results. Obj: ' + str(round(pyo.value(model.obj), 2)))
+    plt.suptitle('Sizing results. Obj: ' + str(round(pyo.value(model.obj), 2)))
+    plt.title(str(hours_per_timestep) + ' Hours per timestep')
     now = dt.datetime.today()
     now_str = now.strftime('%Y%m%d%H%M')
-    filename = now_str + filename + '_start_' + str(starting_hour) + '_length_' + str(len(model.lithium_net))
+    filename = now_str + filename + '_start_' + str(starting_hour) + '_length_' + str(len(model.timesteps_range))
     if model.hours_per_timestep > 1:
         filename = filename + '_cluster_' + str(model.hours_per_timestep)
     os.makedirs(folder, exist_ok=True)
