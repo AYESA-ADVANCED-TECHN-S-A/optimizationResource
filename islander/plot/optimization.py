@@ -24,24 +24,20 @@ def plot_input_data(consumption, wind_speed, irradiance, temperature, problem_na
     plt.clf()
 
 
-def plot_results_sizing_problem(model, starting_hour, initial_stored_energy=0.0,
-                                initial_stored_hydrogen=0.0,
-                                folder=os.path.join('optimization_results',
+def plot_operational_results(model, starting_hour,
+                             folder=os.path.join('optimization_results',
                                                     'images'),
-                                filename='Results_sizing_problem'):
+                             filename='Results_sizing_problem'):
 
     consumption = model.table_of_operational_results['Consumption']
     hours_per_timestep = model.hours_per_timestep
-    timesteps = model.timesteps_range
     plt.figure('results')
     if model.flags['battery'] is True:
         lithium = model.table_of_operational_results['Battery_level']
-        initial_stored_energy = initial_stored_energy
-        plt.plot([initial_stored_energy + lithium[t] for t in timesteps], label='battery')
+        plt.plot(lithium, label='battery')
     if model.flags['hydrogen'] is True:
         hydrogen = model.table_of_operational_results['Hydrogen_level']
-        initial_stored_hydrogen = initial_stored_hydrogen
-        plt.plot([initial_stored_hydrogen + hydrogen[t] for t in timesteps], label='H2')
+        plt.plot(hydrogen, label='H2')
     if model.flags['solar_park'] is True:
         pv_park_generation = model.table_of_operational_results['Solar_park_generation']
         plt.plot(pv_park_generation, label='pv park')
@@ -62,8 +58,6 @@ def plot_results_sizing_problem(model, starting_hour, initial_stored_energy=0.0,
         plt.plot(interconnection, label='intercon')
     plt.plot(consumption, label='consumption')
 
-    if hours_per_timestep <= 0:
-        raise ValueError("hours_per_timestep should be a positive integer")
     plt.xlabel('Hours')
     plt.ylabel('kWh')
 
