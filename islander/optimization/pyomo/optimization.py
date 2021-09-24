@@ -7,11 +7,13 @@ from .save import get_table_results
 
 
 def solve_model(model, verbose=True):
+    print('Running model...')
     # SOLVER
     # opt = pyo.SolverFactory('mindtpy')
     # results = opt.solve(model, mip_solver='glpk', nlp_solver='ipopt', tee=True)
     opt = pyo.SolverFactory('cbc')
     results = opt.solve(model, tee=verbose)
+    print('Finish!')
     # results.write()
     if verbose is True:
         model.display()
@@ -83,7 +85,7 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
                                       battery_installation_cost=0.002,
                                       battery_maintenance_cost=0.0,
                                       battery_installation_space=0.1,
-                                      total_battery_space=1000.0),
+                                      total_battery_space=10000.0),
               hydrogen_flag=True,
               hydrogen_parameters=dict(hydrogen_charging_efficiency=0.47,
                                        hydrogen_discharging_efficiency=1.0 / 0.65,
@@ -98,7 +100,7 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
                                        hydrogen_installation_space=0.1,
                                        electrolizer_installation_space=0.0,
                                        fuel_cell_installation_space=0.0,
-                                       total_hydrogen_space=1000.0),
+                                       total_hydrogen_space=10000.0),
               interconnection_flag=True,
               interconnection_parameters=dict(cable_size=10000.0,
                                               net_cost=0.4),
@@ -108,6 +110,9 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
               temperature_irradiance_file='temperature_irradiance_hour.csv'
               ):
     """Return the model"""
+    if hours_per_timestep <= 0:
+        raise ValueError("hours_per_timestep should be a positive integer")
+
     model = pyo.ConcreteModel()
 
     # DATA
@@ -172,4 +177,9 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
             if model.irradiance[t] > 1.0:
                 model.eta.append((model.pv_park_generation[t] / model.hours_per_timestep)
                                  / (model.irradiance[t] * model.solar_park_A))
+    print('Characteristics of the model')
+    model.compute_statistics()
+    print('Variables of the model =', model.statistics.number_of_variables)
+    print('Constraints of the model =', model.statistics.number_of_constraints)
+    print('Objectives of the model =', model.statistics.number_of_objectives)
     return model

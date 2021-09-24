@@ -1,6 +1,6 @@
 from islander.optimization.pyomo.optimization import get_model, solve_model
 from islander.optimization.pyomo.save import save_sizing_results, save_operational_results
-from islander.plot.optimization import plot_results_sizing_problem
+from islander.plot.optimization import plot_operational_results
 from islander.util.config import get_opts_config
 import os
 import pandas as pd
@@ -36,7 +36,7 @@ if __name__ == '__main__':
     # Solve the model and obtain  the results
     model, results = solve_model(model=model, verbose=opts.verbose)
     # Plot the results
-    plot_results_sizing_problem(model=model, starting_hour=starting_day.date())
+    plot_operational_results(model=model, starting_hour=starting_day.date())
     # Save the sizing solution
     save_sizing_results(model=model,
                         starting_day=starting_day)
@@ -51,4 +51,4 @@ if __name__ == '__main__':
     print('Variables of the model =', model.statistics.number_of_variables)
     print('Constraints of the model =', model.statistics.number_of_constraints)
     print('Objectives of the model =', model.statistics.number_of_objectives)
-    print('Finish!')
+

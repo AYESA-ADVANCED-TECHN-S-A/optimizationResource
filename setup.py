@@ -17,7 +17,6 @@ setup(
               'islander.optimization.pyomo',
               'islander.optimization.storage',
               'islander.plot',
-              'islander.plot.deprecated',
               'islander.preprocess',
               'islander.util',
     ],
