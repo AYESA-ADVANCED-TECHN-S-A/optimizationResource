@@ -1,6 +1,19 @@
 HOW TO RUN THE OPTIMIZATION PROBLEM
 -------------------------------------
 
+Branch: docker (2021-09-27)
+=================================
+
+- *2021/09/27* Timesteps number to start, end and the step of the list of values that
+    are going to be calculated in `example/pyomo-time.py` is saved in the config file as
+
+```ini
+[TIME]
+start_timesteps=120
+step_timesteps=120
+end_timesteps=3600
+```
+
 Branch: fix-battery-variables
 =================================
 
