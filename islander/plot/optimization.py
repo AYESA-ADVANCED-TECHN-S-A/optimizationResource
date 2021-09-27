@@ -41,9 +41,11 @@ def plot_operational_results(model, starting_hour,
     if model.flags['solar_park'] is True:
         pv_park_generation = model.table_of_operational_results['Solar_park_generation']
         plt.plot(pv_park_generation, label='pv park')
-    if model.flags['solar_prosumer'] is True:
-        pv_prosumer_generation = model.table_of_operational_results['Solar_prosumer_generation']
-        plt.plot(pv_prosumer_generation, label='prosumer')
+    if model.flags['prosumer'] is True:
+        solar_prosumer_generation = model.table_of_operational_results['Solar_prosumer_generation']
+        plt.plot(solar_prosumer_generation, label='sol_prosumer_gen')
+        pv_prosumer_battery = model.table_of_operational_results['Prosumer_battery_level']
+        plt.plot(pv_prosumer_battery, label='prosumer_bat')
     if model.flags['onshore'] is True:
         onshore_generation = model.table_of_operational_results['Onshore_generation']
         plt.plot(onshore_generation, label='onshore')

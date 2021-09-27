@@ -25,7 +25,7 @@ if __name__ == '__main__':
                       offshore_floating_flag=opts.offshore_floating_flag,
                       offshore_foundation_flag=opts.offshore_foundation_flag,
                       solar_park_flag=opts.solar_park_flag,
-                      solar_prosumer_flag=opts.solar_prosumer_flag,
+                      prosumer_flag=opts.prosumer_flag,
                       battery_flag=opts.battery_flag,
                       hydrogen_flag=opts.hydrogen_flag,
                       interconnection_flag=opts.interconnection_flag,

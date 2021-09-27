@@ -1,7 +1,6 @@
 import pyomo.environ as pyo
 
-
-EPS = 10**-3
+EPS = 10 ** -3
 
 
 def consumption_rule(model, t):
@@ -33,7 +32,7 @@ def lithium_auxiliary_2_rule(model, t):
 def lithium_auxiliary_3_rule(model, t):
     """Constraint in power"""
     return - model.lithium_net[t] / model.hours_per_timestep + \
-           model.lithium_auxiliary[t]/ model.hours_per_timestep - \
+           model.lithium_auxiliary[t] / model.hours_per_timestep - \
            model.lithium_min_power * model.lithium_boolean[t] <= - model.lithium_min_power
 
 
@@ -65,9 +64,9 @@ def positive_lithium_storage_rule(model, t):
 def max_lithium_storage_rule(model, t):
     """Constraint in energy"""
     return model.battery_size >= (
-            - model.lithium_charging_efficiency * sum(model.lithium_net[:t]) +
+            - model.lithium_charging_efficiency * sum(model.lithium_net[:t + 1]) +
             (model.lithium_charging_efficiency - model.lithium_discharging_efficiency) *
-            sum(model.lithium_auxiliary[:t]))
+            sum(model.lithium_auxiliary[:t + 1]))
 
 
 def positive_hydrogen_storage_rule(model, t):
@@ -80,8 +79,8 @@ def positive_hydrogen_storage_rule(model, t):
 def max_hydrogen_storage_rule(model, t):
     """Constraint in energy"""
     return model.hydrogen_size * model.pci_h2 >= (
-            model.hydrogen_charging_efficiency * sum(model.hydrogen_charging[:t]) -
-            model.hydrogen_discharging_efficiency * sum(model.hydrogen_discharging[:t]))
+            model.hydrogen_charging_efficiency * sum(model.hydrogen_charging[:t + 1]) -
+            model.hydrogen_discharging_efficiency * sum(model.hydrogen_discharging[:t + 1]))
 
 
 def lithium_energy_flow_rule(model, t):
@@ -95,8 +94,8 @@ def lithium_energy_flow_rule(model, t):
 def hydrogen_energy_flow_rule(model, t):
     """Constraint in energy"""
     return model.hydrogen_discharging[t] * model.hydrogen_discharging_efficiency <= (
-           model.hydrogen_charging_efficiency * sum(model.hydrogen_charging[:t]) -
-           model.hydrogen_discharging_efficiency * sum(model.hydrogen_discharging[:t]))
+            model.hydrogen_charging_efficiency * sum(model.hydrogen_charging[:t]) -
+            model.hydrogen_discharging_efficiency * sum(model.hydrogen_discharging[:t]))
 
 
 def lithium_discharge_cycle_rule(model, t):
@@ -122,3 +121,83 @@ def fuel_cell_size_rule(model, t):
     """Constraint in power"""
     return model.hydrogen_discharging_efficiency * \
            model.hydrogen_discharging[t] / model.hours_per_timestep <= model.fuel_cell_size
+
+
+def battery_prosumer_auxiliary_1_rule(model, t):
+    """Constraint in power"""
+    return model.battery_prosumer_auxiliary[t] / model.hours_per_timestep - \
+           model.battery_prosumer_max_power * model.battery_prosumer_boolean[t] <= 0.0
+
+
+def battery_prosumer_auxiliary_2_rule(model, t):
+    """Constraint in power"""
+    return - model.battery_prosumer_auxiliary[t] / model.hours_per_timestep \
+           + model.battery_prosumer_min_power * model.battery_prosumer_boolean[t] <= 0.0
+
+
+def battery_prosumer_auxiliary_3_rule(model, t):
+    """Constraint in power"""
+    return - model.battery_prosumer_net[t] / model.hours_per_timestep + \
+           model.battery_prosumer_auxiliary[t] / model.hours_per_timestep - \
+           model.battery_prosumer_min_power * model.battery_prosumer_boolean[t] <= - model.battery_prosumer_min_power
+
+
+def battery_prosumer_auxiliary_4_rule(model, t):
+    """Constraint in power"""
+    return model.battery_prosumer_net[t] / model.hours_per_timestep - \
+           model.battery_prosumer_auxiliary[t] / model.hours_per_timestep + \
+           model.battery_prosumer_max_power * model.battery_prosumer_boolean[t] <= model.battery_prosumer_max_power
+
+
+def battery_prosumer_auxiliary_5_rule(model, t):
+    """Constraint in power"""
+    return - model.battery_prosumer_net[t] / model.hours_per_timestep - \
+           model.battery_prosumer_min_power * model.battery_prosumer_boolean[t] <= - model.battery_prosumer_min_power
+
+
+def battery_prosumer_auxiliary_6_rule(model, t):
+    """Constraint in power"""
+    return model.battery_prosumer_net[t] / model.hours_per_timestep - model.battery_prosumer_max_power * \
+           model.battery_prosumer_boolean[t] <= 0.0
+
+
+def positive_battery_prosumer_storage_rule(model, t):
+    """Constraint in energy"""
+    return (- model.battery_prosumer_charging_efficiency * sum(model.battery_prosumer_net[:t + 1]) +
+            (model.battery_prosumer_charging_efficiency - model.battery_prosumer_discharging_efficiency) *
+            sum(model.battery_prosumer_auxiliary[:t + 1])) >= 0.0
+
+
+def max_battery_prosumer_storage_rule(model, t):
+    """Constraint in energy"""
+    return model.battery_prosumer_size >= (
+            - model.battery_prosumer_charging_efficiency * sum(model.battery_prosumer_net[:t + 1]) +
+            (model.battery_prosumer_charging_efficiency - model.battery_prosumer_discharging_efficiency) *
+            sum(model.battery_prosumer_auxiliary[:t + 1]))
+
+
+def battery_prosumer_energy_flow_rule(model, t):
+    """Constraint in energy"""
+    return model.battery_prosumer_net[t] * model.battery_prosumer_discharging_efficiency <= (
+            - model.battery_prosumer_charging_efficiency * sum(model.battery_prosumer_net[:t]) +
+            (model.battery_prosumer_charging_efficiency - model.battery_prosumer_discharging_efficiency) *
+            sum(model.battery_prosumer_auxiliary[:t]))
+
+
+def battery_prosumer_discharge_cycle_rule(model, t):
+    """Constraint in energy"""
+    timesteps_day = int(24 / model.hours_per_timestep)
+    return sum(model.battery_prosumer_auxiliary[
+               t:t + timesteps_day]) <= model.battery_prosumer_size
+
+
+def battery_prosumer_max_power_rule_1(model, t):
+    """Constraint in power"""
+    return model.battery_prosumer_min_power * model.number_of_prosumer_panels <= model.battery_prosumer_net[
+        t] / model.hours_per_timestep
+
+
+def battery_prosumer_max_power_rule_2(model, t):
+    """Constraint in power"""
+    return model.battery_prosumer_net[
+               t] / model.hours_per_timestep <= model.battery_prosumer_max_power * model.number_of_prosumer_panels
