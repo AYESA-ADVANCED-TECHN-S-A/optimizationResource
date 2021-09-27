@@ -55,7 +55,6 @@ def get_opts_config(config_file: str, parser=argparse.ArgumentParser()):
     }
 
     default_pyomo = {
-        'problem': config.get('PYOMO', 'problem', fallback='problem_1'),
         'data_folder': config.get('PYOMO', 'data_folder', fallback='data'),
         'consumption_file': config.get('PYOMO', 'consumption', fallback='consumption_hour.csv'),
         'temperature_irradiance_file': config.get('PYOMO', 'temperature_irradiance',
@@ -63,8 +62,8 @@ def get_opts_config(config_file: str, parser=argparse.ArgumentParser()):
         'wind_file': config.get('PYOMO', 'wind', fallback='wind_50_hour.csv'),
         'verbose': config.getboolean('PYOMO', 'verbose', fallback=False),
         'starting_day': config.get('PYOMO', 'starting_day', fallback='2019-01-01'),
-        'timesteps_number': int(config.get('PYOMO', 'timesteps_number', fallback='50')),
-        'hours_per_timestep': int(config.get('PYOMO', 'hours_per_timestep', fallback='1')),
+        'timesteps_number': config.getint('PYOMO', 'timesteps_number', fallback=50),
+        'hours_per_timestep': config.getint('PYOMO', 'hours_per_timestep', fallback=1),
         # Flags
         'onshore_flag': config.getboolean('PYOMO', 'onshore_flag', fallback=True),
         'offshore_floating_flag': config.getboolean('PYOMO', 'offshore_floating_flag', fallback=True),
@@ -76,6 +75,16 @@ def get_opts_config(config_file: str, parser=argparse.ArgumentParser()):
         'interconnection_flag': config.getboolean('PYOMO', 'interconnection_flag', fallback=True),
     }
 
+    step_timesteps = config.getint('TIME', 'step_timesteps', fallback=10)
+    start_timesteps = config.getint('TIME', 'start_timesteps', fallback=step_timesteps)
+
+    default_time = {
+        'step_timesteps': step_timesteps,
+        'start_timesteps': start_timesteps,
+        'end_timesteps': config.getint('TIME', 'end_timesteps',
+                                       fallback=5 * step_timesteps + start_timesteps)
+    }
+
     default = dict()
     default.update(default_model)
     default.update(default_data)
@@ -83,6 +92,7 @@ def get_opts_config(config_file: str, parser=argparse.ArgumentParser()):
     default.update(default_storage)
     default.update(default_daycharts)
     default.update(default_pyomo)
+    default.update(default_time)
     # parser = argparse.ArgumentParser()
     parser.set_defaults(**default)
     return parser.parse_known_args()[0]
