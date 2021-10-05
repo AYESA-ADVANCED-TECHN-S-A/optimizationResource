@@ -82,7 +82,8 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
                                        prosumer_maintenance_cost=0.3,
                                        prosumer2grid_operation_cost=0.0002,
                                        prosumer_installation_space=0.0001,
-                                       total_prosumer_space=200000000000.0),
+                                       total_domestic_prosumer_space=20000000.0,
+                                       total_industrial_prosumer_space=20000000.0),
               battery_flag=True,
               battery_parameters=dict(lithium_charging_efficiency=0.7,
                                       lithium_discharging_efficiency=1.0 / 0.9,
@@ -114,7 +115,8 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
                                               net_cost=0.05),  # from Q&A
               data_folder='data',
               consumption_file='consumption_hour.csv',
-              domestic_consumption_percentage=0.5,
+              domestic_consumption_percentage=0.2,
+              industrial_consumption_percentage=0.3,
               wind_file='wind_50_hour.csv',
               temperature_irradiance_file='temperature_irradiance_hour.csv'
               ):
@@ -134,15 +136,24 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
                           consumption_file=consumption_file,
                           wind_file=wind_file,
                           temperature_irradiance_file=temperature_irradiance_file,
-                          domestic_consumption_percentage=domestic_consumption_percentage)
+                          domestic_consumption_percentage=domestic_consumption_percentage,
+                          industrial_consumption_percentage=industrial_consumption_percentage)
     model.wind_speed = data_dict['wind_speed']
     model.irradiance = data_dict['irradiance']
     model.temperature = data_dict['temperature']
     model.domestic_consumption = cluster_hours_array(data_dict['domestic_consumption'],
                                                      model.hours_per_timestep)
+    print("optimization_domestic: " + str(model.domestic_consumption[-1]))
+    model.industrial_consumption = cluster_hours_array(data_dict['industrial_consumption'],
+                                                       model.hours_per_timestep)
+    print("optimization_industrial: " + str(model.industrial_consumption[-1]))
     model.other_consumption = cluster_hours_array(data_dict['other_consumption'],
                                                   model.hours_per_timestep)
-    model.consumption = [model.domestic_consumption[t] + model.other_consumption[t] for t in model.timesteps_range]
+    print("optimization_other: " + str(model.other_consumption[-1]))
+    model.consumption = [model.domestic_consumption[t] + model.industrial_consumption[t] + model.other_consumption[t]
+                         for t in model.timesteps_range]
+    model.prosumer_consumption = [model.domestic_consumption[t] + model.industrial_consumption[t]
+                                  for t in model.timesteps_range]
     assert len(model.consumption) == model.timesteps_number
 
     if plot_input is True:
@@ -174,6 +185,7 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
 
     # MODULES
     model.domestic_consumption_expr = model.domestic_consumption
+    model.industrial_consumption_expr = model.industrial_consumption
     model.other_consumption_expr = model.consumption
     for flag, flag_bool in model.flags.items():
         if flag_bool is True:
@@ -183,6 +195,7 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
     # CONSUMPTION
     if model.flags['prosumer'] is True:
         model.domestic_consumption_constraint = pyo.Constraint(model.timesteps_range, rule=domestic_consumption_rule)
+        model.industrial_consumption_constraint = pyo.Constraint(model.timesteps_range, rule=industrial_consumption_rule)
         model.other_consumption_constraint = pyo.Constraint(model.timesteps_range, rule=other_consumption_rule)
     else:
         model.consumption_constraint = pyo.Constraint(model.timesteps_range, rule=other_consumption_rule)

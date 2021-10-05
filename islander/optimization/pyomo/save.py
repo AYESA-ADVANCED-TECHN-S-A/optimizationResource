@@ -62,20 +62,39 @@ def get_operational_results(model):
         print("Solar gen length: " + str(len(model.table_of_operational_results['Solar_park_generation'])))
         print("Timesteps_number: " + str(model.timesteps_number))
     if model.flags['prosumer'] is True:
-        model.table_of_operational_results.update({'Solar_prosumer_generation': disaggregate_hours([
-            model.solar_prosumer_generation[i] * pyo.value(model.number_of_prosumer_panels)
+        model.table_of_operational_results.update({'Solar_domestic_prosumer_generation': disaggregate_hours([
+            model.solar_prosumer_generation[i] * pyo.value(model.number_of_domestic_prosumer_panels)
             for i in
             model.timesteps_range], model.hours_per_timestep),
-            'Prosumer_battery_level': np.repeat([(
+            'Solar_industrial_prosumer_generation': disaggregate_hours([
+                model.solar_prosumer_generation[i] * pyo.value(model.number_of_industrial_prosumer_panels)
+                for i in
+                model.timesteps_range], model.hours_per_timestep),
+            'Domestic_prosumer_battery_level': np.repeat([(
                     - model.battery_prosumer_charging_efficiency * sum(
-                [pyo.value(model.battery_prosumer_net[i]) for i in range(t)]) + (
+                [pyo.value(model.battery_domestic_prosumer_net[i]) for i in range(t)]) + (
                             model.battery_prosumer_charging_efficiency - model.battery_prosumer_discharging_efficiency)
                     * sum(
-                [pyo.value(model.battery_prosumer_auxiliary[i]) for i in range(t)])) for t in model.timesteps_range],
+                [pyo.value(model.battery_domestic_prosumer_auxiliary[i]) for i in range(t)])) for t in
+                model.timesteps_range],
+                model.hours_per_timestep),
+            'Industrial_prosumer_battery_level': np.repeat([(
+                    - model.battery_prosumer_charging_efficiency * sum(
+                [pyo.value(model.battery_industrial_prosumer_net[i]) for i in range(t)]) + (
+                            model.battery_prosumer_charging_efficiency - model.battery_prosumer_discharging_efficiency)
+                    * sum(
+                [pyo.value(model.battery_industrial_prosumer_auxiliary[i]) for i in range(t)])) for t in
+                model.timesteps_range],
                 model.hours_per_timestep),
             'Domestic_consumption': disaggregate_hours(model.domestic_consumption, model.hours_per_timestep),
+            'Industrial_consumption': disaggregate_hours(model.industrial_consumption, model.hours_per_timestep),
             'Other_consumption': disaggregate_hours(model.other_consumption, model.hours_per_timestep),
-            'Prosumer2grid': disaggregate_hours([pyo.value(model.prosumer2grid_net[t]) for t in model.timesteps_range], model.hours_per_timestep)})
+            'Domestic_prosumer2grid': disaggregate_hours(
+                [pyo.value(model.domestic_prosumer2grid_net[t]) for t in model.timesteps_range],
+                model.hours_per_timestep),
+            'Industrial_prosumer2grid': disaggregate_hours(
+                [pyo.value(model.industrial_prosumer2grid_net[t]) for t in model.timesteps_range],
+                model.hours_per_timestep)})
     if model.flags['onshore'] is True:
         model.table_of_operational_results.update({'Onshore_generation':
                                                        disaggregate_hours(np.array(model.windmill_onshore_power)
@@ -124,10 +143,15 @@ def get_sizing_results(model):
                     model.number_of_park_panels) * 10 ** -3],  # 10**-3 to convert from W to kW
             'number_of_solar_panels': [pyo.value(model.number_of_park_panels)]})
     if model.flags['prosumer'] is True:
-        model.table_of_sizing_results.update({'P_max_solar_prosumer': [
+        model.table_of_sizing_results.update({'P_max_solar_domestic_prosumer': [
             model.solar_prosumer_I_sc_std * model.solar_prosumer_V_oc_std * model.solar_prosumer_FF * pyo.value(
-                model.number_of_prosumer_panels) * 10 ** -3],  # 10**-3 to convert from W to kW
-            'number_of_prosumer_panels': [pyo.value(model.number_of_prosumer_panels)]})
+                model.number_of_domestic_prosumer_panels) * 10 ** -3],  # 10**-3 to convert from W to kW
+            'number_of_domestic_prosumer_panels': [pyo.value(model.number_of_domestic_prosumer_panels)],
+            'P_max_solar_industrial_prosumer': [
+                model.solar_prosumer_I_sc_std * model.solar_prosumer_V_oc_std * model.solar_prosumer_FF * pyo.value(
+                    model.number_of_industrial_prosumer_panels) * 10 ** -3],  # 10**-3 to convert from W to kW
+            'number_of_industrial_prosumer_panels': [pyo.value(model.number_of_industrial_prosumer_panels)]
+        })
     if model.flags['onshore'] is True:
         model.table_of_sizing_results.update({'P_max_onshore': [pyo.value(model.max_installed_onshore)]})
     if model.flags['offshore_floating'] is True:
