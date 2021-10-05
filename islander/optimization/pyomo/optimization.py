@@ -76,8 +76,11 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
                                        battery_prosumer_min_power=-50000000.0,
                                        battery_prosumer_max_power=50000000.0,
                                        battery_prosumer_max_battery_size=1000.0,
+                                       prosumer2grid_min_power=-50000000.0,
+                                       prosumer2grid_max_power=50000000.0,
                                        prosumer_installation_cost=0.01,
                                        prosumer_maintenance_cost=0.3,
+                                       prosumer2grid_operation_cost=0.0002,
                                        prosumer_installation_space=0.0001,
                                        total_prosumer_space=200000000000.0),
               battery_flag=True,
@@ -89,28 +92,29 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
                                       lithium_max_power=50000000.0,
                                       battery_installation_cost=0.002,
                                       battery_maintenance_cost=0.0,
-                                      battery_installation_space=0.1,
+                                      battery_installation_space=0.0228,  # from Q&A
                                       total_battery_space=10000.0),
               hydrogen_flag=True,
               hydrogen_parameters=dict(hydrogen_charging_efficiency=0.47,
                                        hydrogen_discharging_efficiency=1.0 / 0.65,
                                        initial_stored_hydrogen=0.0,
                                        pci_h2=33.33,
-                                       electrolizer_installation_cost=0.019,
+                                       electrolizer_installation_cost=9039,  # from Q&A
                                        electrolizer_maintenance_cost=0.0,
-                                       fuel_cell_installation_cost=0.025,
+                                       fuel_cell_installation_cost=12276,  # from Q&A
                                        fuel_cell_maintenance_cost=0.0,
-                                       hydrogen_tank_installation_cost=0.0003,
+                                       hydrogen_tank_installation_cost=1756,  # from Q&A
                                        hydrogen_tank_maintenance_cost=0.0,
                                        hydrogen_installation_space=0.1,
-                                       electrolizer_installation_space=0.0,
-                                       fuel_cell_installation_space=0.0,
+                                       electrolizer_installation_space=0.0873,  # from Q&A
+                                       fuel_cell_installation_space=0.006,  # from Q&A
                                        total_hydrogen_space=10000.0),
               interconnection_flag=True,
-              interconnection_parameters=dict(cable_size=10000.0,
-                                              net_cost=0.4),
+              interconnection_parameters=dict(cable_size=10000.0,  # from Q&A
+                                              net_cost=0.05),  # from Q&A
               data_folder='data',
               consumption_file='consumption_hour.csv',
+              domestic_consumption_percentage=0.5,
               wind_file='wind_50_hour.csv',
               temperature_irradiance_file='temperature_irradiance_hour.csv'
               ):
@@ -129,13 +133,18 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
                           data_folder=data_folder,
                           consumption_file=consumption_file,
                           wind_file=wind_file,
-                          temperature_irradiance_file=temperature_irradiance_file)
+                          temperature_irradiance_file=temperature_irradiance_file,
+                          domestic_consumption_percentage=domestic_consumption_percentage)
     model.wind_speed = data_dict['wind_speed']
     model.irradiance = data_dict['irradiance']
     model.temperature = data_dict['temperature']
-    model.consumption = cluster_hours_array(data_dict['consumption'],
-                                            model.hours_per_timestep)
+    model.domestic_consumption = cluster_hours_array(data_dict['domestic_consumption'],
+                                                     model.hours_per_timestep)
+    model.other_consumption = cluster_hours_array(data_dict['other_consumption'],
+                                                  model.hours_per_timestep)
+    model.consumption = [model.domestic_consumption[t] + model.other_consumption[t] for t in model.timesteps_range]
     assert len(model.consumption) == model.timesteps_number
+
     if plot_input is True:
         plot_input_data(consumption=model.consumption, wind_speed=model.wind_speed,
                         irradiance=model.irradiance, temperature=model.temperature)
@@ -164,14 +173,19 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
     }
 
     # MODULES
-    model.consumption_expr = model.consumption
+    model.domestic_consumption_expr = model.domestic_consumption
+    model.other_consumption_expr = model.consumption
     for flag, flag_bool in model.flags.items():
         if flag_bool is True:
             model = module_dict[flag](model,
                                       model.parameters[flag])
 
     # CONSUMPTION
-    model.consumption_constraint = pyo.Constraint(model.timesteps_range, rule=consumption_rule)
+    if model.flags['prosumer'] is True:
+        model.domestic_consumption_constraint = pyo.Constraint(model.timesteps_range, rule=domestic_consumption_rule)
+        model.other_consumption_constraint = pyo.Constraint(model.timesteps_range, rule=other_consumption_rule)
+    else:
+        model.consumption_constraint = pyo.Constraint(model.timesteps_range, rule=other_consumption_rule)
 
     # OBJECTIVE
     model.obj = pyo.Objective(expr=model.obj_fun, sense=pyo.minimize)

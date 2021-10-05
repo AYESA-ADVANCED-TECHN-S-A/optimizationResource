@@ -70,7 +70,10 @@ def get_operational_results(model):
                             model.battery_prosumer_charging_efficiency - model.battery_prosumer_discharging_efficiency)
                     * sum(
                 [pyo.value(model.battery_prosumer_auxiliary[i]) for i in range(t)])) for t in model.timesteps_range],
-                model.hours_per_timestep)})
+                model.hours_per_timestep),
+            'Domestic_consumption': disaggregate_hours(model.domestic_consumption, model.hours_per_timestep),
+            'Other_consumption': disaggregate_hours(model.other_consumption, model.hours_per_timestep),
+            'Prosumer2grid': disaggregate_hours([pyo.value(model.prosumer2grid_net[t]) for t in model.timesteps_range], model.hours_per_timestep)})
     if model.flags['onshore'] is True:
         model.table_of_operational_results.update({'Onshore_generation':
                                                        disaggregate_hours(np.array(model.windmill_onshore_power)

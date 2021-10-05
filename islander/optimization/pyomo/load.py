@@ -8,11 +8,14 @@ def load_data(starting_day,
               data_folder='data',
               consumption_file='consumption_hour.csv',
               wind_file='wind_50_hour.csv',
-              temperature_irradiance_file='temperature_irradiance_hour.csv'):
+              temperature_irradiance_file='temperature_irradiance_hour.csv',
+              domestic_consumption_percentage=0.5):
     """Load data and filter by starting day and number of hours"""
     consumption = load_consumption(folder=data_folder,
-                                   file=consumption_file).loc[starting_day:].values[
-                  :hours]
+                                   file=consumption_file,
+                                   domestic_consumption_percentage=domestic_consumption_percentage)
+    domestic_consumption = consumption[0].loc[starting_day:].values[:hours]
+    other_consumption = consumption[1].loc[starting_day:].values[:hours]
     wind_speed = load_wind(folder=data_folder,
                            file=wind_file).loc[starting_day:].values[:hours]
     irradiance = load_irradiance(folder=data_folder,
@@ -21,7 +24,8 @@ def load_data(starting_day,
     temperature = load_temperature(folder=data_folder,
                                    file=temperature_irradiance_file).loc[starting_day:].values[
                   :hours]
-    return {'consumption': consumption,
+    return {'domestic_consumption': domestic_consumption,
+            'other_consumption': other_consumption,
             'wind_speed': wind_speed,
             'irradiance': irradiance,
             'temperature': temperature}
@@ -46,10 +50,12 @@ def load_wind(folder='data', file='wind_50_hour.csv'):
     return df['wind']
 
 
-def load_consumption(folder='data', file='consumption_hour.csv'):
+def load_consumption(folder='data', file='consumption_hour.csv', domestic_consumption_percentage=0.5):
     df = pd.read_csv(os.path.join(folder, file),
                      sep=';', index_col='date', parse_dates=True)
-    return df['cons']
+    if 'domestic_cons' in df.columns:
+        return df['domenstic_cons'], df['other_cons']
+    return df['cons'] * domestic_consumption_percentage, df['cons'] * (1 - domestic_consumption_percentage)
 
 
 def load_temperature(folder='data', file='temperature_irradiance_hour.csv'):
