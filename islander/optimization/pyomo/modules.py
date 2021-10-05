@@ -262,11 +262,13 @@ def add_prosumer(model, prosumer_parameters):
     model.prosumer2grid_net = [model.temp_prosumer2grid_net[t] for t in model.timesteps_range]
     model.prosumer2grid_auxiliary = [model.temp_prosumer2grid_auxiliary[t] for t in model.timesteps_range]
     # Constraints
-    upper_bound_prosumer = int(model.total_prosumer_space / model.prosumer_installation_space)
-    model.solar_prosumer_panels_constraint = pyo.Constraint(
-        expr=pyo.inequality(prosumer_parameters['initial_installed_panels'],
-                            model.number_of_prosumer_panels,
-                            upper_bound_prosumer))
+    upper_bound_prosumer_panels = int(model.total_prosumer_space / model.prosumer_installation_space)
+    model.solar_prosumer_panels_upperbound_constraint = pyo.Constraint(
+        expr=model.number_of_prosumer_panels <=
+                            upper_bound_prosumer_panels)
+    model.solar_prosumer_panels_lowerbound_constraint = pyo.Constraint(
+        expr=model.number_of_prosumer_panels * model.battery_prosumer_max_battery_size >=
+             model.battery_prosumer_size)
     model.battery_prosumer_constraint = pyo.Constraint(
         expr=model.battery_prosumer_size <= model.battery_prosumer_max_battery_size * model.number_of_prosumer_panels)
     model.battery_prosumer_auxiliary_1_constraint = pyo.Constraint(model.timesteps_range,
@@ -281,10 +283,10 @@ def add_prosumer(model, prosumer_parameters):
                                                                    rule=battery_prosumer_auxiliary_5_rule)
     model.battery_prosumer_auxiliary_6_constraint = pyo.Constraint(model.timesteps_range,
                                                                    rule=battery_prosumer_auxiliary_6_rule)
-    model.prosumer2grid_upperbound_constraint = pyo.Constraint(model.timesteps_range,
-                                                               rule=prosumer2grid_upperbound_constraint_rule)
-    model.prosumer2grid_lowerbound_constraint = pyo.Constraint(model.timesteps_range,
-                                                               rule=prosumer2grid_lowerbound_constraint_rule)
+    # model.prosumer2grid_upperbound_constraint = pyo.Constraint(model.timesteps_range,
+    #                                                            rule=prosumer2grid_upperbound_constraint_rule)
+    # model.prosumer2grid_lowerbound_constraint = pyo.Constraint(model.timesteps_range,
+    #                                                            rule=prosumer2grid_lowerbound_constraint_rule)
     model.prosumer2grid_auxiliary_1_constraint = pyo.Constraint(model.timesteps_range,
                                                                 rule=prosumer2grid_auxiliary_1_rule)
     model.prosumer2grid_auxiliary_2_constraint = pyo.Constraint(model.timesteps_range,

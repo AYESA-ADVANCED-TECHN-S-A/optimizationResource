@@ -59,6 +59,8 @@ def get_operational_results(model):
         model.table_of_operational_results.update({'Solar_park_generation': disaggregate_hours([
             model.pv_park_generation[i] * pyo.value(model.number_of_park_panels) for i in
             model.timesteps_range], model.hours_per_timestep)})
+        print("Solar gen length: " + str(len(model.table_of_operational_results['Solar_park_generation'])))
+        print("Timesteps_number: " + str(model.timesteps_number))
     if model.flags['prosumer'] is True:
         model.table_of_operational_results.update({'Solar_prosumer_generation': disaggregate_hours([
             model.solar_prosumer_generation[i] * pyo.value(model.number_of_prosumer_panels)
