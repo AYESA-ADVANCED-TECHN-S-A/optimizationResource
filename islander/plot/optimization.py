@@ -42,10 +42,14 @@ def plot_operational_results(model, starting_hour,
         pv_park_generation = model.table_of_operational_results['Solar_park_generation']
         plt.plot(pv_park_generation, label='pv park')
     if model.flags['prosumer'] is True:
-        solar_prosumer_generation = model.table_of_operational_results['Solar_prosumer_generation']
-        plt.plot(solar_prosumer_generation, label='sol_prosumer_gen')
-        pv_prosumer_battery = model.table_of_operational_results['Prosumer_battery_level']
-        plt.plot(pv_prosumer_battery, label='prosumer_bat')
+        solar_domestic_prosumer_generation = model.table_of_operational_results['Solar_domestic_prosumer_generation']
+        plt.plot(solar_domestic_prosumer_generation, label='sol_domestic_gen')
+        pv_domestic_prosumer_battery = model.table_of_operational_results['Domestic_prosumer_battery_level']
+        plt.plot(pv_domestic_prosumer_battery, label='domestic_bat')
+        solar_industrial_prosumer_generation = model.table_of_operational_results['Solar_industrial_prosumer_generation']
+        plt.plot(solar_industrial_prosumer_generation, label='sol_industrial_gen')
+        pv_industrial_prosumer_battery = model.table_of_operational_results['Industrial_prosumer_battery_level']
+        plt.plot(pv_industrial_prosumer_battery, label='industrial_bat')
     if model.flags['onshore'] is True:
         onshore_generation = model.table_of_operational_results['Onshore_generation']
         plt.plot(onshore_generation, label='onshore')
@@ -84,11 +88,13 @@ def plot_prosumer2grid_results(model, starting_hour,
                              filename='Results_sizing_problem'):
     """To use only if prosumer_flag = True"""
     domestic_consumption = model.table_of_operational_results['Domestic_consumption']
+    industrial_consumption = model.table_of_operational_results['Industrial_consumption']
     other_consumption = model.table_of_operational_results['Other_consumption']
     hours_per_timestep = model.hours_per_timestep
     plt.figure('p2g')
-    plt.plot(domestic_consumption, label='domestic_cons')
-    plt.plot(other_consumption, label='other_cons', ls='--')
+    plt.plot(domestic_consumption, label='domestic_cons', ls='--')
+    plt.plot(industrial_consumption, label='industrial_cons', ls='-.')
+    plt.plot(other_consumption, label='other_cons')
     other_generation = [0 for t in range(model.timesteps_number * model.hours_per_timestep - 1)]
     if model.flags['solar_park'] is True:
         pv_park_generation = model.table_of_operational_results['Solar_park_generation']
@@ -110,12 +116,18 @@ def plot_prosumer2grid_results(model, starting_hour,
     if model.flags['interconnection'] is True:
         interconnection = model.table_of_operational_results['Net']
         plt.plot(interconnection, label='intercon')
-    solar_prosumer_generation = model.table_of_operational_results['Solar_prosumer_generation']
-    plt.plot(solar_prosumer_generation, label='sol_prosumer_gen')
-    pv_prosumer_battery = model.table_of_operational_results['Prosumer_battery_level']
-    plt.plot(pv_prosumer_battery, label='prosumer_bat')
-    prosumer2grid = model.table_of_operational_results['Prosumer2grid']
-    plt.plot(prosumer2grid, label='p2g_net')
+    solar_domestic_prosumer_generation = model.table_of_operational_results['Solar_domestic_prosumer_generation']
+    plt.plot(solar_domestic_prosumer_generation, label='sol_domestic_gen')
+    solar_industrial_prosumer_generation = model.table_of_operational_results['Solar_industrial_prosumer_generation']
+    plt.plot(solar_industrial_prosumer_generation, label='sol_industrial_gen')
+    pv_domestic_prosumer_battery = model.table_of_operational_results['Domestic_prosumer_battery_level']
+    plt.plot(pv_domestic_prosumer_battery, label='domestic_bat')
+    pv_industrial_prosumer_battery = model.table_of_operational_results['Industrial_prosumer_battery_level']
+    plt.plot(pv_industrial_prosumer_battery, label='industrial_bat')
+    domestic_prosumer2grid = model.table_of_operational_results['Domestic_prosumer2grid']
+    plt.plot(domestic_prosumer2grid, label='d2g_net')
+    industrial_prosumer2grid = model.table_of_operational_results['Industrial_prosumer2grid']
+    plt.plot(industrial_prosumer2grid, label='i2g_net')
 
     plt.xlabel('Hours')
     plt.ylabel('kWh')

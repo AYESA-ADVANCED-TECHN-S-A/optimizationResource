@@ -197,7 +197,7 @@ def add_solar_park(model, solar_park_parameters):
 
 def add_prosumer(model, prosumer_parameters):
     """
-    Add variables, constraints and parameters to the model.
+    Add parameters to the model.
     """
     # Parameters
     model.solar_prosumer_I_sc_std = prosumer_parameters['I_sc_std']
@@ -231,9 +231,10 @@ def add_prosumer(model, prosumer_parameters):
     model.prosumer2grid_operation_cost = prosumer_parameters['prosumer2grid_operation_cost']
 
     model.prosumer_installation_space = prosumer_parameters['prosumer_installation_space']
-    model.total_prosumer_space = prosumer_parameters['total_prosumer_space']
-    power_prosumer_panel_FF = model.solar_prosumer_FF * model.solar_prosumer_V_oc_std * \
-                              model.solar_prosumer_I_sc_std * 10 ** - 3  # To convert from W to kW
+    model.total_domestic_prosumer_space = prosumer_parameters['total_domestic_prosumer_space']
+    model.total_industrial_prosumer_space = prosumer_parameters['total_industrial_prosumer_space']
+    model.power_prosumer_panel_FF = model.solar_prosumer_FF * model.solar_prosumer_V_oc_std * \
+                                    model.solar_prosumer_I_sc_std * 10 ** - 3  # To convert from W to kW
     model.prosumer2grid_max_power = prosumer_parameters['prosumer2grid_max_power']
     model.prosumer2grid_min_power = prosumer_parameters['prosumer2grid_min_power']
 
@@ -246,94 +247,194 @@ def add_prosumer(model, prosumer_parameters):
     model.battery_prosumer_max_power = prosumer_parameters[
         'battery_prosumer_max_power']
     model.battery_prosumer_max_battery_size = prosumer_parameters['battery_prosumer_max_battery_size']
+    add_domestic_prosumer(model=model)
+    add_industrial_prosumer(model=model)
+    return model
 
+
+def add_domestic_prosumer(model):
+    """
+    Add variables and constraints to the model.
+    """
     # Variables
-    model.number_of_prosumer_panels = pyo.Var(within=pyo.NonNegativeIntegers)
-    model.battery_prosumer_size = pyo.Var(within=pyo.NonNegativeReals)
-    model.temp_battery_prosumer_net = pyo.Var(model.timesteps_range, within=pyo.Reals)
-    model.temp_battery_prosumer_auxiliary = pyo.Var(model.timesteps_range, within=pyo.NonNegativeReals)
-    model.battery_prosumer_boolean = pyo.Var(model.timesteps_range, within=pyo.Boolean)
-    model.battery_prosumer_net = [model.temp_battery_prosumer_net[t] for t in model.timesteps_range]
-    model.battery_prosumer_auxiliary = [model.temp_battery_prosumer_auxiliary[t] for t in model.timesteps_range]
+    model.number_of_domestic_prosumer_panels = pyo.Var(within=pyo.NonNegativeIntegers)
+    model.battery_domestic_prosumer_size = pyo.Var(within=pyo.NonNegativeReals)
+    model.temp_battery_domestic_prosumer_net = pyo.Var(model.timesteps_range, within=pyo.Reals)
+    model.temp_battery_domestic_prosumer_auxiliary = pyo.Var(model.timesteps_range, within=pyo.NonNegativeReals)
+    model.battery_domestic_prosumer_boolean = pyo.Var(model.timesteps_range, within=pyo.Boolean)
+    model.battery_domestic_prosumer_net = [model.temp_battery_domestic_prosumer_net[t] for t in model.timesteps_range]
+    model.battery_domestic_prosumer_auxiliary = [model.temp_battery_domestic_prosumer_auxiliary[t] for t in
+                                                 model.timesteps_range]
 
-    model.temp_prosumer2grid_net = pyo.Var(model.timesteps_range, within=pyo.Reals)
-    model.temp_prosumer2grid_auxiliary = pyo.Var(model.timesteps_range, within=pyo.NonNegativeReals)
-    model.prosumer2grid_boolean = pyo.Var(model.timesteps_range, within=pyo.Boolean)
-    model.prosumer2grid_net = [model.temp_prosumer2grid_net[t] for t in model.timesteps_range]
-    model.prosumer2grid_auxiliary = [model.temp_prosumer2grid_auxiliary[t] for t in model.timesteps_range]
+    model.temp_domestic_prosumer2grid_net = pyo.Var(model.timesteps_range, within=pyo.Reals)
+    model.temp_domestic_prosumer2grid_auxiliary = pyo.Var(model.timesteps_range, within=pyo.NonNegativeReals)
+    model.domestic_prosumer2grid_boolean = pyo.Var(model.timesteps_range, within=pyo.Boolean)
+    model.domestic_prosumer2grid_net = [model.temp_domestic_prosumer2grid_net[t] for t in model.timesteps_range]
+    model.domestic_prosumer2grid_auxiliary = [model.temp_domestic_prosumer2grid_auxiliary[t] for t in
+                                              model.timesteps_range]
     # Constraints
-    upper_bound_prosumer_panels = int(model.total_prosumer_space / model.prosumer_installation_space)
-    model.solar_prosumer_panels_upperbound_constraint = pyo.Constraint(
-        expr=model.number_of_prosumer_panels <=
-                            upper_bound_prosumer_panels)
-    model.solar_prosumer_panels_lowerbound_constraint = pyo.Constraint(
-        expr=model.number_of_prosumer_panels * model.battery_prosumer_max_battery_size >=
-             model.battery_prosumer_size)
-    model.battery_prosumer_constraint = pyo.Constraint(
-        expr=model.battery_prosumer_size <= model.battery_prosumer_max_battery_size * model.number_of_prosumer_panels)
-    model.battery_prosumer_auxiliary_1_constraint = pyo.Constraint(model.timesteps_range,
-                                                                   rule=battery_prosumer_auxiliary_1_rule)
-    model.battery_prosumer_auxiliary_2_constraint = pyo.Constraint(model.timesteps_range,
-                                                                   rule=battery_prosumer_auxiliary_2_rule)
-    model.battery_prosumer_auxiliary_3_constraint = pyo.Constraint(model.timesteps_range,
-                                                                   rule=battery_prosumer_auxiliary_3_rule)
-    model.battery_prosumer_auxiliary_4_constraint = pyo.Constraint(model.timesteps_range,
-                                                                   rule=battery_prosumer_auxiliary_4_rule)
-    model.battery_prosumer_auxiliary_5_constraint = pyo.Constraint(model.timesteps_range,
-                                                                   rule=battery_prosumer_auxiliary_5_rule)
-    model.battery_prosumer_auxiliary_6_constraint = pyo.Constraint(model.timesteps_range,
-                                                                   rule=battery_prosumer_auxiliary_6_rule)
-    # model.prosumer2grid_upperbound_constraint = pyo.Constraint(model.timesteps_range,
-    #                                                            rule=prosumer2grid_upperbound_constraint_rule)
-    # model.prosumer2grid_lowerbound_constraint = pyo.Constraint(model.timesteps_range,
-    #                                                            rule=prosumer2grid_lowerbound_constraint_rule)
-    model.prosumer2grid_auxiliary_1_constraint = pyo.Constraint(model.timesteps_range,
-                                                                rule=prosumer2grid_auxiliary_1_rule)
-    model.prosumer2grid_auxiliary_2_constraint = pyo.Constraint(model.timesteps_range,
-                                                                rule=prosumer2grid_auxiliary_2_rule)
-    model.prosumer2grid_auxiliary_3_constraint = pyo.Constraint(model.timesteps_range,
-                                                                rule=prosumer2grid_auxiliary_3_rule)
-    model.prosumer2grid_auxiliary_4_constraint = pyo.Constraint(model.timesteps_range,
-                                                                rule=prosumer2grid_auxiliary_4_rule)
-    model.prosumer2grid_auxiliary_5_constraint = pyo.Constraint(model.timesteps_range,
-                                                                rule=prosumer2grid_auxiliary_5_rule)
-    model.prosumer2grid_auxiliary_6_constraint = pyo.Constraint(model.timesteps_range,
-                                                                rule=prosumer2grid_auxiliary_6_rule)
-    model.positive_battery_prosumer_storage_constraint = pyo.Constraint(model.timesteps_range,
-                                                                        rule=positive_battery_prosumer_storage_rule)
-    model.max_battery_prosumer_storage_constraint = pyo.Constraint(model.timesteps_range,
-                                                                   rule=max_battery_prosumer_storage_rule)
-    model.battery_prosumer_energy_flow_constraint = pyo.Constraint(model.timesteps_range,
-                                                                   rule=battery_prosumer_energy_flow_rule)
-    model.battery_prosumer_power_constraint_1 = pyo.Constraint(model.timesteps_range,
-                                                               rule=battery_prosumer_max_power_rule_1)
-    model.battery_prosumer_power_constraint_2 = pyo.Constraint(model.timesteps_range,
-                                                               rule=battery_prosumer_max_power_rule_2)
-    model.prosumer2grid_power_constraint_1 = pyo.Constraint(model.timesteps_range,
-                                                            rule=prosumer2grid_max_power_rule_1)
-    model.prosumer2grid_power_constraint_2 = pyo.Constraint(model.timesteps_range,
-                                                            rule=prosumer2grid_max_power_rule_2)
+    upper_bound_domestic_prosumer_panels = int(
+        model.total_domestic_prosumer_space / model.prosumer_installation_space)
+    model.solar_domestic_prosumer_panels_upperbound_constraint = pyo.Constraint(
+        expr=model.number_of_domestic_prosumer_panels <=
+             upper_bound_domestic_prosumer_panels)
+    model.solar_domestic_prosumer_panels_lowerbound_constraint = pyo.Constraint(
+        expr=model.number_of_domestic_prosumer_panels * model.battery_prosumer_max_battery_size >=
+             model.battery_domestic_prosumer_size)
+    model.battery_domestic_prosumer_constraint = pyo.Constraint(
+        expr=model.battery_domestic_prosumer_size <= model.battery_prosumer_max_battery_size * model.number_of_domestic_prosumer_panels)
+    model.battery_domestic_prosumer_auxiliary_1_constraint = pyo.Constraint(model.timesteps_range,
+                                                                            rule=battery_domestic_prosumer_auxiliary_1_rule)
+    model.battery_domestic_prosumer_auxiliary_2_constraint = pyo.Constraint(model.timesteps_range,
+                                                                            rule=battery_domestic_prosumer_auxiliary_2_rule)
+    model.battery_domestic_prosumer_auxiliary_3_constraint = pyo.Constraint(model.timesteps_range,
+                                                                            rule=battery_domestic_prosumer_auxiliary_3_rule)
+    model.battery_domestic_prosumer_auxiliary_4_constraint = pyo.Constraint(model.timesteps_range,
+                                                                            rule=battery_domestic_prosumer_auxiliary_4_rule)
+    model.battery_domestic_prosumer_auxiliary_5_constraint = pyo.Constraint(model.timesteps_range,
+                                                                            rule=battery_domestic_prosumer_auxiliary_5_rule)
+    model.battery_domestic_prosumer_auxiliary_6_constraint = pyo.Constraint(model.timesteps_range,
+                                                                            rule=battery_domestic_prosumer_auxiliary_6_rule)
+    model.domestic_prosumer2grid_auxiliary_1_constraint = pyo.Constraint(model.timesteps_range,
+                                                                         rule=domestic_prosumer2grid_auxiliary_1_rule)
+    model.domestic_prosumer2grid_auxiliary_2_constraint = pyo.Constraint(model.timesteps_range,
+                                                                         rule=domestic_prosumer2grid_auxiliary_2_rule)
+    model.domestic_prosumer2grid_auxiliary_3_constraint = pyo.Constraint(model.timesteps_range,
+                                                                         rule=domestic_prosumer2grid_auxiliary_3_rule)
+    model.domestic_prosumer2grid_auxiliary_4_constraint = pyo.Constraint(model.timesteps_range,
+                                                                         rule=domestic_prosumer2grid_auxiliary_4_rule)
+    model.domestic_prosumer2grid_auxiliary_5_constraint = pyo.Constraint(model.timesteps_range,
+                                                                         rule=domestic_prosumer2grid_auxiliary_5_rule)
+    model.domestic_prosumer2grid_auxiliary_6_constraint = pyo.Constraint(model.timesteps_range,
+                                                                         rule=domestic_prosumer2grid_auxiliary_6_rule)
+    model.positive_battery_domestic_prosumer_storage_constraint = pyo.Constraint(model.timesteps_range,
+                                                                                 rule=positive_battery_domestic_prosumer_storage_rule)
+    model.max_battery_domestic_prosumer_storage_constraint = pyo.Constraint(model.timesteps_range,
+                                                                            rule=max_battery_domestic_prosumer_storage_rule)
+    model.battery_domestic_prosumer_energy_flow_constraint = pyo.Constraint(model.timesteps_range,
+                                                                            rule=battery_domestic_prosumer_energy_flow_rule)
+    model.battery_domestic_prosumer_power_constraint_1 = pyo.Constraint(model.timesteps_range,
+                                                                        rule=battery_domestic_prosumer_max_power_rule_1)
+    model.battery_domestic_prosumer_power_constraint_2 = pyo.Constraint(model.timesteps_range,
+                                                                        rule=battery_domestic_prosumer_max_power_rule_2)
+    model.domestic_prosumer2grid_power_constraint_1 = pyo.Constraint(model.timesteps_range,
+                                                                     rule=domestic_prosumer2grid_max_power_rule_1)
+    model.domestic_prosumer2grid_power_constraint_2 = pyo.Constraint(model.timesteps_range,
+                                                                     rule=domestic_prosumer2grid_max_power_rule_2)
 
     if model.timesteps_number > 24:
-        model.battery_prosumer_discharge_cycle_constraint = \
+        model.battery_domestic_prosumer_discharge_cycle_constraint = \
             pyo.Constraint(range(int(model.timesteps_number - 24 / model.hours_per_timestep)),
-                           rule=battery_prosumer_discharge_cycle_rule)
+                           rule=battery_domestic_prosumer_discharge_cycle_rule)
     # Addition to objective and consumption rule
     model.other_consumption_expr = [
         model.other_consumption_expr[t] - model.consumption[t] + model.other_consumption[t] -
-        model.prosumer2grid_net[t] for t in model.timesteps_range]
+        model.domestic_prosumer2grid_net[t] for t in model.timesteps_range]
     model.domestic_consumption_expr = [
-        model.domestic_consumption_expr[t] - model.solar_prosumer_generation[t] * model.number_of_prosumer_panels -
-        model.battery_prosumer_net[t] + model.prosumer2grid_net[t] for t in model.timesteps_range]
-    # installation + O&M + prosumer 2 grid operation
-    obj_expr = model.prosumer_installation_cost * model.number_of_prosumer_panels * power_prosumer_panel_FF + \
-               model.prosumer_maintenance_cost * model.number_of_prosumer_panels * \
+        model.domestic_consumption_expr[t] - model.solar_prosumer_generation[
+            t] * model.number_of_domestic_prosumer_panels -
+        model.battery_domestic_prosumer_net[t] + model.domestic_prosumer2grid_net[t] for t in model.timesteps_range]
+    # installation + O&M + domestic_prosumer 2 grid operation
+    obj_expr = model.prosumer_installation_cost * model.number_of_domestic_prosumer_panels * model.power_prosumer_panel_FF + \
+               model.prosumer_maintenance_cost * model.number_of_domestic_prosumer_panels * \
                sum(model.solar_prosumer_generation) + \
-               model.prosumer2grid_operation_cost * sum(model.prosumer2grid_auxiliary)
+               model.prosumer2grid_operation_cost * sum(model.domestic_prosumer2grid_auxiliary)
     if hasattr(model, 'obj_fun'):
         obj_expr += model.obj_fun
     model.obj_fun = obj_expr
-    return model
+
+
+def add_industrial_prosumer(model):
+    """
+    Add variables and constraints to the model.
+    """
+    # Variables
+    model.number_of_industrial_prosumer_panels = pyo.Var(within=pyo.NonNegativeIntegers)
+    model.battery_industrial_prosumer_size = pyo.Var(within=pyo.NonNegativeReals)
+    model.temp_battery_industrial_prosumer_net = pyo.Var(model.timesteps_range, within=pyo.Reals)
+    model.temp_battery_industrial_prosumer_auxiliary = pyo.Var(model.timesteps_range, within=pyo.NonNegativeReals)
+    model.battery_industrial_prosumer_boolean = pyo.Var(model.timesteps_range, within=pyo.Boolean)
+    model.battery_industrial_prosumer_net = [model.temp_battery_industrial_prosumer_net[t] for t in
+                                             model.timesteps_range]
+    model.battery_industrial_prosumer_auxiliary = [model.temp_battery_industrial_prosumer_auxiliary[t] for t in
+                                                   model.timesteps_range]
+
+    model.temp_industrial_prosumer2grid_net = pyo.Var(model.timesteps_range, within=pyo.Reals)
+    model.temp_industrial_prosumer2grid_auxiliary = pyo.Var(model.timesteps_range, within=pyo.NonNegativeReals)
+    model.industrial_prosumer2grid_boolean = pyo.Var(model.timesteps_range, within=pyo.Boolean)
+    model.industrial_prosumer2grid_net = [model.temp_industrial_prosumer2grid_net[t] for t in model.timesteps_range]
+    model.industrial_prosumer2grid_auxiliary = [model.temp_industrial_prosumer2grid_auxiliary[t] for t in
+                                                model.timesteps_range]
+    # Constraints
+    upper_bound_industrial_prosumer_panels = int(
+        model.total_industrial_prosumer_space / model.prosumer_installation_space)
+    model.solar_industrial_prosumer_panels_upperbound_constraint = pyo.Constraint(
+        expr=model.number_of_industrial_prosumer_panels <=
+             upper_bound_industrial_prosumer_panels)
+    model.solar_industrial_prosumer_panels_lowerbound_constraint = pyo.Constraint(
+        expr=model.number_of_industrial_prosumer_panels * model.battery_prosumer_max_battery_size >=
+             model.battery_industrial_prosumer_size)
+    model.battery_industrial_prosumer_constraint = pyo.Constraint(
+        expr=model.battery_industrial_prosumer_size <= model.battery_prosumer_max_battery_size * model.number_of_industrial_prosumer_panels)
+    model.battery_industrial_prosumer_auxiliary_1_constraint = pyo.Constraint(model.timesteps_range,
+                                                                              rule=battery_industrial_prosumer_auxiliary_1_rule)
+    model.battery_industrial_prosumer_auxiliary_2_constraint = pyo.Constraint(model.timesteps_range,
+                                                                              rule=battery_industrial_prosumer_auxiliary_2_rule)
+    model.battery_industrial_prosumer_auxiliary_3_constraint = pyo.Constraint(model.timesteps_range,
+                                                                              rule=battery_industrial_prosumer_auxiliary_3_rule)
+    model.battery_industrial_prosumer_auxiliary_4_constraint = pyo.Constraint(model.timesteps_range,
+                                                                              rule=battery_industrial_prosumer_auxiliary_4_rule)
+    model.battery_industrial_prosumer_auxiliary_5_constraint = pyo.Constraint(model.timesteps_range,
+                                                                              rule=battery_industrial_prosumer_auxiliary_5_rule)
+    model.battery_industrial_prosumer_auxiliary_6_constraint = pyo.Constraint(model.timesteps_range,
+                                                                              rule=battery_industrial_prosumer_auxiliary_6_rule)
+    model.industrial_prosumer2grid_auxiliary_1_constraint = pyo.Constraint(model.timesteps_range,
+                                                                           rule=industrial_prosumer2grid_auxiliary_1_rule)
+    model.industrial_prosumer2grid_auxiliary_2_constraint = pyo.Constraint(model.timesteps_range,
+                                                                           rule=industrial_prosumer2grid_auxiliary_2_rule)
+    model.industrial_prosumer2grid_auxiliary_3_constraint = pyo.Constraint(model.timesteps_range,
+                                                                           rule=industrial_prosumer2grid_auxiliary_3_rule)
+    model.industrial_prosumer2grid_auxiliary_4_constraint = pyo.Constraint(model.timesteps_range,
+                                                                           rule=industrial_prosumer2grid_auxiliary_4_rule)
+    model.industrial_prosumer2grid_auxiliary_5_constraint = pyo.Constraint(model.timesteps_range,
+                                                                           rule=industrial_prosumer2grid_auxiliary_5_rule)
+    model.industrial_prosumer2grid_auxiliary_6_constraint = pyo.Constraint(model.timesteps_range,
+                                                                           rule=industrial_prosumer2grid_auxiliary_6_rule)
+    model.positive_battery_industrial_prosumer_storage_constraint = pyo.Constraint(model.timesteps_range,
+                                                                                   rule=positive_battery_industrial_prosumer_storage_rule)
+    model.max_battery_industrial_prosumer_storage_constraint = pyo.Constraint(model.timesteps_range,
+                                                                              rule=max_battery_industrial_prosumer_storage_rule)
+    model.battery_industrial_prosumer_energy_flow_constraint = pyo.Constraint(model.timesteps_range,
+                                                                              rule=battery_industrial_prosumer_energy_flow_rule)
+    model.battery_industrial_prosumer_power_constraint_1 = pyo.Constraint(model.timesteps_range,
+                                                                          rule=battery_industrial_prosumer_max_power_rule_1)
+    model.battery_industrial_prosumer_power_constraint_2 = pyo.Constraint(model.timesteps_range,
+                                                                          rule=battery_industrial_prosumer_max_power_rule_2)
+    model.industrial_prosumer2grid_power_constraint_1 = pyo.Constraint(model.timesteps_range,
+                                                                       rule=industrial_prosumer2grid_max_power_rule_1)
+    model.industrial_prosumer2grid_power_constraint_2 = pyo.Constraint(model.timesteps_range,
+                                                                       rule=industrial_prosumer2grid_max_power_rule_2)
+
+    if model.timesteps_number > 24:
+        model.battery_industrial_prosumer_discharge_cycle_constraint = \
+            pyo.Constraint(range(int(model.timesteps_number - 24 / model.hours_per_timestep)),
+                           rule=battery_industrial_prosumer_discharge_cycle_rule)
+    # Addition to objective and consumption rule
+    model.other_consumption_expr = [
+        model.other_consumption_expr[t] -
+        model.industrial_prosumer2grid_net[t] for t in model.timesteps_range]
+    model.industrial_consumption_expr = [
+        model.industrial_consumption_expr[t] - model.solar_prosumer_generation[
+            t] * model.number_of_industrial_prosumer_panels -
+        model.battery_industrial_prosumer_net[t] + model.industrial_prosumer2grid_net[t] for t in model.timesteps_range]
+    # installation + O&M + industrial_prosumer 2 grid operation
+    obj_expr = model.prosumer_installation_cost * model.number_of_industrial_prosumer_panels * model.power_prosumer_panel_FF + \
+               model.prosumer_maintenance_cost * model.number_of_industrial_prosumer_panels * \
+               sum(model.solar_prosumer_generation) + \
+               model.prosumer2grid_operation_cost * sum(model.industrial_prosumer2grid_auxiliary)
+    if hasattr(model, 'obj_fun'):
+        obj_expr += model.obj_fun
+    model.obj_fun = obj_expr
 
 
 def add_battery(model, battery_parameters):
