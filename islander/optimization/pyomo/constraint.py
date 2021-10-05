@@ -3,10 +3,17 @@ import pyomo.environ as pyo
 EPS = 10 ** -3
 
 
-def consumption_rule(model, t):
-    """Constraint of the consumption demand (energy)"""
+def domestic_consumption_rule(model, t):
+    """Constraint of the domestic consumption demand (energy)"""
     return pyo.inequality(- EPS,
-                          model.consumption_expr[t],
+                          model.domestic_consumption_expr[t],
+                          EPS)
+
+
+def other_consumption_rule(model, t):
+    """Constraint of the rest of the consumption demand (energy)"""
+    return pyo.inequality(- EPS,
+                          model.other_consumption_expr[t],
                           EPS)
 
 
@@ -201,3 +208,65 @@ def battery_prosumer_max_power_rule_2(model, t):
     """Constraint in power"""
     return model.battery_prosumer_net[
                t] / model.hours_per_timestep <= model.battery_prosumer_max_power * model.number_of_prosumer_panels
+
+
+def prosumer2grid_upperbound_constraint_rule(model, t):
+    """Constraint in power"""
+    return model.prosumer2grid_net[t] / model.hours_per_timestep <= model.solar_prosumer_generation[
+        t] * model.number_of_prosumer_panels + model.battery_prosumer_net[t]
+
+
+def prosumer2grid_lowerbound_constraint_rule(model, t):
+    """Constraint in power"""
+    return model.prosumer2grid_net[t] / model.hours_per_timestep >= - model.other_generation[
+        t] - model.battery_prosumer_net[t]
+
+
+def prosumer2grid_auxiliary_1_rule(model, t):
+    """Constraint in power"""
+    return model.prosumer2grid_auxiliary[t] / model.hours_per_timestep - \
+           model.prosumer2grid_max_power * model.prosumer2grid_boolean[t] <= 0.0
+
+
+def prosumer2grid_auxiliary_2_rule(model, t):
+    """Constraint in power"""
+    return - model.prosumer2grid_auxiliary[t] / model.hours_per_timestep \
+           + model.prosumer2grid_min_power * model.prosumer2grid_boolean[t] <= 0.0
+
+
+def prosumer2grid_auxiliary_3_rule(model, t):
+    """Constraint in power"""
+    return - model.prosumer2grid_net[t] / model.hours_per_timestep + \
+           model.prosumer2grid_auxiliary[t] / model.hours_per_timestep - \
+           model.prosumer2grid_min_power * model.prosumer2grid_boolean[t] <= - model.prosumer2grid_min_power
+
+
+def prosumer2grid_auxiliary_4_rule(model, t):
+    """Constraint in power"""
+    return model.prosumer2grid_net[t] / model.hours_per_timestep - \
+           model.prosumer2grid_auxiliary[t] / model.hours_per_timestep + \
+           model.prosumer2grid_max_power * model.prosumer2grid_boolean[t] <= model.prosumer2grid_max_power
+
+
+def prosumer2grid_auxiliary_5_rule(model, t):
+    """Constraint in power"""
+    return - model.prosumer2grid_net[t] / model.hours_per_timestep - \
+           model.prosumer2grid_min_power * model.prosumer2grid_boolean[t] <= - model.prosumer2grid_min_power
+
+
+def prosumer2grid_auxiliary_6_rule(model, t):
+    """Constraint in power"""
+    return model.prosumer2grid_net[t] / model.hours_per_timestep - model.prosumer2grid_max_power * \
+           model.prosumer2grid_boolean[t] <= 0.0
+
+
+def prosumer2grid_max_power_rule_1(model, t):
+    """Constraint in power"""
+    return model.prosumer2grid_min_power * model.number_of_prosumer_panels <= model.prosumer2grid_net[
+        t] / model.hours_per_timestep
+
+
+def prosumer2grid_max_power_rule_2(model, t):
+    """Constraint in power"""
+    return model.prosumer2grid_net[
+               t] / model.hours_per_timestep <= model.prosumer2grid_max_power * model.number_of_prosumer_panels

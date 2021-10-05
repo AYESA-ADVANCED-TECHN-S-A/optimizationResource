@@ -11,7 +11,7 @@ def add_offshore_floating(model, offshore_floating_parameters):
     """
     Add variables, constraints and parameters to the model.
     """
-    # Paramete
+    # Parameters
     model.offshore_floating_installation_cost = offshore_floating_parameters['offshore_floating_installation_cost']
     model.offshore_floating_maintenance_cost = offshore_floating_parameters['offshore_floating_maintenance_cost']
     model.offshore_floating_installation_space = offshore_floating_parameters['offshore_floating_installation_space']
@@ -26,8 +26,9 @@ def add_offshore_floating(model, offshore_floating_parameters):
     model.windmill_offshore_floating_power = cluster_hours_array(windmill_offshore_floating_power,
                                                                  model.hours_per_timestep)
     assert len(model.windmill_offshore_floating_power) == model.timesteps_number
-    # Variable
+    # Variables
     model.max_installed_offshore_floating = pyo.Var(within=pyo.NonNegativeReals)
+    # Constraints
     # Constraint in power
     model.offshore_floating_constraint = pyo.Constraint(
         expr=offshore_floating_parameters['initial_installed_offshore_floating_power'] <=
@@ -36,9 +37,11 @@ def add_offshore_floating(model, offshore_floating_parameters):
     model.offshore_floating_space_constraint = pyo.Constraint(
         expr=model.offshore_floating_installation_space * model.max_installed_offshore_floating <= model.total_offshore_floating_space)
     # Addition to objective and consumption rule
-    model.consumption_expr = [
-        model.consumption_expr[t] - model.windmill_offshore_floating_power[t] * model.max_installed_offshore_floating
+    model.other_consumption_expr = [
+        model.other_consumption_expr[t] - model.windmill_offshore_floating_power[
+            t] * model.max_installed_offshore_floating
         for t in model.timesteps_range]
+    # installation + O&M
     obj_expr = model.offshore_floating_installation_cost * model.max_installed_offshore_floating + \
                model.offshore_floating_maintenance_cost * model.max_installed_offshore_floating * \
                sum(model.windmill_offshore_floating_power)
@@ -52,7 +55,7 @@ def add_offshore_foundation(model, offshore_foundation_parameters):
     """
     Add variables, constraints and parameters to the model.
     """
-    # Paramete
+    # Parameters
     model.offshore_foundation_installation_cost = offshore_foundation_parameters[
         'offshore_foundation_installation_cost']
     model.offshore_foundation_maintenance_cost = offshore_foundation_parameters['offshore_foundation_maintenance_cost']
@@ -69,8 +72,9 @@ def add_offshore_foundation(model, offshore_foundation_parameters):
     model.windmill_offshore_foundation_power = cluster_hours_array(windmill_offshore_foundation_power,
                                                                    model.hours_per_timestep)
     assert len(model.windmill_offshore_foundation_power) == model.timesteps_number
-    # Variable
+    # Variables
     model.max_installed_offshore_foundation = pyo.Var(within=pyo.NonNegativeReals)
+    # Constraints
     # Constraint in power
     model.offshore_foundation_constraint = pyo.Constraint(
         expr=offshore_foundation_parameters['initial_installed_offshore_foundation_power'] <=
@@ -79,9 +83,11 @@ def add_offshore_foundation(model, offshore_foundation_parameters):
     model.offshore_foundation_space_constraint = pyo.Constraint(
         expr=model.offshore_foundation_installation_space * model.max_installed_offshore_foundation <= model.total_offshore_foundation_space)
     # Addition to objective and consumption rule
-    model.consumption_expr = [model.consumption_expr[t] - model.windmill_offshore_foundation_power[
-        t] * model.max_installed_offshore_foundation
-                              for t in model.timesteps_range]
+    model.other_consumption_expr = [
+        model.other_consumption_expr[t] - model.windmill_offshore_foundation_power[
+            t] * model.max_installed_offshore_foundation
+        for t in model.timesteps_range]
+    # installation + O&M
     obj_expr = model.offshore_foundation_installation_cost * model.max_installed_offshore_foundation + \
                model.offshore_foundation_maintenance_cost * model.max_installed_offshore_foundation * \
                sum(model.windmill_offshore_foundation_power)
@@ -108,8 +114,9 @@ def add_onshore(model, onshore_parameters):
     windmill_onshore_power = model.onshore_coefficient * model.wind_speed
     model.windmill_onshore_power = cluster_hours_array(windmill_onshore_power, model.hours_per_timestep)
     assert len(model.windmill_onshore_power) == model.timesteps_number
-    # Variable
+    # Variables
     model.max_installed_onshore = pyo.Var(within=pyo.NonNegativeReals)
+    # Constraints
     # Constraint in power
     model.onshore_constraint = pyo.Constraint(
         expr=onshore_parameters['initial_installed_onshore_power'] <=
@@ -118,8 +125,10 @@ def add_onshore(model, onshore_parameters):
     model.onshore_space_constraint = pyo.Constraint(
         expr=model.onshore_installation_space * model.max_installed_onshore <= model.total_onshore_space)
     # Addition to objective and consumption rule
-    model.consumption_expr = [model.consumption_expr[t] - model.windmill_onshore_power[t] * model.max_installed_onshore
-                              for t in model.timesteps_range]
+    model.other_consumption_expr = [
+        model.other_consumption_expr[t] - model.windmill_onshore_power[t] * model.max_installed_onshore
+        for t in model.timesteps_range]
+    # installation + O&M
     obj_expr = model.onshore_installation_cost * model.max_installed_onshore + \
                model.onshore_maintenance_cost * model.max_installed_onshore * \
                sum(model.windmill_onshore_power)
@@ -133,7 +142,7 @@ def add_solar_park(model, solar_park_parameters):
     """
     Add variables, constraints and parameters to the model.
     """
-    # Parameter
+    # Parameters
     model.solar_park_I_sc_std = solar_park_parameters['I_sc_std']
     model.solar_park_V_oc_std = solar_park_parameters['V_oc_std']
     model.solar_park_T_onc = solar_park_parameters['T_onc']
@@ -165,17 +174,19 @@ def add_solar_park(model, solar_park_parameters):
     model.total_solar_park_space = solar_park_parameters['total_solar_park_space']
     power_park_panel_FF = model.solar_park_FF * model.solar_park_V_oc_std * \
                           model.solar_park_I_sc_std * 10 ** - 3  # Conversion from W to kW
-    # Variable
+    # Variables
     model.number_of_park_panels = pyo.Var(within=pyo.NonNegativeIntegers)
-    # Constraint
+    # Constraints
     upper_bound_park = int(model.total_solar_park_space / model.solar_park_installation_space)
     model.solar_park_constraint = pyo.Constraint(
         expr=pyo.inequality(solar_park_parameters['initial_installed_panels'],
                             model.number_of_park_panels,
                             upper_bound_park))
-    # Addition to objective and consumption rule
-    model.consumption_expr = [model.consumption_expr[t] - model.pv_park_generation[t] * model.number_of_park_panels
-                              for t in model.timesteps_range]
+    # Addition to objective and consumption rules
+    model.other_consumption_expr = [
+        model.other_consumption_expr[t] - model.pv_park_generation[t] * model.number_of_park_panels
+        for t in model.timesteps_range]
+    # installation + O&M
     obj_expr = model.solar_park_installation_cost * model.number_of_park_panels * power_park_panel_FF + \
                model.solar_park_maintenance_cost * model.number_of_park_panels * sum(model.pv_park_generation)
     if hasattr(model, 'obj_fun'):
@@ -215,10 +226,16 @@ def add_prosumer(model, prosumer_parameters):
     model.solar_prosumer_generation = cluster_hours_array(solar_prosumer_generation, model.hours_per_timestep)
     assert len(model.solar_prosumer_generation) == model.timesteps_number
 
+    model.prosumer_installation_cost = prosumer_parameters['prosumer_installation_cost']
+    model.prosumer_maintenance_cost = prosumer_parameters['prosumer_maintenance_cost']
+    model.prosumer2grid_operation_cost = prosumer_parameters['prosumer2grid_operation_cost']
+
     model.prosumer_installation_space = prosumer_parameters['prosumer_installation_space']
     model.total_prosumer_space = prosumer_parameters['total_prosumer_space']
     power_prosumer_panel_FF = model.solar_prosumer_FF * model.solar_prosumer_V_oc_std * \
                               model.solar_prosumer_I_sc_std * 10 ** - 3  # To convert from W to kW
+    model.prosumer2grid_max_power = prosumer_parameters['prosumer2grid_max_power']
+    model.prosumer2grid_min_power = prosumer_parameters['prosumer2grid_min_power']
 
     model.battery_prosumer_charging_efficiency = prosumer_parameters[
         'battery_prosumer_charging_efficiency']
@@ -230,9 +247,7 @@ def add_prosumer(model, prosumer_parameters):
         'battery_prosumer_max_power']
     model.battery_prosumer_max_battery_size = prosumer_parameters['battery_prosumer_max_battery_size']
 
-    model.prosumer_installation_cost = prosumer_parameters['prosumer_installation_cost']
-    model.prosumer_maintenance_cost = prosumer_parameters['prosumer_maintenance_cost']
-    # Variable
+    # Variables
     model.number_of_prosumer_panels = pyo.Var(within=pyo.NonNegativeIntegers)
     model.battery_prosumer_size = pyo.Var(within=pyo.NonNegativeReals)
     model.temp_battery_prosumer_net = pyo.Var(model.timesteps_range, within=pyo.Reals)
@@ -240,6 +255,12 @@ def add_prosumer(model, prosumer_parameters):
     model.battery_prosumer_boolean = pyo.Var(model.timesteps_range, within=pyo.Boolean)
     model.battery_prosumer_net = [model.temp_battery_prosumer_net[t] for t in model.timesteps_range]
     model.battery_prosumer_auxiliary = [model.temp_battery_prosumer_auxiliary[t] for t in model.timesteps_range]
+
+    model.temp_prosumer2grid_net = pyo.Var(model.timesteps_range, within=pyo.Reals)
+    model.temp_prosumer2grid_auxiliary = pyo.Var(model.timesteps_range, within=pyo.NonNegativeReals)
+    model.prosumer2grid_boolean = pyo.Var(model.timesteps_range, within=pyo.Boolean)
+    model.prosumer2grid_net = [model.temp_prosumer2grid_net[t] for t in model.timesteps_range]
+    model.prosumer2grid_auxiliary = [model.temp_prosumer2grid_auxiliary[t] for t in model.timesteps_range]
     # Constraints
     upper_bound_prosumer = int(model.total_prosumer_space / model.prosumer_installation_space)
     model.solar_prosumer_panels_constraint = pyo.Constraint(
@@ -260,6 +281,22 @@ def add_prosumer(model, prosumer_parameters):
                                                                    rule=battery_prosumer_auxiliary_5_rule)
     model.battery_prosumer_auxiliary_6_constraint = pyo.Constraint(model.timesteps_range,
                                                                    rule=battery_prosumer_auxiliary_6_rule)
+    model.prosumer2grid_upperbound_constraint = pyo.Constraint(model.timesteps_range,
+                                                               rule=prosumer2grid_upperbound_constraint_rule)
+    model.prosumer2grid_lowerbound_constraint = pyo.Constraint(model.timesteps_range,
+                                                               rule=prosumer2grid_lowerbound_constraint_rule)
+    model.prosumer2grid_auxiliary_1_constraint = pyo.Constraint(model.timesteps_range,
+                                                                rule=prosumer2grid_auxiliary_1_rule)
+    model.prosumer2grid_auxiliary_2_constraint = pyo.Constraint(model.timesteps_range,
+                                                                rule=prosumer2grid_auxiliary_2_rule)
+    model.prosumer2grid_auxiliary_3_constraint = pyo.Constraint(model.timesteps_range,
+                                                                rule=prosumer2grid_auxiliary_3_rule)
+    model.prosumer2grid_auxiliary_4_constraint = pyo.Constraint(model.timesteps_range,
+                                                                rule=prosumer2grid_auxiliary_4_rule)
+    model.prosumer2grid_auxiliary_5_constraint = pyo.Constraint(model.timesteps_range,
+                                                                rule=prosumer2grid_auxiliary_5_rule)
+    model.prosumer2grid_auxiliary_6_constraint = pyo.Constraint(model.timesteps_range,
+                                                                rule=prosumer2grid_auxiliary_6_rule)
     model.positive_battery_prosumer_storage_constraint = pyo.Constraint(model.timesteps_range,
                                                                         rule=positive_battery_prosumer_storage_rule)
     model.max_battery_prosumer_storage_constraint = pyo.Constraint(model.timesteps_range,
@@ -270,18 +307,27 @@ def add_prosumer(model, prosumer_parameters):
                                                                rule=battery_prosumer_max_power_rule_1)
     model.battery_prosumer_power_constraint_2 = pyo.Constraint(model.timesteps_range,
                                                                rule=battery_prosumer_max_power_rule_2)
+    model.prosumer2grid_power_constraint_1 = pyo.Constraint(model.timesteps_range,
+                                                            rule=prosumer2grid_max_power_rule_1)
+    model.prosumer2grid_power_constraint_2 = pyo.Constraint(model.timesteps_range,
+                                                            rule=prosumer2grid_max_power_rule_2)
 
     if model.timesteps_number > 24:
         model.battery_prosumer_discharge_cycle_constraint = \
             pyo.Constraint(range(int(model.timesteps_number - 24 / model.hours_per_timestep)),
                            rule=battery_prosumer_discharge_cycle_rule)
     # Addition to objective and consumption rule
-    model.consumption_expr = [model.consumption_expr[t] -
-                              model.solar_prosumer_generation[t] * model.number_of_prosumer_panels -
-                              model.battery_prosumer_net[t] for t in model.timesteps_range]
+    model.other_consumption_expr = [
+        model.other_consumption_expr[t] - model.consumption[t] + model.other_consumption[t] -
+        model.prosumer2grid_net[t] for t in model.timesteps_range]
+    model.domestic_consumption_expr = [
+        model.domestic_consumption_expr[t] - model.solar_prosumer_generation[t] * model.number_of_prosumer_panels -
+        model.battery_prosumer_net[t] + model.prosumer2grid_net[t] for t in model.timesteps_range]
+    # installation + O&M + prosumer 2 grid operation
     obj_expr = model.prosumer_installation_cost * model.number_of_prosumer_panels * power_prosumer_panel_FF + \
                model.prosumer_maintenance_cost * model.number_of_prosumer_panels * \
-               sum(model.solar_prosumer_generation)
+               sum(model.solar_prosumer_generation) + \
+               model.prosumer2grid_operation_cost * sum(model.prosumer2grid_auxiliary)
     if hasattr(model, 'obj_fun'):
         obj_expr += model.obj_fun
     model.obj_fun = obj_expr
@@ -332,8 +378,8 @@ def add_battery(model, battery_parameters):
             pyo.Constraint(range(int(model.timesteps_number - 24 / model.hours_per_timestep)),
                            rule=lithium_discharge_cycle_rule)
     # Addition to objective and consumption rule
-    model.consumption_expr = [model.consumption_expr[t] - model.lithium_net[t]
-                              for t in model.timesteps_range]
+    model.other_consumption_expr = [model.other_consumption_expr[t] - model.lithium_net[t]
+                                    for t in model.timesteps_range]
     # The 2 is because we suppose the total amount of charge and discharge will be the same
     obj_expr = model.battery_installation_cost * model.battery_size + \
                model.battery_maintenance_cost * 2 * sum(model.lithium_auxiliary)
@@ -379,8 +425,9 @@ def add_hydrogen(model, hydrogen_parameters):
              model.electrolizer_installation_space * model.electrolizer_size +
              model.fuel_cell_installation_space * model.fuel_cell_size <= model.total_hydrogen_space)
     # Addition to objective and consumption rule
-    model.consumption_expr = [model.consumption_expr[t] + model.hydrogen_charging[t] - model.hydrogen_discharging[t]
-                              for t in model.timesteps_range]
+    model.other_consumption_expr = [
+        model.other_consumption_expr[t] + model.hydrogen_charging[t] - model.hydrogen_discharging[t]
+        for t in model.timesteps_range]
     # not sure about the hydrogen tank maintenance costs
     obj_expr = model.hydrogen_tank_installation_cost * model.hydrogen_size * model.pci_h2 + \
                model.fuel_cell_installation_cost * model.fuel_cell_size + \
@@ -405,8 +452,8 @@ def add_interconnection(model, interconnection_parameters):
     model.interconnection_constraint = pyo.Constraint(model.timesteps_range, rule=interconnection_rule)
     model.buy_more_than_you_sell = pyo.Constraint(expr=sum(model.net) >= 0.0)
     # Addition to objective and consumption rule
-    model.consumption_expr = [model.consumption_expr[t] - model.net[t]
-                              for t in model.timesteps_range]
+    model.other_consumption_expr = [model.other_consumption_expr[t] - model.net[t]
+                                    for t in model.timesteps_range]
     obj_expr = model.net_cost * sum(model.net)
     if hasattr(model, 'obj_fun'):
         obj_expr += model.obj_fun
