@@ -59,9 +59,12 @@ def plot_operational_results(model, starting_hour,
     if model.flags['offshore_foundation'] is True:
         offshore_foundation_generation = model.table_of_operational_results['Offshore_foundation_generation']
         plt.plot(offshore_foundation_generation, label='foundation')
-    if model.flags['interconnection'] is True:
-        interconnection = model.table_of_operational_results['Net']
-        plt.plot(interconnection, label='intercon')
+    if model.flags['existing_interconnection'] is True:
+        existing_interconnection = model.table_of_operational_results['Existing_net']
+        plt.plot(existing_interconnection, label='ex_intercon')
+    if model.flags['new_interconnection'] is True:
+        new_interconnection = model.table_of_operational_results['New_net']
+        plt.plot(new_interconnection, label='new_intercon')
     plt.plot(consumption, label='consumption')
 
     plt.xlabel('Hours')
@@ -113,9 +116,12 @@ def plot_prosumer2grid_results(model, starting_hour,
         for t in range(model.timesteps_number * model.hours_per_timestep - 1):
             other_generation[t] += offshore_foundation_generation[t]
     plt.plot(other_generation, label='other_gen')
-    if model.flags['interconnection'] is True:
-        interconnection = model.table_of_operational_results['Net']
-        plt.plot(interconnection, label='intercon')
+    if model.flags['existing_interconnection'] is True:
+        existing_interconnection = model.table_of_operational_results['Existing_net']
+        plt.plot(existing_interconnection, label='ex_intercon')
+    if model.flags['new_interconnection'] is True:
+        new_interconnection = model.table_of_operational_results['New_net']
+        plt.plot(new_interconnection, label='new_intercon')
     solar_domestic_prosumer_generation = model.table_of_operational_results['Solar_domestic_prosumer_generation']
     plt.plot(solar_domestic_prosumer_generation, label='sol_domestic_gen')
     solar_industrial_prosumer_generation = model.table_of_operational_results['Solar_industrial_prosumer_generation']
