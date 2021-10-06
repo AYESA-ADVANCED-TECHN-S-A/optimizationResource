@@ -109,10 +109,14 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
                                        hydrogen_installation_space=0.1,
                                        electrolizer_installation_space=0.0873,  # from Q&A
                                        fuel_cell_installation_space=0.006,  # from Q&A
-                                       total_hydrogen_space=10000.0),
-              interconnection_flag=True,
-              interconnection_parameters=dict(cable_size=10000.0,  # from Q&A
-                                              net_cost=0.05),  # from Q&A
+                                       total_hydrogen_space=1000.0),
+              existing_interconnection_flag=True,
+              existing_interconnection_parameters=dict(cable_size=10000.0,  # from Q&A
+                                                       net_cost=0.05),  # from Q&A
+              new_interconnection_flag=True,
+              new_interconnection_parameters=dict(cable_size=10000.0,  # from Q&A
+                                                  installation_cost=10000.0,
+                                                  net_cost=0.05),  # from Q&A
               data_folder='data',
               consumption_file='consumption_hour.csv',
               domestic_consumption_percentage=0.2,
@@ -143,13 +147,10 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
     model.temperature = data_dict['temperature']
     model.domestic_consumption = cluster_hours_array(data_dict['domestic_consumption'],
                                                      model.hours_per_timestep)
-    print("optimization_domestic: " + str(model.domestic_consumption[-1]))
     model.industrial_consumption = cluster_hours_array(data_dict['industrial_consumption'],
                                                        model.hours_per_timestep)
-    print("optimization_industrial: " + str(model.industrial_consumption[-1]))
     model.other_consumption = cluster_hours_array(data_dict['other_consumption'],
                                                   model.hours_per_timestep)
-    print("optimization_other: " + str(model.other_consumption[-1]))
     model.consumption = [model.domestic_consumption[t] + model.industrial_consumption[t] + model.other_consumption[t]
                          for t in model.timesteps_range]
     model.prosumer_consumption = [model.domestic_consumption[t] + model.industrial_consumption[t]
@@ -169,7 +170,8 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
         'prosumer': prosumer_flag,
         'battery': battery_flag,
         'hydrogen': hydrogen_flag,
-        'interconnection': interconnection_flag,
+        'existing_interconnection': existing_interconnection_flag,
+        'new_interconnection': new_interconnection_flag
     }
 
     model.parameters = {
@@ -180,7 +182,8 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
         'prosumer': prosumer_parameters,
         'battery': battery_parameters,
         'hydrogen': hydrogen_parameters,
-        'interconnection': interconnection_parameters,
+        'existing_interconnection': existing_interconnection_parameters,
+        'new_interconnection': new_interconnection_parameters
     }
 
     # MODULES
@@ -195,7 +198,8 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
     # CONSUMPTION
     if model.flags['prosumer'] is True:
         model.domestic_consumption_constraint = pyo.Constraint(model.timesteps_range, rule=domestic_consumption_rule)
-        model.industrial_consumption_constraint = pyo.Constraint(model.timesteps_range, rule=industrial_consumption_rule)
+        model.industrial_consumption_constraint = pyo.Constraint(model.timesteps_range,
+                                                                 rule=industrial_consumption_rule)
         model.other_consumption_constraint = pyo.Constraint(model.timesteps_range, rule=other_consumption_rule)
     else:
         model.consumption_constraint = pyo.Constraint(model.timesteps_range, rule=other_consumption_rule)

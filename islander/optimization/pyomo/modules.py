@@ -544,20 +544,44 @@ def add_hydrogen(model, hydrogen_parameters):
     return model
 
 
-def add_interconnection(model, interconnection_parameters):
+def add_existing_interconnection(model, existing_interconnection_parameters):
     # Parameter
-    model.cable_size = interconnection_parameters['cable_size']
-    model.net_cost = interconnection_parameters['net_cost']
+    model.existing_interconnection_cable_size = existing_interconnection_parameters['cable_size']
+    model.existing_interconnection_net_cost = existing_interconnection_parameters['net_cost']
     # Variable
-    model.temp_net = pyo.Var(model.timesteps_range, within=pyo.Reals)
-    model.net = [model.temp_net[t] for t in model.timesteps_range]
+    model.existing_interconnection_temp_net = pyo.Var(model.timesteps_range, within=pyo.Reals)
+    model.existing_interconnection_net = [model.existing_interconnection_temp_net[t] for t in model.timesteps_range]
     # Constraint
-    model.interconnection_constraint = pyo.Constraint(model.timesteps_range, rule=interconnection_rule)
-    model.buy_more_than_you_sell = pyo.Constraint(expr=sum(model.net) >= 0.0)
+    model.existing_interconnection_constraint = pyo.Constraint(model.timesteps_range, rule=existing_interconnection_rule)
+    model.buy_more_than_you_sell = pyo.Constraint(expr=sum(model.existing_interconnection_net) >= 0.0)
     # Addition to objective and consumption rule
-    model.other_consumption_expr = [model.other_consumption_expr[t] - model.net[t]
+    model.other_consumption_expr = [model.other_consumption_expr[t] - model.existing_interconnection_net[t]
                                     for t in model.timesteps_range]
-    obj_expr = model.net_cost * sum(model.net)
+    obj_expr = model.existing_interconnection_net_cost * sum(model.existing_interconnection_net)
+    if hasattr(model, 'obj_fun'):
+        obj_expr += model.obj_fun
+    model.obj_fun = obj_expr
+    return model
+
+
+def add_new_interconnection(model, new_interconnection_parameters):
+    # Parameter
+    model.new_interconnection_cable_size = new_interconnection_parameters['cable_size']
+    model.new_interconnection_net_cost = new_interconnection_parameters['net_cost']
+    model.new_interconnection_installation_cost = new_interconnection_parameters['installation_cost']
+    # Variable
+    model.new_interconnection_installed = pyo.Var(within=pyo.Boolean)
+    model.new_interconnection_temp_net = pyo.Var(model.timesteps_range, within=pyo.Reals)
+    model.new_interconnection_net = [model.new_interconnection_temp_net[t] for t in model.timesteps_range]
+    # Constraint
+    model.new_interconnection_constraint_max = pyo.Constraint(model.timesteps_range, rule=new_interconnection_max_rule)
+    model.new_interconnection_constraint_min = pyo.Constraint(model.timesteps_range, rule=new_interconnection_min_rule)
+    model.buy_more_than_you_sell = pyo.Constraint(expr=sum(model.new_interconnection_net) >= 0.0)
+    # Addition to objective and consumption rule
+    model.other_consumption_expr = [model.other_consumption_expr[t] - model.new_interconnection_net[t]
+                                    for t in model.timesteps_range]
+    obj_expr = model.new_interconnection_net_cost * sum(model.new_interconnection_net) + \
+               model.new_interconnection_installation_cost * model.new_interconnection_installed
     if hasattr(model, 'obj_fun'):
         obj_expr += model.obj_fun
     model.obj_fun = obj_expr
@@ -565,7 +589,8 @@ def add_interconnection(model, interconnection_parameters):
 
 
 module_dict = {
-    'interconnection': add_interconnection,
+    'existing_interconnection': add_existing_interconnection,
+    'new_interconnection': add_new_interconnection,
     'hydrogen': add_hydrogen,
     'battery': add_battery,
     'prosumer': add_prosumer,

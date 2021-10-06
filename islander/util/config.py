@@ -72,7 +72,8 @@ def get_opts_config(config_file: str, parser=argparse.ArgumentParser()):
         'prosumer_flag': config.getboolean('PYOMO', 'prosumer_flag', fallback=True),
         'battery_flag': config.getboolean('PYOMO', 'battery_flag', fallback=True),
         'hydrogen_flag': config.getboolean('PYOMO', 'hydrogen_flag', fallback=True),
-        'interconnection_flag': config.getboolean('PYOMO', 'interconnection_flag', fallback=True),
+        'existing_interconnection_flag': config.getboolean('PYOMO', 'existing_interconnection_flag', fallback=True),
+        'new_interconnection_flag': config.getboolean('PYOMO', 'new_interconnection_flag', fallback=True)
     }
 
     step_timesteps = config.getint('TIME', 'step_timesteps', fallback=10)

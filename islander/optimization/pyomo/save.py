@@ -112,8 +112,12 @@ def get_operational_results(model):
                 np.array(model.windmill_offshore_foundation_power)
                 * pyo.value(
                     model.max_installed_offshore_foundation), model.hours_per_timestep)})
-    if model.flags['interconnection'] is True:
-        model.table_of_operational_results.update({'Net': disaggregate_hours([pyo.value(model.net[t]) for t in
+    if model.flags['existing_interconnection'] is True:
+        model.table_of_operational_results.update({'Existing_net': disaggregate_hours([pyo.value(model.existing_interconnection_net[t]) for t in
+                                                                              model.timesteps_range],
+                                                                             model.hours_per_timestep)})
+    if model.flags['new_interconnection'] is True:
+        model.table_of_operational_results.update({'New_net': disaggregate_hours([pyo.value(model.new_interconnection_net[t]) for t in
                                                                               model.timesteps_range],
                                                                              model.hours_per_timestep)})
     return model
@@ -160,6 +164,8 @@ def get_sizing_results(model):
     if model.flags['offshore_foundation'] is True:
         model.table_of_sizing_results.update(
             {'P_max_offshore_foundation': [pyo.value(model.max_installed_offshore_foundation)]})
+    if model.flags['new_interconnection'] is True:
+        model.table_of_sizing_results.update(({'New_interconnection': [bool(pyo.value(model.new_interconnection_installed))]}))
     return model
 
 
