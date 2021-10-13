@@ -8,7 +8,7 @@ WORK IN PROGRESS
 This repository implements the following tasks:
 
 1. Prediction of the Borkum consumption
-2. WORK IN PROGRESS 
+2. Optimization of the island (energy hub) installations
 3. WORK IN PROGRESS
 
 ## Full Documentation
