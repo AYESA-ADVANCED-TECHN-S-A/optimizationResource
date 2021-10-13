@@ -6,6 +6,9 @@ import datetime as dt
 
 def plot_input_data(consumption, wind_speed, irradiance, temperature, problem_name='',
                     filename='Input_data', folder=os.path.join('images', 'sizing_optimization')):
+    """
+    Plot the input data, the y-axes cannot have a uniform unit of measure.
+    """
     if len(consumption) != len(wind_speed) != len(irradiance) != len(temperature):
         raise ValueError(
             "Inputs do not have the same length."
@@ -26,9 +29,11 @@ def plot_input_data(consumption, wind_speed, irradiance, temperature, problem_na
 
 def plot_operational_results(model, starting_hour,
                              folder=os.path.join('optimization_results',
-                                                    'images'),
+                                                 'images'),
                              filename='Results_sizing_problem'):
-
+    """
+    Plot the timeseries from the table_of_operational_results.
+    """
     consumption = model.table_of_operational_results['Consumption']
     hours_per_timestep = model.hours_per_timestep
     plt.figure('results')
@@ -46,7 +51,8 @@ def plot_operational_results(model, starting_hour,
         plt.plot(solar_domestic_prosumer_generation, label='sol_domestic_gen')
         pv_domestic_prosumer_battery = model.table_of_operational_results['Domestic_prosumer_battery_level']
         plt.plot(pv_domestic_prosumer_battery, label='domestic_bat')
-        solar_industrial_prosumer_generation = model.table_of_operational_results['Solar_industrial_prosumer_generation']
+        solar_industrial_prosumer_generation = model.table_of_operational_results[
+            'Solar_industrial_prosumer_generation']
         plt.plot(solar_industrial_prosumer_generation, label='sol_industrial_gen')
         pv_industrial_prosumer_battery = model.table_of_operational_results['Industrial_prosumer_battery_level']
         plt.plot(pv_industrial_prosumer_battery, label='industrial_bat')
@@ -86,10 +92,13 @@ def plot_operational_results(model, starting_hour,
 
 
 def plot_prosumer2grid_results(model, starting_hour,
-                             folder=os.path.join('optimization_results',
-                                                    'images'),
-                             filename='Results_sizing_problem'):
-    """To use only if prosumer_flag = True"""
+                               folder=os.path.join('optimization_results',
+                                                   'images'),
+                               filename='Results_sizing_problem'):
+    """
+    To use only if prosumer_flag = True
+    Plot a graphic of prosumer domestic/industrial to see how it is covered.
+    """
     domestic_consumption = model.table_of_operational_results['Domestic_consumption']
     industrial_consumption = model.table_of_operational_results['Industrial_consumption']
     other_consumption = model.table_of_operational_results['Other_consumption']
@@ -143,10 +152,10 @@ def plot_prosumer2grid_results(model, starting_hour,
     plt.title(str(hours_per_timestep) + ' Hours per timestep')
     now = dt.datetime.today()
     now_str = now.strftime('%Y%m%d%H%M')
-    filename = now_str + filename + '_P2G_results_start_' + str(starting_hour) + '_length_' + str(len(model.timesteps_range))
+    filename = now_str + filename + '_P2G_results_start_' + str(starting_hour) + '_length_' + str(
+        len(model.timesteps_range))
     if model.hours_per_timestep > 1:
         filename = filename + '_cluster_' + str(model.hours_per_timestep)
     os.makedirs(folder, exist_ok=True)
     plt.savefig(os.path.join(folder, filename))
     plt.clf()
-

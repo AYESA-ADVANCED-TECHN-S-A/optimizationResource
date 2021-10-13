@@ -9,7 +9,7 @@ import pyomo.environ as pyo
 
 def add_offshore_floating(model, offshore_floating_parameters):
     """
-    Add variables, constraints and parameters to the model.
+    Add variables, constraints and parameters to the model. Update consumption constraints and objective function.
     """
     # Parameters
     model.offshore_floating_installation_cost = offshore_floating_parameters['offshore_floating_installation_cost']
@@ -53,7 +53,7 @@ def add_offshore_floating(model, offshore_floating_parameters):
 
 def add_offshore_foundation(model, offshore_foundation_parameters):
     """
-    Add variables, constraints and parameters to the model.
+    Add variables, constraints and parameters to the model. Update consumption constraints and objective function.
     """
     # Parameters
     model.offshore_foundation_installation_cost = offshore_foundation_parameters[
@@ -99,7 +99,7 @@ def add_offshore_foundation(model, offshore_foundation_parameters):
 
 def add_onshore(model, onshore_parameters):
     """
-    Add variables, constraints and parameters to the model.
+    Add variables, constraints and parameters to the model. Update consumption constraints and objective function.
     """
     # Parameters
     model.onshore_installation_cost = onshore_parameters['onshore_installation_cost']
@@ -140,7 +140,7 @@ def add_onshore(model, onshore_parameters):
 
 def add_solar_park(model, solar_park_parameters):
     """
-    Add variables, constraints and parameters to the model.
+    Add variables, constraints and parameters to the model. Update consumption constraints and objective function.
     """
     # Parameters
     model.solar_park_I_sc_std = solar_park_parameters['I_sc_std']
@@ -197,7 +197,7 @@ def add_solar_park(model, solar_park_parameters):
 
 def add_prosumer(model, prosumer_parameters):
     """
-    Add parameters to the model.
+    Add parameters to the model. Update consumption constraints and objective function.
     """
     # Parameters
     model.solar_prosumer_I_sc_std = prosumer_parameters['I_sc_std']
@@ -254,7 +254,7 @@ def add_prosumer(model, prosumer_parameters):
 
 def add_domestic_prosumer(model):
     """
-    Add variables and constraints to the model.
+    Add variables and constraints to the model. Update consumption constraints and objective function.
     """
     # Variables
     model.number_of_domestic_prosumer_panels = pyo.Var(within=pyo.NonNegativeIntegers)
@@ -346,7 +346,7 @@ def add_domestic_prosumer(model):
 
 def add_industrial_prosumer(model):
     """
-    Add variables and constraints to the model.
+    Add variables and constraints to the model. Update consumption constraints and objective function.
     """
     # Variables
     model.number_of_industrial_prosumer_panels = pyo.Var(within=pyo.NonNegativeIntegers)
@@ -439,7 +439,7 @@ def add_industrial_prosumer(model):
 
 def add_battery(model, battery_parameters):
     """
-    Add variables, constraints and parameters to the model.
+    Add variables, constraints and parameters to the model. Update consumption constraints and objective function.
     """
     # Parameters
     model.battery_installation_cost = battery_parameters['battery_installation_cost']
@@ -493,6 +493,9 @@ def add_battery(model, battery_parameters):
 
 
 def add_hydrogen(model, hydrogen_parameters):
+    """
+    Add parameters, variables and constraints to the model. Update consumption constraints and objective function.
+    """
     # Parameters
     model.electrolizer_installation_cost = hydrogen_parameters['electrolizer_installation_cost']
     model.electrolizer_maintenance_cost = hydrogen_parameters['electrolizer_maintenance_cost']
@@ -545,6 +548,9 @@ def add_hydrogen(model, hydrogen_parameters):
 
 
 def add_existing_interconnection(model, existing_interconnection_parameters):
+    """
+    Add parameters, variables and constraints to the model. Update consumption constraints and objective function.
+    """
     # Parameter
     model.existing_interconnection_cable_size = existing_interconnection_parameters['cable_size']
     model.existing_interconnection_net_cost = existing_interconnection_parameters['net_cost']
@@ -565,6 +571,9 @@ def add_existing_interconnection(model, existing_interconnection_parameters):
 
 
 def add_new_interconnection(model, new_interconnection_parameters):
+    """
+    Add parameters, variables and constraints to the model. Update consumption constraints and objective function.
+    """
     # Parameter
     model.new_interconnection_cable_size = new_interconnection_parameters['cable_size']
     model.new_interconnection_net_cost = new_interconnection_parameters['net_cost']
