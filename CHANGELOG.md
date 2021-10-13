@@ -1,6 +1,6 @@
 HOW TO RUN THE OPTIMIZATION PROBLEM (entry point: examples\pyomo-opt.py)
 -------------------------------------
-Branch: docker (2021-10-08)
+Branches: feat-interconnection-installation, feat-industrial-consumption, feat-domestic-consumption, feat-prosumers-batteries (2021-10-08)
 =================================
 
 - *2021/10/08* New interconnection added. Prosumers logic added, with consumption divided into domestic_prosumer_consumption, industrial_prosumer_consumption and other_consumption. The different consumption timeseries can be passed separately to the solver (through the consumption_file), or as percentages of the global consumption. 
