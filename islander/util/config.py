@@ -58,7 +58,7 @@ def get_opts_config(config_file: str, parser=argparse.ArgumentParser()):
         'data_folder': config.get('PYOMO', 'data_folder', fallback='data'),
         'consumption_file': config.get('PYOMO', 'consumption', fallback='consumption_hour.csv'),
         'temperature_irradiance_file': config.get('PYOMO', 'temperature_irradiance',
-                                             fallback='temperature_irradiance_hour.csv'),
+                                                  fallback='temperature_irradiance_hour.csv'),
         'wind_file': config.get('PYOMO', 'wind', fallback='wind_50_hour.csv'),
         'verbose': config.getboolean('PYOMO', 'verbose', fallback=False),
         'starting_day': config.get('PYOMO', 'starting_day', fallback='2019-01-01'),
@@ -73,7 +73,16 @@ def get_opts_config(config_file: str, parser=argparse.ArgumentParser()):
         'battery_flag': config.getboolean('PYOMO', 'battery_flag', fallback=True),
         'hydrogen_flag': config.getboolean('PYOMO', 'hydrogen_flag', fallback=True),
         'existing_interconnection_flag': config.getboolean('PYOMO', 'existing_interconnection_flag', fallback=True),
-        'new_interconnection_flag': config.getboolean('PYOMO', 'new_interconnection_flag', fallback=True)
+        'new_interconnection_flag': config.getboolean('PYOMO', 'new_interconnection_flag', fallback=True),
+        # Parameters
+        'onshore_parameters': config.get('PYOMO', 'onshore_parameters', fallback=dict(minimum_wind=5.0,
+                                                                                      optimal_wind=18.91,
+                                                                                      maximum_wind=34.0,
+                                                                                      initial_installed_onshore_power=0.0,
+                                                                                      onshore_installation_cost=0.02,
+                                                                                      onshore_maintenance_cost=0.001,
+                                                                                      onshore_installation_space=0.1,
+                                                                                      total_onshore_space=10000.0))
     }
 
     step_timesteps = config.getint('TIME', 'step_timesteps', fallback=10)

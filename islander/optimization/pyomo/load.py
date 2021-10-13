@@ -11,7 +11,7 @@ def load_data(starting_day,
               temperature_irradiance_file='temperature_irradiance_hour.csv',
               domestic_consumption_percentage=0.2,
               industrial_consumption_percentage=0.3):
-    """Load data and filter by starting day and number of hours"""
+    """Load data and filter by starting day and number of hours. Timesteps are expected to be hours multiples"""
     if domestic_consumption_percentage + industrial_consumption_percentage > 1.0:
         raise ValueError("The sum of domestic_consumption_percentage and industrial_consumption_percentage should not"
                          " exceed the value 1.0, since they are percentages of the total consumption.")

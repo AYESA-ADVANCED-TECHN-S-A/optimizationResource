@@ -1,44 +1,44 @@
 import pyomo.environ as pyo
 
-EPS = 10 ** -3
+EPS = 10 ** -3  # tolerance
 
 
 def domestic_consumption_rule(model, t):
-    """Constraint of the domestic prosumers consumption demand (energy)"""
+    """Constraint of the domestic prosumers consumption demand (energy). Updated every time a module is added"""
     return pyo.inequality(- EPS,
                           model.domestic_consumption_expr[t],
                           EPS)
 
 
 def industrial_consumption_rule(model, t):
-    """Constraint of the industrial prosumers consumption demand (energy)"""
+    """Constraint of the industrial prosumers consumption demand (energy). Updated every time a module is added"""
     return pyo.inequality(- EPS,
                           model.industrial_consumption_expr[t],
                           EPS)
 
 
 def other_consumption_rule(model, t):
-    """Constraint of the rest of the consumption demand (energy)"""
+    """Constraint of the rest of the consumption demand (energy). Updated every time a module is added"""
     return pyo.inequality(- EPS,
                           model.other_consumption_expr[t],
                           EPS)
 
 
 def existing_interconnection_rule(model, t):
-    """Constraint in power"""
+    """Constraint in power. Lowerbound and upperbount cable size limit"""
     return pyo.inequality(- model.existing_interconnection_cable_size,
                           model.existing_interconnection_net[t] / model.hours_per_timestep,
                           model.existing_interconnection_cable_size)
 
 
 def new_interconnection_max_rule(model, t):
-    """Constraint in power"""
+    """Constraint in power. Upperbount cable size limit"""
     return model.new_interconnection_net[t] / model.hours_per_timestep <= \
            model.new_interconnection_cable_size * model.new_interconnection_installed
 
 
 def new_interconnection_min_rule(model, t):
-    """Constraint in power"""
+    """Constraint in power. Lowerbount cable size limit"""
     return model.new_interconnection_net[t] / model.hours_per_timestep >= \
            - model.new_interconnection_cable_size * model.new_interconnection_installed
 
@@ -81,7 +81,7 @@ def lithium_auxiliary_6_rule(model, t):
 
 
 def positive_lithium_storage_rule(model, t):
-    """Constraint in energy"""
+    """Constraint in energy. SoC must be nonnegative at every timestep"""
     return (- model.lithium_charging_efficiency * sum(model.lithium_net[:t + 1]) +
             (model.lithium_charging_efficiency - model.lithium_discharging_efficiency) *
             sum(model.lithium_auxiliary[:t + 1])) >= 0.0
@@ -96,7 +96,7 @@ def max_lithium_storage_rule(model, t):
 
 
 def positive_hydrogen_storage_rule(model, t):
-    """Constraint in energy"""
+    """Constraint in energy. SoC must be nonnegative at every timestep"""
     return 0.0 <= (
             model.hydrogen_charging_efficiency * sum(model.hydrogen_charging[:t + 1]) -
             model.hydrogen_discharging_efficiency * sum(model.hydrogen_discharging[:t + 1]))
@@ -191,7 +191,7 @@ def battery_domestic_prosumer_auxiliary_6_rule(model, t):
 
 
 def positive_battery_domestic_prosumer_storage_rule(model, t):
-    """Constraint in energy"""
+    """Constraint in energy. SoC must be nonnegative at every timestep"""
     return (- model.battery_prosumer_charging_efficiency * sum(model.battery_domestic_prosumer_net[:t + 1]) +
             (model.battery_prosumer_charging_efficiency - model.battery_prosumer_discharging_efficiency) *
             sum(model.battery_domestic_prosumer_auxiliary[:t + 1])) >= 0.0
@@ -338,7 +338,7 @@ def battery_industrial_prosumer_auxiliary_6_rule(model, t):
 
 
 def positive_battery_industrial_prosumer_storage_rule(model, t):
-    """Constraint in energy"""
+    """Constraint in energy. SoC must be nonnegative at every timestep"""
     return (- model.battery_prosumer_charging_efficiency * sum(model.battery_industrial_prosumer_net[:t + 1]) +
             (model.battery_prosumer_charging_efficiency - model.battery_prosumer_discharging_efficiency) *
             sum(model.battery_industrial_prosumer_auxiliary[:t + 1])) >= 0.0
