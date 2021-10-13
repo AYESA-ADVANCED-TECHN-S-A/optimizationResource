@@ -1,5 +1,27 @@
-HOW TO RUN THE OPTIMIZATION PROBLEM
+HOW TO RUN THE OPTIMIZATION PROBLEM (entry point: examples\pyomo-opt.py)
 -------------------------------------
+Branch: docker (2021-10-08)
+=================================
+
+- *2021/10/08* New interconnection added. Prosumers logic added, with consumption divided into domestic_prosumer_consumption, industrial_prosumer_consumption and other_consumption. The different consumption timeseries can be passed separately to the solver (through the consumption_file), or as percentages of the global consumption. 
+Config file example:
+```ini
+[PYOMO]
+problem=general_problem
+starting_day=2019-01-01 10:00:00
+verbose=true
+timesteps_number=50
+hours_per_timestep=1
+onshore_flag=true
+offshore_floating_flag=true
+offshore_foundation_flag=true
+solar_park_flag=true
+prosumer_flag=true
+battery_flag=true
+hydrogen_flag=true
+existing_interconnection_flag=false
+new_interconnection_flag=true
+```
 
 Branch: docker (2021-09-27)
 =================================
