@@ -88,7 +88,7 @@ def positive_lithium_storage_rule(model, t):
 
 
 def max_lithium_storage_rule(model, t):
-    """Constraint in energy"""
+    """Constraint in energy. Battery size must always be higher than stored energy"""
     return model.battery_size >= (
             - model.lithium_charging_efficiency * sum(model.lithium_net[:t + 1]) +
             (model.lithium_charging_efficiency - model.lithium_discharging_efficiency) *
@@ -103,14 +103,14 @@ def positive_hydrogen_storage_rule(model, t):
 
 
 def max_hydrogen_storage_rule(model, t):
-    """Constraint in energy"""
+    """Constraint in energy. Battery size must always be higher than stored energy"""
     return model.hydrogen_size * model.pci_h2 >= (
             model.hydrogen_charging_efficiency * sum(model.hydrogen_charging[:t + 1]) -
             model.hydrogen_discharging_efficiency * sum(model.hydrogen_discharging[:t + 1]))
 
 
 def lithium_energy_flow_rule(model, t):
-    """Constraint in energy"""
+    """Constraint in energy. Energy exiting the battery cannot be higher than the stored energy amount"""
     return model.lithium_net[t] * model.lithium_discharging_efficiency <= (
             - model.lithium_charging_efficiency * sum(model.lithium_net[:t]) +
             (model.lithium_charging_efficiency - model.lithium_discharging_efficiency) *
@@ -118,14 +118,15 @@ def lithium_energy_flow_rule(model, t):
 
 
 def hydrogen_energy_flow_rule(model, t):
-    """Constraint in energy"""
+    """Constraint in energy. Energy exiting the battery cannot be higher than the stored energy amount"""
     return model.hydrogen_discharging[t] * model.hydrogen_discharging_efficiency <= (
             model.hydrogen_charging_efficiency * sum(model.hydrogen_charging[:t]) -
             model.hydrogen_discharging_efficiency * sum(model.hydrogen_discharging[:t]))
 
 
 def lithium_discharge_cycle_rule(model, t):
-    """Constraint in energy"""
+    """Constraint in energy.
+    Total discharged amount in one day cannot be higher than full storage (constructor design rule)"""
     timesteps_day = int(24 / model.hours_per_timestep)
     return sum(model.lithium_auxiliary[t:t + timesteps_day]) <= model.battery_size
 
@@ -198,7 +199,7 @@ def positive_battery_domestic_prosumer_storage_rule(model, t):
 
 
 def max_battery_domestic_prosumer_storage_rule(model, t):
-    """Constraint in energy"""
+    """Constraint in energy. Battery size must always be higher than stored energy"""
     return model.battery_domestic_prosumer_size >= (
             - model.battery_prosumer_charging_efficiency * sum(model.battery_domestic_prosumer_net[:t + 1]) +
             (model.battery_prosumer_charging_efficiency - model.battery_prosumer_discharging_efficiency) *
@@ -206,7 +207,7 @@ def max_battery_domestic_prosumer_storage_rule(model, t):
 
 
 def battery_domestic_prosumer_energy_flow_rule(model, t):
-    """Constraint in energy"""
+    """Constraint in energy. Energy exiting the battery cannot be higher than the stored energy amount"""
     return model.battery_domestic_prosumer_net[t] * model.battery_prosumer_discharging_efficiency <= (
             - model.battery_prosumer_charging_efficiency * sum(model.battery_domestic_prosumer_net[:t]) +
             (model.battery_prosumer_charging_efficiency - model.battery_prosumer_discharging_efficiency) *
@@ -214,7 +215,8 @@ def battery_domestic_prosumer_energy_flow_rule(model, t):
 
 
 def battery_domestic_prosumer_discharge_cycle_rule(model, t):
-    """Constraint in energy"""
+    """Constraint in energy.
+    Total discharged amount in one day cannot be higher than full storage (constructor design rule)"""
     timesteps_day = int(24 / model.hours_per_timestep)
     return sum(model.battery_domestic_prosumer_auxiliary[
                t:t + timesteps_day]) <= model.battery_domestic_prosumer_size
@@ -345,7 +347,7 @@ def positive_battery_industrial_prosumer_storage_rule(model, t):
 
 
 def max_battery_industrial_prosumer_storage_rule(model, t):
-    """Constraint in energy"""
+    """Constraint in energy. Battery size must always be higher than stored energy"""
     return model.battery_industrial_prosumer_size >= (
             - model.battery_prosumer_charging_efficiency * sum(model.battery_industrial_prosumer_net[:t + 1]) +
             (model.battery_prosumer_charging_efficiency - model.battery_prosumer_discharging_efficiency) *
@@ -353,7 +355,7 @@ def max_battery_industrial_prosumer_storage_rule(model, t):
 
 
 def battery_industrial_prosumer_energy_flow_rule(model, t):
-    """Constraint in energy"""
+    """Constraint in energy. Energy exiting the battery cannot be higher than the stored energy amount"""
     return model.battery_industrial_prosumer_net[t] * model.battery_prosumer_discharging_efficiency <= (
             - model.battery_prosumer_charging_efficiency * sum(model.battery_industrial_prosumer_net[:t]) +
             (model.battery_prosumer_charging_efficiency - model.battery_prosumer_discharging_efficiency) *
@@ -361,7 +363,8 @@ def battery_industrial_prosumer_energy_flow_rule(model, t):
 
 
 def battery_industrial_prosumer_discharge_cycle_rule(model, t):
-    """Constraint in energy"""
+    """Constraint in energy.
+    Total discharged amount in one day cannot be higher than full storage (constructor design rule)"""
     timesteps_day = int(24 / model.hours_per_timestep)
     return sum(model.battery_industrial_prosumer_auxiliary[
                t:t + timesteps_day]) <= model.battery_industrial_prosumer_size
