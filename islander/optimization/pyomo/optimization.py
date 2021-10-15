@@ -8,7 +8,7 @@ from .save import get_table_results
 
 def solve_model(model, verbose=True):
     """
-    Solve the model using cbc solver. At the moment choosing the solver is not in the config options.
+    Solve the model using cbc solver. At the moment choosing the solver is not a config options.
     """
     print('Running model...')
     # SOLVER
@@ -130,7 +130,7 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
     """
     Returns the model after adding all the modules specified as inputs.
     Input .csv data are required. They can be all in the same file or all separated, but the names of the columns
-    MUST be: 'cons' (or 'domestic_cons', 'industrial_cons'), 'wind', 'temperature', 'irradiance'.
+    MUST be: 'cons' (or 'domestic_cons' and 'industrial_cons'), 'wind', 'temperature', 'irradiance'.
     """
     if hours_per_timestep <= 0:
         raise ValueError("hours_per_timestep should be a positive integer")

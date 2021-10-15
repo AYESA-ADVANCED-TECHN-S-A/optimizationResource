@@ -10,6 +10,11 @@ import json
 
 
 if __name__ == '__main__':
+    """
+    Entry point for the island (energy-hub) sizing optimization model. .csv files with input data are required.
+    A config file in .json format with all the specific is also required. 
+    Saves the sizing optimization results and operational results graphics in the specified path.
+    """
     start = time()
     # opts = get_opts_config(os.path.join('config', 'config_pyomo.ini'))
     opts = open(os.path.join('config', 'config_pyomo.json'))
