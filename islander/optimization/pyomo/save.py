@@ -120,6 +120,15 @@ def get_operational_results(model):
         model.table_of_operational_results.update({'New_net': disaggregate_hours([pyo.value(model.new_interconnection_net[t]) for t in
                                                                               model.timesteps_range],
                                                                              model.hours_per_timestep)})
+    if model.flags['ev'] is True:
+        model.table_of_operational_results.update(
+            {'EV_slow_charge': disaggregate_hours([pyo.value(model.ev_active_slow_charge_stations[t]) for t in
+                                            model.timesteps_range],
+                                           model.hours_per_timestep),
+             'EV_fast_charge': disaggregate_hours([pyo.value(model.ev_active_fast_charge_stations[t]) for t in
+                                                   model.timesteps_range],
+                                                  model.hours_per_timestep)
+             })
     return model
 
 
@@ -166,6 +175,10 @@ def get_sizing_results(model):
             {'P_max_offshore_foundation': [pyo.value(model.max_installed_offshore_foundation)]})
     if model.flags['new_interconnection'] is True:
         model.table_of_sizing_results.update(({'New_interconnection': [bool(pyo.value(model.new_interconnection_installed))]}))
+    if model.flags['ev'] is True:
+        model.table_of_sizing_results.update(
+            ({'EV_slow_charge_stations': [int(pyo.value(model.ev_total_slow_charge_stations))],
+              'EV_fast_charge_stations': [int(pyo.value(model.ev_total_fast_charge_stations))]}))
     return model
 
 

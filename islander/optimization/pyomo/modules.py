@@ -1,3 +1,7 @@
+import math
+
+import pandas as pd
+
 from islander.model.wind import get_wind_generation_parameter
 from islander.model.pv import get_power_pv_kw, get_intesity_short_circuit, \
     get_cell_temperature, get_voltage_open_circuit
@@ -558,8 +562,10 @@ def add_existing_interconnection(model, existing_interconnection_parameters):
     model.existing_interconnection_temp_net = pyo.Var(model.timesteps_range, within=pyo.Reals)
     model.existing_interconnection_net = [model.existing_interconnection_temp_net[t] for t in model.timesteps_range]
     # Constraint
-    model.existing_interconnection_constraint = pyo.Constraint(model.timesteps_range, rule=existing_interconnection_rule)
-    model.buy_more_than_you_sell = pyo.Constraint(expr=sum(model.existing_interconnection_net) >= 0.0)
+    model.existing_interconnection_constraint = pyo.Constraint(model.timesteps_range,
+                                                               rule=existing_interconnection_rule)
+    model.existing_interconnection_buy_more_than_you_sell = pyo.Constraint(
+        expr=sum(model.existing_interconnection_net) >= 0.0)
     # Addition to objective and consumption rule
     model.other_consumption_expr = [model.other_consumption_expr[t] - model.existing_interconnection_net[t]
                                     for t in model.timesteps_range]
@@ -585,12 +591,81 @@ def add_new_interconnection(model, new_interconnection_parameters):
     # Constraint
     model.new_interconnection_constraint_max = pyo.Constraint(model.timesteps_range, rule=new_interconnection_max_rule)
     model.new_interconnection_constraint_min = pyo.Constraint(model.timesteps_range, rule=new_interconnection_min_rule)
-    model.buy_more_than_you_sell = pyo.Constraint(expr=sum(model.new_interconnection_net) >= 0.0)
+    model.new_interconnection_buy_more_than_you_sell = pyo.Constraint(expr=sum(model.new_interconnection_net) >= 0.0)
     # Addition to objective and consumption rule
     model.other_consumption_expr = [model.other_consumption_expr[t] - model.new_interconnection_net[t]
                                     for t in model.timesteps_range]
     obj_expr = model.new_interconnection_net_cost * sum(model.new_interconnection_net) + \
                model.new_interconnection_installation_cost * model.new_interconnection_installed
+    if hasattr(model, 'obj_fun'):
+        obj_expr += model.obj_fun
+    model.obj_fun = obj_expr
+    return model
+
+
+def add_ev(model, ev_parameters):
+    """
+    Add parameters, variables and constraints to the model. Update consumption constraints and objective function.
+    """
+    # Parameter
+    model.ev_number_of_vehicles = [
+        model.ev_inhabitants_vehicles[t] + model.ev_tourists_vehicles[t] + model.ev_urban_services_vehicles[t] for t in
+        model.timesteps_range]
+    model.ev_population_density_limit = ev_parameters['population_density_limit']
+    model.inhabitant_vehicle_charging_percentage = max(0.0, math.atan(
+        model.population_density - model.ev_population_density_limit))
+    model.ev_battery_capacity = ev_parameters['battery_capacity']
+    model.ev_driving_discharge_power = ev_parameters['driving_discharge_power']
+    model.ev_slow_charge_max_power = ev_parameters['slow_charge_max_power']
+    model.ev_fast_charge_max_power = ev_parameters['fast_charge_max_power']
+    model.ev_already_installed_slow_charge_power = ev_parameters['already_installed_slow_charge_power']
+    model.ev_already_installed_fast_charge_power = ev_parameters['already_installed_fast_charge_power']
+
+    model.ev_slow_charge_installation_cost = ev_parameters['slow_charge_installation_cost']
+    model.ev_slow_charge_maintenance_cost = ev_parameters['slow_charge_maintenance_cost']
+    model.ev_fast_charge_installation_cost = ev_parameters['fast_charge_installation_cost']
+    model.ev_fast_charge_maintenance_cost = ev_parameters['fast_charge_maintenance_cost']
+
+    model.ev_slow_charge_station_installation_space = ev_parameters['slow_charge_station_installation_space']
+    model.ev_fast_charge_station_installation_space = ev_parameters['fast_charge_station_installation_space']
+    model.ev_total_charging_station_space = ev_parameters['total_charging_station_space']
+
+    # Variable
+    # model.ev_max_charge_power = pyo.Var(within=pyo.NonNegativeReals)
+    model.ev_total_slow_charge_stations = pyo.Var(within=pyo.NonNegativeIntegers)
+    model.ev_active_slow_charge_stations_temp = pyo.Var(model.timesteps_range, within=pyo.NonNegativeIntegers)
+    model.ev_active_slow_charge_stations = [model.ev_active_slow_charge_stations_temp[t] for t in model.timesteps_range]
+    model.ev_total_fast_charge_stations = pyo.Var(within=pyo.NonNegativeIntegers)
+    model.ev_active_fast_charge_stations_temp = pyo.Var(model.timesteps_range, within=pyo.NonNegativeIntegers)
+    model.ev_active_fast_charge_stations = [model.ev_active_fast_charge_stations_temp[t] for t in model.timesteps_range]
+
+    # Constraint
+    # model.ev_state_of_charge_upperbound_constraint = pyo.Constraint(model.timesteps_range, rule=ev_state_of_charge_upperbound_rule)
+    # model.ev_state_of_charge_lowerbound_constraint = pyo.Constraint(model.timesteps_range, rule=ev_state_of_charge_lowerbound_rule)
+    model.ev_charging_stations_constraint = pyo.Constraint(model.timesteps_range, rule=ev_charging_stations_rule)
+    model.ev_slow_charge_stations_constraint = pyo.Constraint(model.timesteps_range, rule=ev_slow_charge_stations_rule)
+    model.ev_fast_charge_stations_constraint = pyo.Constraint(model.timesteps_range, rule=ev_fast_charge_stations_rule)
+    model.ev_space_constraint = pyo.Constraint(
+        expr=model.ev_total_slow_charge_stations * model.ev_slow_charge_station_installation_space +
+             model.ev_total_fast_charge_stations * model.ev_fast_charge_station_installation_space <=
+             model.ev_total_charging_station_space)
+    model.ev_slow_charge_existing_installation_constraint = pyo.Constraint(
+        expr=model.ev_already_installed_slow_charge_power <= model.ev_total_slow_charge_stations)
+    model.ev_fast_charge_existing_installation_constraint = pyo.Constraint(
+        expr=model.ev_already_installed_fast_charge_power <= model.ev_total_fast_charge_stations)
+    # Addition to objective and consumption rule
+    model.other_consumption_expr = [
+        model.other_consumption_expr[t] + model.ev_slow_charge_max_power * model.ev_active_slow_charge_stations[
+            t] + model.ev_fast_charge_max_power * model.ev_active_fast_charge_stations[t]
+        for t in model.timesteps_range]
+    obj_expr = model.ev_slow_charge_installation_cost * (
+                model.ev_total_slow_charge_stations - model.ev_already_installed_slow_charge_power) + \
+               model.ev_fast_charge_installation_cost * (
+                           model.ev_total_fast_charge_stations - model.ev_already_installed_fast_charge_power) + \
+               model.ev_slow_charge_maintenance_cost * model.ev_slow_charge_max_power * sum(
+        model.ev_active_slow_charge_stations) + \
+               model.ev_fast_charge_maintenance_cost * model.ev_fast_charge_max_power * sum(
+        model.ev_active_fast_charge_stations)
     if hasattr(model, 'obj_fun'):
         obj_expr += model.obj_fun
     model.obj_fun = obj_expr
@@ -607,4 +682,5 @@ module_dict = {
     'onshore': add_onshore,
     'offshore_floating': add_offshore_floating,
     'offshore_foundation': add_offshore_foundation,
+    'ev': add_ev
 }

@@ -445,3 +445,37 @@ def industrial_prosumer2grid_max_power_rule_2(model, t):
     """Constraint in power"""
     return model.industrial_prosumer2grid_net[
                t] / model.hours_per_timestep <= model.prosumer2grid_max_power * model.number_of_industrial_prosumer_panels
+
+
+# def ev_state_of_charge_lowerbound_rule(model, t):
+#     """Constraint in energy. UNUSED"""
+#     return 0.0 <= model.ev_max_charge_power * model.ev_number_of_vehicles * sum(
+#         model.ev_charging_percentage[:t]) - model.ev_driving_discharge_power * model.ev_number_of_vehicles * sum(
+#         model.ev_driving_percentage[:t])
+#
+#
+# def ev_state_of_charge_upperbound_rule(model, t):
+#     """Constraint in energy. UNUSED"""
+#     return model.ev_slow_charge_max_power * sum(
+#         model.ev_active_slow_charge_stations[:t]) + model.ev_fast_charge_max_power * sum(
+#         model.ev_active_fast_charge_stations[:t]) <= model.ev_driving_discharge_power * sum([
+#         (model.ev_tourists_vehicles[i] + model.ev_urban_services_vehicles[i] + (
+#                     model.inhabitant_vehicle_charging_percentage * model.ev_inhabitants_vehicles[t])) *
+#         model.ev_driving_percentage[i] for i in
+#         range(t)]) + (model.ev_tourists_vehicles[t] + model.ev_urban_services_vehicles[t]) * model.ev_battery_capacity
+
+
+def ev_charging_stations_rule(model, t):
+    return model.ev_tourists_charging_percentage[t] * model.ev_tourists_vehicles[t] + \
+           model.ev_urban_services_charging_percentage[t] * model.ev_urban_services_vehicles[t] + \
+           model.ev_inhabitants_charging_percentage[t] * model.inhabitant_vehicle_charging_percentage * \
+           model.ev_inhabitants_vehicles[t] <= \
+           model.ev_active_slow_charge_stations[t] + model.ev_active_fast_charge_stations[t]
+
+
+def ev_slow_charge_stations_rule(model, t):
+    return model.ev_active_slow_charge_stations[t] <= model.ev_total_slow_charge_stations
+
+
+def ev_fast_charge_stations_rule(model, t):
+    return model.ev_active_fast_charge_stations[t] <= model.ev_total_fast_charge_stations
