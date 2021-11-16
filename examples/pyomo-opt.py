@@ -28,6 +28,7 @@ if __name__ == '__main__':
     model = get_model(starting_day=starting_day,
                       timesteps_number=timesteps_number,
                       hours_per_timestep=hours_per_timestep,
+                      population_density=opts["population_density"],
                       plot_input=opts["plot_input"],
                       onshore_flag=opts["onshore_flag"],
                       onshore_parameters=opts["onshore_parameters"],
@@ -47,10 +48,13 @@ if __name__ == '__main__':
                       existing_interconnection_parameters=opts["existing_interconnection_parameters"],
                       new_interconnection_flag=opts["new_interconnection_flag"],
                       new_interconnection_parameters=opts["new_interconnection_parameters"],
+                      ev_flag=opts['ev_flag'],
+                      ev_parameters=opts['ev_parameters'],
                       data_folder=opts["data_folder"],
                       consumption_file=opts["consumption_file"],
                       wind_file=opts["wind_file"],
                       temperature_irradiance_file=opts["temperature_irradiance_file"],
+                      transportation_percentages_file=opts['transportation_percentages_file'],
                       domestic_consumption_percentage=opts["domestic_consumption_percentage"],
                       industrial_consumption_percentage=opts["industrial_consumption_percentage"]
                       )
@@ -65,6 +69,7 @@ if __name__ == '__main__':
     save_operational_results(model=model,
                              starting_day=starting_day)
     end = time()
+
     elapsed_time = int(end - start)  # Seconds
     print('Elapsed time', str(datetime.timedelta(seconds=elapsed_time)))
     print('Characteristics of the model')

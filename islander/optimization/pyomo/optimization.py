@@ -28,6 +28,7 @@ def solve_model(model, verbose=True):
 def get_model(starting_day=pd.to_datetime('2019-01-01'),
               timesteps_number: int = 8760,
               hours_per_timestep=1,
+              population_density=160,
               plot_input=True,
               onshore_flag=True,
               onshore_parameters=dict(minimum_wind=5.0,
@@ -120,12 +121,29 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
               new_interconnection_parameters=dict(cable_size=10000.0,  # from Q&A
                                                   installation_cost=10000.0,
                                                   net_cost=0.05),  # from Q&A
+              ev_flag=True,
+              ev_parameters=dict(battery_capacity=60.0,
+                                 driving_discharge_power=12.0,
+                                 slow_charge_max_power=22.0,
+                                 fast_charge_max_power=80.0,
+                                 already_installed_slow_charge_power=2,
+                                 already_installed_fast_charge_power=1,
+                                 slow_charge_installation_cost=2.0,
+                                 slow_charge_maintenance_cost=0.1,
+                                 fast_charge_installation_cost=4.0,
+                                 fast_charge_maintenance_cost=0.1,
+                                 slow_charge_station_installation_space=0.5,
+                                 fast_charge_station_installation_space=0.5,
+                                 total_charging_station_space=50000,
+                                 population_density_limit=350),
               data_folder='data',
               consumption_file='consumption_hour.csv',
               domestic_consumption_percentage=0.2,
               industrial_consumption_percentage=0.3,
               wind_file='wind_50_hour.csv',
-              temperature_irradiance_file='temperature_irradiance_hour.csv'
+              temperature_irradiance_file='temperature_irradiance_hour.csv',
+              transportation_percentages_file='transportation_percentages.csv',
+              number_of_vehicles_file='number_of_vehicles.csv'
               ):
     """
     Returns the model after adding all the modules specified as inputs.
@@ -141,12 +159,15 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
     model.timesteps_number = timesteps_number
     model.timesteps_range = pyo.RangeSet(0, model.timesteps_number - 1)  # Behaviour similar to range
     model.hours_per_timestep = hours_per_timestep
+    model.population_density = population_density
     data_dict = load_data(starting_day=starting_day,
                           hours=timesteps_number * hours_per_timestep,
                           data_folder=data_folder,
                           consumption_file=consumption_file,
                           wind_file=wind_file,
                           temperature_irradiance_file=temperature_irradiance_file,
+                          transportation_percentages_file=transportation_percentages_file,
+                          number_of_vehicles_file=number_of_vehicles_file,
                           domestic_consumption_percentage=domestic_consumption_percentage,
                           industrial_consumption_percentage=industrial_consumption_percentage)
     model.wind_speed = data_dict['wind_speed']
@@ -164,6 +185,19 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
                                   for t in model.timesteps_range]
     assert len(model.consumption) == model.timesteps_number
 
+    model.ev_driving_percentage = cluster_hours_array(data_dict['driving_percentage'], model.hours_per_timestep)
+    model.ev_inhabitants_charging_percentage = cluster_hours_array(data_dict['inhabitants_charging_percentage'], model.hours_per_timestep)
+    model.ev_inhabitants_parked_percentage = cluster_hours_array(data_dict['inhabitants_parked_percentage'], model.hours_per_timestep)
+    model.ev_urban_services_charging_percentage = cluster_hours_array(data_dict['urban_services_charging_percentage'], model.hours_per_timestep)
+    model.ev_urban_services_parked_percentage = cluster_hours_array(data_dict['urban_services_parked_percentage'], model.hours_per_timestep)
+    model.ev_tourists_charging_percentage = cluster_hours_array(data_dict['tourists_charging_percentage'], model.hours_per_timestep)
+    model.ev_tourists_parked_percentage = cluster_hours_array(data_dict['tourists_parked_percentage'], model.hours_per_timestep)
+
+    model.ev_inhabitants_vehicles = cluster_hours_array(data_dict['inhabitants_vehicles'], model.hours_per_timestep)
+    model.ev_tourists_vehicles = cluster_hours_array(data_dict['tourists_vehicles'], model.hours_per_timestep)
+    model.ev_urban_services_vehicles = cluster_hours_array(data_dict['urban_services_vehicles'],
+                                                           model.hours_per_timestep)
+
     if plot_input is True:
         plot_input_data(consumption=model.consumption, wind_speed=model.wind_speed,
                         irradiance=model.irradiance, temperature=model.temperature)
@@ -178,7 +212,8 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
         'battery': battery_flag,
         'hydrogen': hydrogen_flag,
         'existing_interconnection': existing_interconnection_flag,
-        'new_interconnection': new_interconnection_flag
+        'new_interconnection': new_interconnection_flag,
+        'ev': ev_flag
     }
 
     model.parameters = {
@@ -190,7 +225,8 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
         'battery': battery_parameters,
         'hydrogen': hydrogen_parameters,
         'existing_interconnection': existing_interconnection_parameters,
-        'new_interconnection': new_interconnection_parameters
+        'new_interconnection': new_interconnection_parameters,
+        'ev': ev_parameters
     }
 
     # MODULES
