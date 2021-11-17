@@ -121,13 +121,16 @@ def load_irradiance(folder='data', file='temperature_irradiance_hour.csv'):
 def load_transportation_demand(folder='data', file='transportation_demand.csv', avg_charging_power=22.0, consumption_file='consumption_hour.csv',):
     df = pd.read_csv(os.path.join(folder, file),
                      sep=';', index_col='date', parse_dates=True)
-    if 'charging_percentage' in df.columns:
-        return df['driving_percentage'], df['charging_percentage']
     if 'inhabitants_charging_percentage' in df.columns:
-        return df['driving_percentage'], df['inhabitants_charging_percentage'], df[
-            'urban_services_charging_percentage'], df['tourists_charging_percentage']
+        return df
     else:
         charging_profiles = get_charging_profiles(avg_charging_power=avg_charging_power)
+        # inhabitants_charging_percentage = pd.Series(charging_profiles[0], index=df.index)
+        # urban_services_charging_percentage = pd.Series(charging_profiles[1], index=df.index)
+        # tourists_charging_percentage = pd.Series(charging_profiles[2], index=df.index)
+        # df['inhabitants_charging_percentage'] = inhabitants_charging_percentage.values
+        # df['urban_services_charging_percentage'] = urban_services_charging_percentage.values
+        # df['tourists_charging_percentage'] = tourists_charging_percentage.values
         df.insert(1, 'inhabitants_charging_percentage', np.array(charging_profiles[0][0]))
         df.insert(2, 'urban_services_charging_percentage', np.array(charging_profiles[1][0]))
         df.insert(3, 'tourists_charging_percentage', np.array(charging_profiles[2][0]))

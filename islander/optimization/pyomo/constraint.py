@@ -447,6 +447,87 @@ def industrial_prosumer2grid_max_power_rule_2(model, t):
                t] / model.hours_per_timestep <= model.prosumer2grid_max_power * model.number_of_industrial_prosumer_panels
 
 
+def existing_interconnection_auxiliary_1_rule(model, t):
+    """Constraint in power"""
+    return model.existing_interconnection_auxiliary[t] / model.hours_per_timestep - \
+           model.existing_interconnection_cable_size * model.existing_interconnection_boolean[t] <= 0.0
+
+
+def existing_interconnection_auxiliary_2_rule(model, t):
+    """Constraint in power"""
+    return - model.existing_interconnection_auxiliary[t] / model.hours_per_timestep \
+           - model.existing_interconnection_cable_size * model.existing_interconnection_boolean[t] <= 0.0
+
+
+def existing_interconnection_auxiliary_3_rule(model, t):
+    """Constraint in power"""
+    return - model.existing_interconnection_net[t] / model.hours_per_timestep + \
+           model.existing_interconnection_auxiliary[t] / model.hours_per_timestep + \
+           model.existing_interconnection_cable_size * model.existing_interconnection_boolean[
+               t] <= model.existing_interconnection_cable_size
+
+
+def existing_interconnection_auxiliary_4_rule(model, t):
+    """Constraint in power"""
+    return model.existing_interconnection_net[t] / model.hours_per_timestep - \
+           model.existing_interconnection_auxiliary[t] / model.hours_per_timestep + \
+           model.existing_interconnection_cable_size * model.existing_interconnection_boolean[
+               t] <= model.existing_interconnection_cable_size
+
+
+def existing_interconnection_auxiliary_5_rule(model, t):
+    """Constraint in power"""
+    return - model.existing_interconnection_net[t] / model.hours_per_timestep + \
+           model.existing_interconnection_cable_size * model.existing_interconnection_boolean[
+               t] <= model.existing_interconnection_cable_size
+
+
+def existing_interconnection_auxiliary_6_rule(model, t):
+    """Constraint in power"""
+    return model.existing_interconnection_net[t] / model.hours_per_timestep - model.existing_interconnection_cable_size * \
+           model.existing_interconnection_boolean[t] <= 0.0
+
+
+def new_interconnection_auxiliary_1_rule(model, t):
+    """Constraint in power"""
+    return model.new_interconnection_auxiliary[t] / model.hours_per_timestep - \
+           model.new_interconnection_cable_size * model.new_interconnection_boolean[t] <= 0.0
+
+
+def new_interconnection_auxiliary_2_rule(model, t):
+    """Constraint in power"""
+    return - model.new_interconnection_auxiliary[t] / model.hours_per_timestep \
+           - model.new_interconnection_cable_size * model.new_interconnection_boolean[t] <= 0.0
+
+
+def new_interconnection_auxiliary_3_rule(model, t):
+    """Constraint in power"""
+    return - model.new_interconnection_net[t] / model.hours_per_timestep + \
+           model.new_interconnection_auxiliary[t] / model.hours_per_timestep + \
+           model.new_interconnection_cable_size * model.new_interconnection_boolean[
+               t] <= model.new_interconnection_cable_size
+
+
+def new_interconnection_auxiliary_4_rule(model, t):
+    """Constraint in power"""
+    return model.new_interconnection_net[t] / model.hours_per_timestep - \
+           model.new_interconnection_auxiliary[t] / model.hours_per_timestep + \
+           model.new_interconnection_cable_size * model.new_interconnection_boolean[
+               t] <= model.new_interconnection_cable_size
+
+
+def new_interconnection_auxiliary_5_rule(model, t):
+    """Constraint in power"""
+    return - model.new_interconnection_net[t] / model.hours_per_timestep + \
+           model.new_interconnection_cable_size * model.new_interconnection_boolean[
+               t] <= model.new_interconnection_cable_size
+
+
+def new_interconnection_auxiliary_6_rule(model, t):
+    """Constraint in power"""
+    return model.new_interconnection_net[t] / model.hours_per_timestep - model.new_interconnection_cable_size * \
+           model.new_interconnection_boolean[t] <= 0.0
+
 # def ev_state_of_charge_lowerbound_rule(model, t):
 #     """Constraint in energy. UNUSED"""
 #     return 0.0 <= model.ev_max_charge_power * model.ev_number_of_vehicles * sum(

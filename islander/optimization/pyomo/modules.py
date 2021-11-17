@@ -558,18 +558,39 @@ def add_existing_interconnection(model, existing_interconnection_parameters):
     # Parameter
     model.existing_interconnection_cable_size = existing_interconnection_parameters['cable_size']
     model.existing_interconnection_net_cost = existing_interconnection_parameters['net_cost']
+    model.existing_interconnection_operational_penalization_cost = existing_interconnection_parameters[
+        'operational_penalization_cost']
     # Variable
     model.existing_interconnection_temp_net = pyo.Var(model.timesteps_range, within=pyo.Reals)
     model.existing_interconnection_net = [model.existing_interconnection_temp_net[t] for t in model.timesteps_range]
+    model.temp_existing_interconnection_auxiliary = pyo.Var(model.timesteps_range, within=pyo.NonNegativeReals)
+    model.existing_interconnection_boolean = pyo.Var(model.timesteps_range, within=pyo.Boolean)
+    model.existing_interconnection_auxiliary = [model.temp_existing_interconnection_auxiliary[t] for t in
+                                                model.timesteps_range]
     # Constraint
     model.existing_interconnection_constraint = pyo.Constraint(model.timesteps_range,
                                                                rule=existing_interconnection_rule)
     model.existing_interconnection_buy_more_than_you_sell = pyo.Constraint(
         expr=sum(model.existing_interconnection_net) >= 0.0)
+
+    model.existing_interconnection_auxiliary_1_constraint = pyo.Constraint(model.timesteps_range,
+                                                                           rule=existing_interconnection_auxiliary_1_rule)
+    model.existing_interconnection_auxiliary_2_constraint = pyo.Constraint(model.timesteps_range,
+                                                                           rule=existing_interconnection_auxiliary_2_rule)
+    model.existing_interconnection_auxiliary_3_constraint = pyo.Constraint(model.timesteps_range,
+                                                                           rule=existing_interconnection_auxiliary_3_rule)
+    model.existing_interconnection_auxiliary_4_constraint = pyo.Constraint(model.timesteps_range,
+                                                                           rule=existing_interconnection_auxiliary_4_rule)
+    model.existing_interconnection_auxiliary_5_constraint = pyo.Constraint(model.timesteps_range,
+                                                                           rule=existing_interconnection_auxiliary_5_rule)
+    model.existing_interconnection_auxiliary_6_constraint = pyo.Constraint(model.timesteps_range,
+                                                                           rule=existing_interconnection_auxiliary_6_rule)
     # Addition to objective and consumption rule
     model.other_consumption_expr = [model.other_consumption_expr[t] - model.existing_interconnection_net[t]
                                     for t in model.timesteps_range]
-    obj_expr = model.existing_interconnection_net_cost * sum(model.existing_interconnection_net)
+    obj_expr = model.existing_interconnection_net_cost * sum(
+        model.existing_interconnection_net) + model.existing_interconnection_operational_penalization_cost * (
+                       2 * sum(model.existing_interconnection_auxiliary) + sum(model.existing_interconnection_net))
     if hasattr(model, 'obj_fun'):
         obj_expr += model.obj_fun
     model.obj_fun = obj_expr
@@ -584,19 +605,38 @@ def add_new_interconnection(model, new_interconnection_parameters):
     model.new_interconnection_cable_size = new_interconnection_parameters['cable_size']
     model.new_interconnection_net_cost = new_interconnection_parameters['net_cost']
     model.new_interconnection_installation_cost = new_interconnection_parameters['installation_cost']
+    model.new_interconnection_operational_penalization_cost = new_interconnection_parameters['operational_penalization_cost']
     # Variable
     model.new_interconnection_installed = pyo.Var(within=pyo.Boolean)
     model.new_interconnection_temp_net = pyo.Var(model.timesteps_range, within=pyo.Reals)
     model.new_interconnection_net = [model.new_interconnection_temp_net[t] for t in model.timesteps_range]
+    model.temp_new_interconnection_auxiliary = pyo.Var(model.timesteps_range, within=pyo.NonNegativeReals)
+    model.new_interconnection_boolean = pyo.Var(model.timesteps_range, within=pyo.Boolean)
+    model.new_interconnection_auxiliary = [model.temp_new_interconnection_auxiliary[t] for t in model.timesteps_range]
     # Constraint
     model.new_interconnection_constraint_max = pyo.Constraint(model.timesteps_range, rule=new_interconnection_max_rule)
     model.new_interconnection_constraint_min = pyo.Constraint(model.timesteps_range, rule=new_interconnection_min_rule)
     model.new_interconnection_buy_more_than_you_sell = pyo.Constraint(expr=sum(model.new_interconnection_net) >= 0.0)
+
+    model.new_interconnection_auxiliary_1_constraint = pyo.Constraint(model.timesteps_range,
+                                                                      rule=new_interconnection_auxiliary_1_rule)
+    model.new_interconnection_auxiliary_2_constraint = pyo.Constraint(model.timesteps_range,
+                                                                      rule=new_interconnection_auxiliary_2_rule)
+    model.new_interconnection_auxiliary_3_constraint = pyo.Constraint(model.timesteps_range,
+                                                                      rule=new_interconnection_auxiliary_3_rule)
+    model.new_interconnection_auxiliary_4_constraint = pyo.Constraint(model.timesteps_range,
+                                                                      rule=new_interconnection_auxiliary_4_rule)
+    model.new_interconnection_auxiliary_5_constraint = pyo.Constraint(model.timesteps_range,
+                                                                      rule=new_interconnection_auxiliary_5_rule)
+    model.new_interconnection_auxiliary_6_constraint = pyo.Constraint(model.timesteps_range,
+                                                                      rule=new_interconnection_auxiliary_6_rule)
     # Addition to objective and consumption rule
     model.other_consumption_expr = [model.other_consumption_expr[t] - model.new_interconnection_net[t]
                                     for t in model.timesteps_range]
     obj_expr = model.new_interconnection_net_cost * sum(model.new_interconnection_net) + \
-               model.new_interconnection_installation_cost * model.new_interconnection_installed
+               model.new_interconnection_installation_cost * model.new_interconnection_installed + \
+               model.new_interconnection_operational_penalization_cost * (
+                           2 * sum(model.new_interconnection_auxiliary) + sum(model.new_interconnection_net))
     if hasattr(model, 'obj_fun'):
         obj_expr += model.obj_fun
     model.obj_fun = obj_expr
@@ -659,9 +699,9 @@ def add_ev(model, ev_parameters):
             t] + model.ev_fast_charge_max_power * model.ev_active_fast_charge_stations[t]
         for t in model.timesteps_range]
     obj_expr = model.ev_slow_charge_installation_cost * (
-                model.ev_total_slow_charge_stations - model.ev_already_installed_slow_charge_power) + \
+            model.ev_total_slow_charge_stations - model.ev_already_installed_slow_charge_power) + \
                model.ev_fast_charge_installation_cost * (
-                           model.ev_total_fast_charge_stations - model.ev_already_installed_fast_charge_power) + \
+                       model.ev_total_fast_charge_stations - model.ev_already_installed_fast_charge_power) + \
                model.ev_slow_charge_maintenance_cost * model.ev_slow_charge_max_power * sum(
         model.ev_active_slow_charge_stations) + \
                model.ev_fast_charge_maintenance_cost * model.ev_fast_charge_max_power * sum(
