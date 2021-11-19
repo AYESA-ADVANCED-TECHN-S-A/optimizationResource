@@ -34,8 +34,9 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
               onshore_parameters=dict(minimum_wind=5.0,
                                       optimal_wind=18.91,
                                       maximum_wind=34.0,
-                                      initial_installed_onshore_power=0.0,
-                                      onshore_installation_cost=0.02,
+                                      single_turbine_power=1800.0,
+                                      initial_installed_turbines=2,
+                                      onshore_installation_cost=360000.0,
                                       onshore_maintenance_cost=0.001,
                                       onshore_installation_space=0.1,
                                       total_onshore_space=10000.0),
@@ -43,8 +44,9 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
               offshore_floating_parameters=dict(minimum_wind=5.0,
                                                 optimal_wind=18.91,
                                                 maximum_wind=34.0,
-                                                initial_installed_offshore_floating_power=0.0,
-                                                offshore_floating_installation_cost=0.03,
+                                                single_turbine_power=1800.0,
+                                                initial_installed_turbines=0,
+                                                offshore_floating_installation_cost=540000.0,
                                                 offshore_floating_maintenance_cost=0.004,
                                                 offshore_floating_installation_space=0.1,
                                                 total_offshore_floating_space=10000.0),
@@ -52,8 +54,9 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
               offshore_foundation_parameters=dict(minimum_wind=5.0,
                                                   optimal_wind=18.91,
                                                   maximum_wind=34.0,
-                                                  initial_installed_offshore_foundation_power=0.0,
-                                                  offshore_foundation_installation_cost=0.04,
+                                                  single_turbine_power=1800.0,
+                                                  initial_installed_turbines=0,
+                                                  offshore_foundation_installation_cost=720000.0,
                                                   offshore_foundation_maintenance_cost=0.003,
                                                   offshore_foundation_installation_space=0.1,
                                                   total_offshore_foundation_space=10000.0),
@@ -188,12 +191,18 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
     assert len(model.consumption) == model.timesteps_number
 
     model.ev_driving_percentage = cluster_hours_array(data_dict['driving_percentage'], model.hours_per_timestep)
-    model.ev_inhabitants_charging_percentage = cluster_hours_array(data_dict['inhabitants_charging_percentage'], model.hours_per_timestep)
-    model.ev_inhabitants_parked_percentage = cluster_hours_array(data_dict['inhabitants_parked_percentage'], model.hours_per_timestep)
-    model.ev_urban_services_charging_percentage = cluster_hours_array(data_dict['urban_services_charging_percentage'], model.hours_per_timestep)
-    model.ev_urban_services_parked_percentage = cluster_hours_array(data_dict['urban_services_parked_percentage'], model.hours_per_timestep)
-    model.ev_tourists_charging_percentage = cluster_hours_array(data_dict['tourists_charging_percentage'], model.hours_per_timestep)
-    model.ev_tourists_parked_percentage = cluster_hours_array(data_dict['tourists_parked_percentage'], model.hours_per_timestep)
+    model.ev_inhabitants_charging_percentage = cluster_hours_array(data_dict['inhabitants_charging_percentage'],
+                                                                   model.hours_per_timestep)
+    model.ev_inhabitants_parked_percentage = cluster_hours_array(data_dict['inhabitants_parked_percentage'],
+                                                                 model.hours_per_timestep)
+    model.ev_urban_services_charging_percentage = cluster_hours_array(data_dict['urban_services_charging_percentage'],
+                                                                      model.hours_per_timestep)
+    model.ev_urban_services_parked_percentage = cluster_hours_array(data_dict['urban_services_parked_percentage'],
+                                                                    model.hours_per_timestep)
+    model.ev_tourists_charging_percentage = cluster_hours_array(data_dict['tourists_charging_percentage'],
+                                                                model.hours_per_timestep)
+    model.ev_tourists_parked_percentage = cluster_hours_array(data_dict['tourists_parked_percentage'],
+                                                              model.hours_per_timestep)
 
     model.ev_inhabitants_vehicles = cluster_hours_array(data_dict['inhabitants_vehicles'], model.hours_per_timestep)
     model.ev_tourists_vehicles = cluster_hours_array(data_dict['tourists_vehicles'], model.hours_per_timestep)

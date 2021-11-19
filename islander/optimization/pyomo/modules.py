@@ -20,6 +20,8 @@ def add_offshore_floating(model, offshore_floating_parameters):
     model.offshore_floating_maintenance_cost = offshore_floating_parameters['offshore_floating_maintenance_cost']
     model.offshore_floating_installation_space = offshore_floating_parameters['offshore_floating_installation_space']
     model.total_offshore_floating_space = offshore_floating_parameters['total_offshore_floating_space']
+    model.single_offshore_floating_turbine_power = offshore_floating_parameters['single_turbine_power']
+    model.initial_installed_offshore_floating_turbines = offshore_floating_parameters['initial_installed_turbines']
     model.offshore_floating_coefficient = np.array([
         get_wind_generation_parameter(wind_speed=model.wind_speed[i],
                                       minimum_wind=offshore_floating_parameters['minimum_wind'],
@@ -31,24 +33,25 @@ def add_offshore_floating(model, offshore_floating_parameters):
                                                                  model.hours_per_timestep)
     assert len(model.windmill_offshore_floating_power) == model.timesteps_number
     # Variables
-    model.max_installed_offshore_floating = pyo.Var(within=pyo.NonNegativeReals)
+    model.number_of_offshore_floating_turbines = pyo.Var(within=pyo.NonNegativeIntegers)
     # Constraints
     # Constraint in power
     model.offshore_floating_constraint = pyo.Constraint(
-        expr=offshore_floating_parameters['initial_installed_offshore_floating_power'] <=
-             model.max_installed_offshore_floating)
+        expr=model.initial_installed_offshore_floating_turbines <=
+             model.number_of_offshore_floating_turbines)
     # Constraint in power
     model.offshore_floating_space_constraint = pyo.Constraint(
-        expr=model.offshore_floating_installation_space * model.max_installed_offshore_floating <= model.total_offshore_floating_space)
+        expr=model.offshore_floating_installation_space * model.number_of_offshore_floating_turbines <= model.total_offshore_floating_space)
     # Addition to objective and consumption rule
     model.other_consumption_expr = [
         model.other_consumption_expr[t] - model.windmill_offshore_floating_power[
-            t] * model.max_installed_offshore_floating
+            t] * model.number_of_offshore_floating_turbines * model.single_offshore_floating_turbine_power
         for t in model.timesteps_range]
     # installation + O&M
-    obj_expr = model.offshore_floating_installation_cost * model.max_installed_offshore_floating + \
-               model.offshore_floating_maintenance_cost * model.max_installed_offshore_floating * \
-               sum(model.windmill_offshore_floating_power)
+    obj_expr = model.offshore_floating_installation_cost * (
+            model.number_of_offshore_floating_turbines - model.initial_installed_offshore_floating_turbines) * model.single_offshore_floating_turbine_power + \
+               model.offshore_floating_maintenance_cost * model.number_of_offshore_floating_turbines * \
+               sum(model.windmill_offshore_floating_power) * model.single_offshore_floating_turbine_power
     if hasattr(model, 'obj_fun'):
         obj_expr += model.obj_fun
     model.obj_fun = obj_expr
@@ -60,41 +63,42 @@ def add_offshore_foundation(model, offshore_foundation_parameters):
     Add variables, constraints and parameters to the model. Update consumption constraints and objective function.
     """
     # Parameters
-    model.offshore_foundation_installation_cost = offshore_foundation_parameters[
-        'offshore_foundation_installation_cost']
+    model.offshore_foundation_installation_cost = offshore_foundation_parameters['offshore_foundation_installation_cost']
     model.offshore_foundation_maintenance_cost = offshore_foundation_parameters['offshore_foundation_maintenance_cost']
-    model.offshore_foundation_installation_space = offshore_foundation_parameters[
-        'offshore_foundation_installation_space']
+    model.offshore_foundation_installation_space = offshore_foundation_parameters['offshore_foundation_installation_space']
     model.total_offshore_foundation_space = offshore_foundation_parameters['total_offshore_foundation_space']
-    model.offshore_foundation_coefficient = np.array([get_wind_generation_parameter(
-        wind_speed=model.wind_speed[i],
-        minimum_wind=offshore_foundation_parameters['minimum_wind'],
-        optimal_wind=offshore_foundation_parameters['optimal_wind'],
-        maximum_wind=offshore_foundation_parameters['maximum_wind']) for i in range(
-        model.timesteps_number * model.hours_per_timestep)])
+    model.single_offshore_foundation_turbine_power = offshore_foundation_parameters['single_turbine_power']
+    model.initial_installed_offshore_foundation_turbines = offshore_foundation_parameters['initial_installed_turbines']
+    model.offshore_foundation_coefficient = np.array([
+        get_wind_generation_parameter(wind_speed=model.wind_speed[i],
+                                      minimum_wind=offshore_foundation_parameters['minimum_wind'],
+                                      optimal_wind=offshore_foundation_parameters['optimal_wind'],
+                                      maximum_wind=offshore_foundation_parameters['maximum_wind'])
+        for i in range(model.timesteps_number * model.hours_per_timestep)])
     windmill_offshore_foundation_power = model.offshore_foundation_coefficient * model.wind_speed
     model.windmill_offshore_foundation_power = cluster_hours_array(windmill_offshore_foundation_power,
-                                                                   model.hours_per_timestep)
+                                                                 model.hours_per_timestep)
     assert len(model.windmill_offshore_foundation_power) == model.timesteps_number
     # Variables
-    model.max_installed_offshore_foundation = pyo.Var(within=pyo.NonNegativeReals)
+    model.number_of_offshore_foundation_turbines = pyo.Var(within=pyo.NonNegativeIntegers)
     # Constraints
     # Constraint in power
     model.offshore_foundation_constraint = pyo.Constraint(
-        expr=offshore_foundation_parameters['initial_installed_offshore_foundation_power'] <=
-             model.max_installed_offshore_foundation)
+        expr=model.initial_installed_offshore_foundation_turbines <=
+             model.number_of_offshore_foundation_turbines)
     # Constraint in power
     model.offshore_foundation_space_constraint = pyo.Constraint(
-        expr=model.offshore_foundation_installation_space * model.max_installed_offshore_foundation <= model.total_offshore_foundation_space)
+        expr=model.offshore_foundation_installation_space * model.number_of_offshore_foundation_turbines <= model.total_offshore_foundation_space)
     # Addition to objective and consumption rule
     model.other_consumption_expr = [
         model.other_consumption_expr[t] - model.windmill_offshore_foundation_power[
-            t] * model.max_installed_offshore_foundation
+            t] * model.number_of_offshore_foundation_turbines * model.single_offshore_foundation_turbine_power
         for t in model.timesteps_range]
     # installation + O&M
-    obj_expr = model.offshore_foundation_installation_cost * model.max_installed_offshore_foundation + \
-               model.offshore_foundation_maintenance_cost * model.max_installed_offshore_foundation * \
-               sum(model.windmill_offshore_foundation_power)
+    obj_expr = model.offshore_foundation_installation_cost * (
+            model.number_of_offshore_foundation_turbines - model.initial_installed_offshore_foundation_turbines) * model.single_offshore_foundation_turbine_power + \
+               model.offshore_foundation_maintenance_cost * model.number_of_offshore_foundation_turbines * \
+               sum(model.windmill_offshore_foundation_power) * model.single_offshore_foundation_turbine_power
     if hasattr(model, 'obj_fun'):
         obj_expr += model.obj_fun
     model.obj_fun = obj_expr
@@ -110,6 +114,8 @@ def add_onshore(model, onshore_parameters):
     model.onshore_maintenance_cost = onshore_parameters['onshore_maintenance_cost']
     model.onshore_installation_space = onshore_parameters['onshore_installation_space']
     model.total_onshore_space = onshore_parameters['total_onshore_space']
+    model.single_onshore_turbine_power = onshore_parameters['single_turbine_power']
+    model.initial_installed_onshore_turbines = onshore_parameters['initial_installed_turbines']
     model.onshore_coefficient = np.array([get_wind_generation_parameter(wind_speed=model.wind_speed[i],
                                                                         minimum_wind=onshore_parameters['minimum_wind'],
                                                                         optimal_wind=onshore_parameters['optimal_wind'],
@@ -119,22 +125,24 @@ def add_onshore(model, onshore_parameters):
     model.windmill_onshore_power = cluster_hours_array(windmill_onshore_power, model.hours_per_timestep)
     assert len(model.windmill_onshore_power) == model.timesteps_number
     # Variables
-    model.max_installed_onshore = pyo.Var(within=pyo.NonNegativeReals)
+    model.number_of_onshore_turbines = pyo.Var(within=pyo.NonNegativeIntegers)
     # Constraints
     # Constraint in power
     model.onshore_constraint = pyo.Constraint(
-        expr=onshore_parameters['initial_installed_onshore_power'] <=
-             model.max_installed_onshore)
+        expr=model.initial_installed_onshore_turbines <=
+             model.number_of_onshore_turbines)
     # Constraint in space
     model.onshore_space_constraint = pyo.Constraint(
-        expr=model.onshore_installation_space * model.max_installed_onshore <= model.total_onshore_space)
+        expr=model.onshore_installation_space * model.number_of_onshore_turbines <= model.total_onshore_space)
     # Addition to objective and consumption rule
     model.other_consumption_expr = [
-        model.other_consumption_expr[t] - model.windmill_onshore_power[t] * model.max_installed_onshore
+        model.other_consumption_expr[t] - model.windmill_onshore_power[
+            t] * model.number_of_onshore_turbines * model.single_onshore_turbine_power
         for t in model.timesteps_range]
     # installation + O&M
-    obj_expr = model.onshore_installation_cost * model.max_installed_onshore + \
-               model.onshore_maintenance_cost * model.max_installed_onshore * \
+    obj_expr = model.onshore_installation_cost * (
+            model.number_of_onshore_turbines - model.initial_installed_onshore_turbines) + \
+               model.onshore_maintenance_cost * model.number_of_onshore_turbines * model.single_onshore_turbine_power * \
                sum(model.windmill_onshore_power)
     if hasattr(model, 'obj_fun'):
         obj_expr += model.obj_fun
@@ -176,6 +184,7 @@ def add_solar_park(model, solar_park_parameters):
     model.solar_park_maintenance_cost = solar_park_parameters['solar_park_maintenance_cost']
     model.solar_park_installation_space = solar_park_parameters['solar_park_installation_space']
     model.total_solar_park_space = solar_park_parameters['total_solar_park_space']
+    model.solar_park_initial_installed_panels = solar_park_parameters['initial_installed_panels']
     power_park_panel_FF = model.solar_park_FF * model.solar_park_V_oc_std * \
                           model.solar_park_I_sc_std * 10 ** - 3  # Conversion from W to kW
     # Variables
@@ -183,7 +192,7 @@ def add_solar_park(model, solar_park_parameters):
     # Constraints
     upper_bound_park = int(model.total_solar_park_space / model.solar_park_installation_space)
     model.solar_park_constraint = pyo.Constraint(
-        expr=pyo.inequality(solar_park_parameters['initial_installed_panels'],
+        expr=pyo.inequality(model.solar_park_initial_installed_panels,
                             model.number_of_park_panels,
                             upper_bound_park))
     # Addition to objective and consumption rules
@@ -191,7 +200,8 @@ def add_solar_park(model, solar_park_parameters):
         model.other_consumption_expr[t] - model.pv_park_generation[t] * model.number_of_park_panels
         for t in model.timesteps_range]
     # installation + O&M
-    obj_expr = model.solar_park_installation_cost * model.number_of_park_panels * power_park_panel_FF + \
+    obj_expr = model.solar_park_installation_cost * (
+            model.number_of_park_panels - model.solar_park_initial_installed_panels) * power_park_panel_FF + \
                model.solar_park_maintenance_cost * model.number_of_park_panels * sum(model.pv_park_generation)
     if hasattr(model, 'obj_fun'):
         obj_expr += model.obj_fun
@@ -605,7 +615,8 @@ def add_new_interconnection(model, new_interconnection_parameters):
     model.new_interconnection_cable_size = new_interconnection_parameters['cable_size']
     model.new_interconnection_net_cost = new_interconnection_parameters['net_cost']
     model.new_interconnection_installation_cost = new_interconnection_parameters['installation_cost']
-    model.new_interconnection_operational_penalization_cost = new_interconnection_parameters['operational_penalization_cost']
+    model.new_interconnection_operational_penalization_cost = new_interconnection_parameters[
+        'operational_penalization_cost']
     # Variable
     model.new_interconnection_installed = pyo.Var(within=pyo.Boolean)
     model.new_interconnection_temp_net = pyo.Var(model.timesteps_range, within=pyo.Reals)
@@ -636,7 +647,7 @@ def add_new_interconnection(model, new_interconnection_parameters):
     obj_expr = model.new_interconnection_net_cost * sum(model.new_interconnection_net) + \
                model.new_interconnection_installation_cost * model.new_interconnection_installed + \
                model.new_interconnection_operational_penalization_cost * (
-                           2 * sum(model.new_interconnection_auxiliary) + sum(model.new_interconnection_net))
+                       2 * sum(model.new_interconnection_auxiliary) + sum(model.new_interconnection_net))
     if hasattr(model, 'obj_fun'):
         obj_expr += model.obj_fun
     model.obj_fun = obj_expr

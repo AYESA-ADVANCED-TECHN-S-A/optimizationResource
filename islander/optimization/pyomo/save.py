@@ -98,33 +98,36 @@ def get_operational_results(model):
     if model.flags['onshore'] is True:
         model.table_of_operational_results.update({'Onshore_generation':
                                                        disaggregate_hours(np.array(model.windmill_onshore_power)
-                                                                          * pyo.value(model.max_installed_onshore),
+                                                                          * pyo.value(
+                                                           model.number_of_onshore_turbines) * model.single_onshore_turbine_power,
                                                                           model.hours_per_timestep)})
     if model.flags['offshore_floating'] is True:
         model.table_of_operational_results.update({'Offshore_floating_generation':
             disaggregate_hours(
                 np.array(model.windmill_offshore_floating_power) *
-                pyo.value(model.max_installed_offshore_floating),
+                pyo.value(model.number_of_offshore_floating_turbines) * model.single_offshore_floating_turbine_power,
                 model.hours_per_timestep)})
     if model.flags['offshore_foundation'] is True:
         model.table_of_operational_results.update({'Offshore_foundation_generation':
             disaggregate_hours(
-                np.array(model.windmill_offshore_foundation_power)
-                * pyo.value(
-                    model.max_installed_offshore_foundation), model.hours_per_timestep)})
+                np.array(model.windmill_offshore_foundation_power) *
+                pyo.value(model.number_of_offshore_foundation_turbines) * model.single_offshore_foundation_turbine_power,
+                model.hours_per_timestep)})
     if model.flags['existing_interconnection'] is True:
-        model.table_of_operational_results.update({'Existing_net': disaggregate_hours([pyo.value(model.existing_interconnection_net[t]) for t in
-                                                                              model.timesteps_range],
-                                                                             model.hours_per_timestep)})
+        model.table_of_operational_results.update(
+            {'Existing_net': disaggregate_hours([pyo.value(model.existing_interconnection_net[t]) for t in
+                                                 model.timesteps_range],
+                                                model.hours_per_timestep)})
     if model.flags['new_interconnection'] is True:
-        model.table_of_operational_results.update({'New_net': disaggregate_hours([pyo.value(model.new_interconnection_net[t]) for t in
-                                                                              model.timesteps_range],
-                                                                             model.hours_per_timestep)})
+        model.table_of_operational_results.update(
+            {'New_net': disaggregate_hours([pyo.value(model.new_interconnection_net[t]) for t in
+                                            model.timesteps_range],
+                                           model.hours_per_timestep)})
     if model.flags['ev'] is True:
         model.table_of_operational_results.update(
             {'EV_slow_charge': disaggregate_hours([pyo.value(model.ev_active_slow_charge_stations[t]) for t in
-                                            model.timesteps_range],
-                                           model.hours_per_timestep),
+                                                   model.timesteps_range],
+                                                  model.hours_per_timestep),
              'EV_fast_charge': disaggregate_hours([pyo.value(model.ev_active_fast_charge_stations[t]) for t in
                                                    model.timesteps_range],
                                                   model.hours_per_timestep)
@@ -166,15 +169,16 @@ def get_sizing_results(model):
             'number_of_industrial_prosumer_panels': [pyo.value(model.number_of_industrial_prosumer_panels)]
         })
     if model.flags['onshore'] is True:
-        model.table_of_sizing_results.update({'P_max_onshore': [pyo.value(model.max_installed_onshore)]})
+        model.table_of_sizing_results.update({'Number_of_onshore_turbines': [pyo.value(model.number_of_onshore_turbines)]})
     if model.flags['offshore_floating'] is True:
         model.table_of_sizing_results.update(
-            {'P_max_offshore_floating': [pyo.value(model.max_installed_offshore_floating)]})
+            {'Number_of_offshore_floating_turbines': [pyo.value(model.number_of_offshore_floating_turbines)]})
     if model.flags['offshore_foundation'] is True:
         model.table_of_sizing_results.update(
-            {'P_max_offshore_foundation': [pyo.value(model.max_installed_offshore_foundation)]})
+            {'Number_of_offshore_foundation_turbines': [pyo.value(model.number_of_offshore_foundation_turbines)]})
     if model.flags['new_interconnection'] is True:
-        model.table_of_sizing_results.update(({'New_interconnection': [bool(pyo.value(model.new_interconnection_installed))]}))
+        model.table_of_sizing_results.update(
+            ({'New_interconnection': [bool(pyo.value(model.new_interconnection_installed))]}))
     if model.flags['ev'] is True:
         model.table_of_sizing_results.update(
             ({'EV_slow_charge_stations': [int(pyo.value(model.ev_total_slow_charge_stations))],
