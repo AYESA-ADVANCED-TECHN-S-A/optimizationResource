@@ -6,15 +6,14 @@ import pyomo.environ as pyo
 from .save import get_table_results
 
 
-def solve_model(model, verbose=True):
+def solve_model(model, solver='cplex', verbose=True):
     """
-    Solve the model using cbc solver. At the moment choosing the solver is not a config options.
+    Solve the model.
     """
     print('Running model...')
-    # SOLVER
-    # opt = pyo.SolverFactory('mindtpy')
-    # results = opt.solve(model, mip_solver='glpk', nlp_solver='ipopt', tee=True)
-    opt = pyo.SolverFactory('cbc')
+    if solver == 'cplex':
+        import cplex
+    opt = pyo.SolverFactory(solver)
     results = opt.solve(model, tee=verbose)
     print('Finish!')
     # results.write()
@@ -98,7 +97,7 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
                                       lithium_self_consumption_coeff=0.99,
                                       lithium_min_power=-50000000.0,
                                       lithium_max_power=50000000.0,
-                                      battery_installation_cost=0.002,
+                                      battery_installation_cost=295.75,  # from Q&A
                                       battery_maintenance_cost=0.0,
                                       battery_installation_space=0.0228,  # from Q&A
                                       total_battery_space=10000.0),

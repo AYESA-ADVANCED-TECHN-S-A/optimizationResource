@@ -8,7 +8,6 @@ from time import time
 import datetime
 import json
 
-
 if __name__ == '__main__':
     """
     Entry point for the island (energy-hub) sizing optimization model. .csv files with input data are required.
@@ -59,7 +58,7 @@ if __name__ == '__main__':
                       industrial_consumption_percentage=opts["industrial_consumption_percentage"]
                       )
     # Solve the model and obtain  the results
-    model, results = solve_model(model=model, verbose=opts["verbose"])
+    model, results = solve_model(model=model, solver=opts["solver"], verbose=opts["verbose"])
     # Plot the results
     plot_operational_results(model=model, starting_hour=starting_day.date())
     # Save the sizing solution
@@ -77,4 +76,3 @@ if __name__ == '__main__':
     print('Variables of the model =', model.statistics.number_of_variables)
     print('Constraints of the model =', model.statistics.number_of_constraints)
     print('Objectives of the model =', model.statistics.number_of_objectives)
-

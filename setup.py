@@ -21,7 +21,7 @@ setup(
               'islander.util',
     ],
     zip_safe=False,
-    install_requires=['numpy',
+    install_requires=['numpy==1.21.0',
                       'pandas',
                       'matplotlib',
                       'scipy',
