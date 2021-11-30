@@ -63,9 +63,11 @@ def add_offshore_foundation(model, offshore_foundation_parameters):
     Add variables, constraints and parameters to the model. Update consumption constraints and objective function.
     """
     # Parameters
-    model.offshore_foundation_installation_cost = offshore_foundation_parameters['offshore_foundation_installation_cost']
+    model.offshore_foundation_installation_cost = offshore_foundation_parameters[
+        'offshore_foundation_installation_cost']
     model.offshore_foundation_maintenance_cost = offshore_foundation_parameters['offshore_foundation_maintenance_cost']
-    model.offshore_foundation_installation_space = offshore_foundation_parameters['offshore_foundation_installation_space']
+    model.offshore_foundation_installation_space = offshore_foundation_parameters[
+        'offshore_foundation_installation_space']
     model.total_offshore_foundation_space = offshore_foundation_parameters['total_offshore_foundation_space']
     model.single_offshore_foundation_turbine_power = offshore_foundation_parameters['single_turbine_power']
     model.initial_installed_offshore_foundation_turbines = offshore_foundation_parameters['initial_installed_turbines']
@@ -77,7 +79,7 @@ def add_offshore_foundation(model, offshore_foundation_parameters):
         for i in range(model.timesteps_number * model.hours_per_timestep)])
     windmill_offshore_foundation_power = model.offshore_foundation_coefficient * model.wind_speed
     model.windmill_offshore_foundation_power = cluster_hours_array(windmill_offshore_foundation_power,
-                                                                 model.hours_per_timestep)
+                                                                   model.hours_per_timestep)
     assert len(model.windmill_offshore_foundation_power) == model.timesteps_number
     # Variables
     model.number_of_offshore_foundation_turbines = pyo.Var(within=pyo.NonNegativeIntegers)
@@ -664,7 +666,7 @@ def add_ev(model, ev_parameters):
         model.timesteps_range]
     model.ev_population_density_limit = ev_parameters['population_density_limit']
     model.inhabitant_vehicle_charging_percentage = max(0.0, math.atan(
-        model.population_density - model.ev_population_density_limit))
+        model.population_density - model.ev_population_density_limit / model.population_density))
     model.ev_battery_capacity = ev_parameters['battery_capacity']
     model.ev_driving_discharge_power = ev_parameters['driving_discharge_power']
     model.ev_slow_charge_max_power = ev_parameters['slow_charge_max_power']
@@ -707,7 +709,9 @@ def add_ev(model, ev_parameters):
     # Addition to objective and consumption rule
     model.other_consumption_expr = [
         model.other_consumption_expr[t] + model.ev_slow_charge_max_power * model.ev_active_slow_charge_stations[
-            t] + model.ev_fast_charge_max_power * model.ev_active_fast_charge_stations[t]
+            t] + model.ev_fast_charge_max_power * model.ev_active_fast_charge_stations[t] + (
+                    1.0 - model.inhabitant_vehicle_charging_percentage) * model.inhabitant_vehicle_charging_percentage * \
+        model.ev_inhabitants_vehicles[t] * model.ev_slow_charge_max_power
         for t in model.timesteps_range]
     obj_expr = model.ev_slow_charge_installation_cost * (
             model.ev_total_slow_charge_stations - model.ev_already_installed_slow_charge_power) + \
