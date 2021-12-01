@@ -60,22 +60,20 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
                                                   offshore_foundation_installation_space=0.1,
                                                   total_offshore_foundation_space=10000.0),
               solar_park_flag=True,
-              solar_park_parameters=dict(I_sc_std=10,  # Per 1000 W/m2 irradiance
-                                         V_oc_std=100,  # Per 25ºC
-                                         T_onc=20,  # Nominal Temperature
-                                         FF=0.8,  # Form Factor
-                                         A=1.0,
+              solar_park_parameters=dict(panel_peak_power=0.25,  # kW
+                                         guaranteed_minimum_performance=0.8,
+                                         lifespan_years=25,
+                                         stc_irradiance=1000.0,
                                          initial_installed_panels=0,
                                          solar_park_installation_cost=0.01,
                                          solar_park_maintenance_cost=0.1,
                                          solar_park_installation_space=0.1,
                                          total_solar_park_space=10000.0),
               prosumer_flag=True,
-              prosumer_parameters=dict(I_sc_std=10,  # Per 1000 W/m2 irradiance
-                                       V_oc_std=100,  # Per 25ºC
-                                       T_onc=20,  # Nominal Temperature
-                                       FF=0.8,  # Form Factor
-                                       A=1.0,
+              prosumer_parameters=dict(panel_peak_power=0.25,  # kW
+                                       guaranteed_minimum_performance=0.8,
+                                       lifespan_years=25,
+                                       stc_irradiance=1000.0,
                                        initial_installed_panels=0,
                                        battery_prosumer_charging_efficiency=0.7,
                                        battery_prosumer_discharging_efficiency=1.0 / 0.9,
@@ -260,12 +258,7 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
     # OBJECTIVE
     model.obj = pyo.Objective(expr=model.obj_fun, sense=pyo.minimize)
 
-    if solar_park_flag is True:
-        model.eta = []
-        for t in model.timesteps_range:
-            if model.irradiance[t] > 1.0:
-                model.eta.append((model.pv_park_generation[t] / model.hours_per_timestep)
-                                 / (model.irradiance[t] * model.solar_park_A))
+    # LOG
     print('Characteristics of the model')
     model.compute_statistics()
     print('Variables of the model =', model.statistics.number_of_variables)
