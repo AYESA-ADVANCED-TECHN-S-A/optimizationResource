@@ -82,14 +82,15 @@ def lithium_auxiliary_6_rule(model, t):
 
 def positive_lithium_storage_rule(model, t):
     """Constraint in energy. SoC must be nonnegative at every timestep"""
-    return (- model.lithium_charging_efficiency * sum(model.lithium_net[:t + 1]) +
-            (model.lithium_charging_efficiency - model.lithium_discharging_efficiency) *
-            sum(model.lithium_auxiliary[:t + 1])) >= 0.0
+    return model.lithium_initial_stored_energy + (- model.lithium_charging_efficiency * sum(model.lithium_net[:t + 1]) +
+                                                  (
+                                                          model.lithium_charging_efficiency - model.lithium_discharging_efficiency) *
+                                                  sum(model.lithium_auxiliary[:t + 1])) >= 0.0
 
 
 def max_lithium_storage_rule(model, t):
     """Constraint in energy. Battery size must always be higher than stored energy"""
-    return model.battery_size >= (
+    return model.battery_size >= model.lithium_initial_stored_energy + (
             - model.lithium_charging_efficiency * sum(model.lithium_net[:t + 1]) +
             (model.lithium_charging_efficiency - model.lithium_discharging_efficiency) *
             sum(model.lithium_auxiliary[:t + 1]))
@@ -111,7 +112,7 @@ def max_hydrogen_storage_rule(model, t):
 
 def lithium_energy_flow_rule(model, t):
     """Constraint in energy. Energy exiting the battery cannot be higher than the stored energy amount"""
-    return model.lithium_net[t] * model.lithium_discharging_efficiency <= (
+    return model.lithium_net[t] * model.lithium_discharging_efficiency <= model.lithium_initial_stored_energy + (
             - model.lithium_charging_efficiency * sum(model.lithium_net[:t]) +
             (model.lithium_charging_efficiency - model.lithium_discharging_efficiency) *
             sum(model.lithium_auxiliary[:t]))
@@ -224,7 +225,8 @@ def battery_domestic_prosumer_discharge_cycle_rule(model, t):
 
 def battery_domestic_prosumer_max_power_rule_1(model, t):
     """Constraint in power"""
-    return model.battery_prosumer_min_power * model.number_of_domestic_prosumer_panels <= \
+    return model.battery_prosumer_min_power * (
+            model.domestic_prosumer_installed_power / model.solar_prosumer_panel_peak_power) <= \
            model.battery_domestic_prosumer_net[
                t] / model.hours_per_timestep
 
@@ -232,7 +234,8 @@ def battery_domestic_prosumer_max_power_rule_1(model, t):
 def battery_domestic_prosumer_max_power_rule_2(model, t):
     """Constraint in power"""
     return model.battery_domestic_prosumer_net[
-               t] / model.hours_per_timestep <= model.battery_prosumer_max_power * model.number_of_domestic_prosumer_panels
+               t] / model.hours_per_timestep <= model.battery_prosumer_max_power * (
+                   model.domestic_prosumer_installed_power / model.solar_prosumer_panel_peak_power)
 
 
 def domestic_prosumer2grid_upperbound_constraint_rule(model, t):
@@ -288,14 +291,17 @@ def domestic_prosumer2grid_auxiliary_6_rule(model, t):
 
 def domestic_prosumer2grid_max_power_rule_1(model, t):
     """Constraint in power"""
-    return model.prosumer2grid_min_power * model.number_of_domestic_prosumer_panels <= model.domestic_prosumer2grid_net[
-        t] / model.hours_per_timestep
+    return model.prosumer2grid_min_power * (
+            model.domestic_prosumer_installed_power / model.solar_prosumer_panel_peak_power) <= \
+           model.domestic_prosumer2grid_net[
+               t] / model.hours_per_timestep
 
 
 def domestic_prosumer2grid_max_power_rule_2(model, t):
     """Constraint in power"""
     return model.domestic_prosumer2grid_net[
-               t] / model.hours_per_timestep <= model.prosumer2grid_max_power * model.number_of_domestic_prosumer_panels
+               t] / model.hours_per_timestep <= model.prosumer2grid_max_power * (
+                   model.domestic_prosumer_installed_power / model.solar_prosumer_panel_peak_power)
 
 
 def battery_industrial_prosumer_auxiliary_1_rule(model, t):
@@ -372,7 +378,8 @@ def battery_industrial_prosumer_discharge_cycle_rule(model, t):
 
 def battery_industrial_prosumer_max_power_rule_1(model, t):
     """Constraint in power"""
-    return model.battery_prosumer_min_power * model.number_of_industrial_prosumer_panels <= \
+    return model.battery_prosumer_min_power * (
+            model.industrial_prosumer_installed_power / model.solar_prosumer_panel_peak_power) <= \
            model.battery_industrial_prosumer_net[
                t] / model.hours_per_timestep
 
@@ -380,7 +387,8 @@ def battery_industrial_prosumer_max_power_rule_1(model, t):
 def battery_industrial_prosumer_max_power_rule_2(model, t):
     """Constraint in power"""
     return model.battery_industrial_prosumer_net[
-               t] / model.hours_per_timestep <= model.battery_prosumer_max_power * model.number_of_industrial_prosumer_panels
+               t] / model.hours_per_timestep <= model.battery_prosumer_max_power * (
+                   model.industrial_prosumer_installed_power / model.solar_prosumer_panel_peak_power)
 
 
 def industrial_prosumer2grid_upperbound_constraint_rule(model, t):
@@ -436,7 +444,8 @@ def industrial_prosumer2grid_auxiliary_6_rule(model, t):
 
 def industrial_prosumer2grid_max_power_rule_1(model, t):
     """Constraint in power"""
-    return model.prosumer2grid_min_power * model.number_of_industrial_prosumer_panels <= \
+    return model.prosumer2grid_min_power * (
+                model.industrial_prosumer_installed_power / model.solar_prosumer_panel_peak_power) <= \
            model.industrial_prosumer2grid_net[
                t] / model.hours_per_timestep
 
@@ -444,7 +453,8 @@ def industrial_prosumer2grid_max_power_rule_1(model, t):
 def industrial_prosumer2grid_max_power_rule_2(model, t):
     """Constraint in power"""
     return model.industrial_prosumer2grid_net[
-               t] / model.hours_per_timestep <= model.prosumer2grid_max_power * model.number_of_industrial_prosumer_panels
+               t] / model.hours_per_timestep <= model.prosumer2grid_max_power * (
+                       model.industrial_prosumer_installed_power / model.solar_prosumer_panel_peak_power)
 
 
 def existing_interconnection_auxiliary_1_rule(model, t):
@@ -484,7 +494,8 @@ def existing_interconnection_auxiliary_5_rule(model, t):
 
 def existing_interconnection_auxiliary_6_rule(model, t):
     """Constraint in power"""
-    return model.existing_interconnection_net[t] / model.hours_per_timestep - model.existing_interconnection_cable_size * \
+    return model.existing_interconnection_net[
+               t] / model.hours_per_timestep - model.existing_interconnection_cable_size * \
            model.existing_interconnection_boolean[t] <= 0.0
 
 
@@ -527,6 +538,7 @@ def new_interconnection_auxiliary_6_rule(model, t):
     """Constraint in power"""
     return model.new_interconnection_net[t] / model.hours_per_timestep - model.new_interconnection_cable_size * \
            model.new_interconnection_boolean[t] <= 0.0
+
 
 # def ev_state_of_charge_lowerbound_rule(model, t):
 #     """Constraint in energy. UNUSED"""

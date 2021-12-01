@@ -1,3 +1,4 @@
+import math
 import os
 import numpy as np
 import pandas as pd
@@ -31,11 +32,11 @@ def get_operational_results(model):
                 model.lithium_auxiliary[i]) * (
                             model.lithium_charging_efficiency - model.lithium_discharging_efficiency))
                 for i in model.timesteps_range], model.hours_per_timestep),
-            'Battery_level': np.repeat([(
+            'Battery_level': np.repeat([model.lithium_initial_stored_energy + (
                     - model.lithium_charging_efficiency * sum([pyo.value(model.lithium_net[i]) for i in range(t)]) + (
                     model.lithium_charging_efficiency - model.lithium_discharging_efficiency) * sum(
                 [pyo.value(model.lithium_auxiliary[i]) for i in range(t)])) for t in model.timesteps_range],
-                model.hours_per_timestep)})
+                                       model.hours_per_timestep)})
     if model.flags['hydrogen'] is True:
         model.table_of_operational_results.update({'Hydrogen_operation': disaggregate_hours([(
                 pyo.value(model.hydrogen_charging[i]) - pyo.value(model.hydrogen_discharging[i])) for i in
@@ -57,17 +58,17 @@ def get_operational_results(model):
                                         model.hours_per_timestep)})
     if model.flags['solar_park'] is True:
         model.table_of_operational_results.update({'Solar_park_generation': disaggregate_hours([
-            model.pv_park_generation[i] * pyo.value(model.number_of_park_panels) for i in
+            model.pv_park_generation_coefficient[i] * pyo.value(model.solar_park_installed_power) for i in
             model.timesteps_range], model.hours_per_timestep)})
         print("Solar gen length: " + str(len(model.table_of_operational_results['Solar_park_generation'])))
         print("Timesteps_number: " + str(model.timesteps_number))
     if model.flags['prosumer'] is True:
         model.table_of_operational_results.update({'Solar_domestic_prosumer_generation': disaggregate_hours([
-            model.solar_prosumer_generation[i] * pyo.value(model.number_of_domestic_prosumer_panels)
+            model.solar_prosumer_generation_coefficient[i] * pyo.value(model.domestic_prosumer_installed_power)
             for i in
             model.timesteps_range], model.hours_per_timestep),
             'Solar_industrial_prosumer_generation': disaggregate_hours([
-                model.solar_prosumer_generation[i] * pyo.value(model.number_of_industrial_prosumer_panels)
+                model.solar_prosumer_generation_coefficient[i] * pyo.value(model.industrial_prosumer_installed_power)
                 for i in
                 model.timesteps_range], model.hours_per_timestep),
             'Domestic_prosumer_battery_level': np.repeat([(
@@ -111,7 +112,8 @@ def get_operational_results(model):
         model.table_of_operational_results.update({'Offshore_foundation_generation':
             disaggregate_hours(
                 np.array(model.windmill_offshore_foundation_power) *
-                pyo.value(model.number_of_offshore_foundation_turbines) * model.single_offshore_foundation_turbine_power,
+                pyo.value(
+                    model.number_of_offshore_foundation_turbines) * model.single_offshore_foundation_turbine_power,
                 model.hours_per_timestep)})
     if model.flags['existing_interconnection'] is True:
         model.table_of_operational_results.update(
@@ -153,23 +155,24 @@ def get_sizing_results(model):
                                              )
     if model.flags['solar_park'] is True:
         model.table_of_sizing_results.update({
-            'ղ_PV': [sum(model.eta) / float(len(model.eta))],
-            'P_max_solar_park': [
-                model.solar_park_I_sc_std * model.solar_park_V_oc_std * model.solar_park_FF * pyo.value(
-                    model.number_of_park_panels) * 10 ** -3],  # 10**-3 to convert from W to kW
-            'number_of_solar_panels': [pyo.value(model.number_of_park_panels)]})
+            'P_max_solar_park': [pyo.value(model.solar_park_installed_power)],
+            'number_of_solar_panels': [
+                math.ceil(pyo.value(model.solar_park_installed_power) / model.solar_panel_peak_power)]})
     if model.flags['prosumer'] is True:
         model.table_of_sizing_results.update({'P_max_solar_domestic_prosumer': [
-            model.solar_prosumer_I_sc_std * model.solar_prosumer_V_oc_std * model.solar_prosumer_FF * pyo.value(
-                model.number_of_domestic_prosumer_panels) * 10 ** -3],  # 10**-3 to convert from W to kW
-            'number_of_domestic_prosumer_panels': [pyo.value(model.number_of_domestic_prosumer_panels)],
+            pyo.value(model.domestic_prosumer_installed_power)],
+            'number_of_domestic_prosumer_panels': [
+                math.ceil(pyo.value(model.domestic_prosumer_installed_power) / model.solar_prosumer_panel_peak_power)],
+            'domestic_prosumer_battery_size': [pyo.value(model.battery_domestic_prosumer_size)],
             'P_max_solar_industrial_prosumer': [
-                model.solar_prosumer_I_sc_std * model.solar_prosumer_V_oc_std * model.solar_prosumer_FF * pyo.value(
-                    model.number_of_industrial_prosumer_panels) * 10 ** -3],  # 10**-3 to convert from W to kW
-            'number_of_industrial_prosumer_panels': [pyo.value(model.number_of_industrial_prosumer_panels)]
+            pyo.value(model.industrial_prosumer_installed_power)],
+            'number_of_industrial_prosumer_panels': [
+                math.ceil(pyo.value(model.industrial_prosumer_installed_power) / model.solar_prosumer_panel_peak_power)],
+            'industrial_prosumer_battery_size': [pyo.value(model.battery_industrial_prosumer_size)],
         })
     if model.flags['onshore'] is True:
-        model.table_of_sizing_results.update({'Number_of_onshore_turbines': [pyo.value(model.number_of_onshore_turbines)]})
+        model.table_of_sizing_results.update(
+            {'Number_of_onshore_turbines': [pyo.value(model.number_of_onshore_turbines)]})
     if model.flags['offshore_floating'] is True:
         model.table_of_sizing_results.update(
             {'Number_of_offshore_floating_turbines': [pyo.value(model.number_of_offshore_floating_turbines)]})
