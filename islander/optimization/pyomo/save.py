@@ -99,21 +99,19 @@ def get_operational_results(model):
     if model.flags['onshore'] is True:
         model.table_of_operational_results.update({'Onshore_generation':
                                                        disaggregate_hours(np.array(model.windmill_onshore_power)
-                                                                          * pyo.value(
-                                                           model.number_of_onshore_turbines) * model.single_onshore_turbine_power,
+                                                                          * pyo.value(model.onshore_installed_power),
                                                                           model.hours_per_timestep)})
     if model.flags['offshore_floating'] is True:
         model.table_of_operational_results.update({'Offshore_floating_generation':
             disaggregate_hours(
                 np.array(model.windmill_offshore_floating_power) *
-                pyo.value(model.number_of_offshore_floating_turbines) * model.single_offshore_floating_turbine_power,
+                pyo.value(model.offshore_floating_installed_power),
                 model.hours_per_timestep)})
     if model.flags['offshore_foundation'] is True:
         model.table_of_operational_results.update({'Offshore_foundation_generation':
             disaggregate_hours(
                 np.array(model.windmill_offshore_foundation_power) *
-                pyo.value(
-                    model.number_of_offshore_foundation_turbines) * model.single_offshore_foundation_turbine_power,
+                pyo.value(model.offshore_foundation_installed_power),
                 model.hours_per_timestep)})
     if model.flags['existing_interconnection'] is True:
         model.table_of_operational_results.update(
@@ -165,20 +163,23 @@ def get_sizing_results(model):
                 math.ceil(pyo.value(model.domestic_prosumer_installed_power) / model.solar_prosumer_panel_peak_power)],
             'domestic_prosumer_battery_size': [pyo.value(model.battery_domestic_prosumer_size)],
             'P_max_solar_industrial_prosumer': [
-            pyo.value(model.industrial_prosumer_installed_power)],
+                pyo.value(model.industrial_prosumer_installed_power)],
             'number_of_industrial_prosumer_panels': [
-                math.ceil(pyo.value(model.industrial_prosumer_installed_power) / model.solar_prosumer_panel_peak_power)],
+                math.ceil(
+                    pyo.value(model.industrial_prosumer_installed_power) / model.solar_prosumer_panel_peak_power)],
             'industrial_prosumer_battery_size': [pyo.value(model.battery_industrial_prosumer_size)],
         })
     if model.flags['onshore'] is True:
         model.table_of_sizing_results.update(
-            {'Number_of_onshore_turbines': [pyo.value(model.number_of_onshore_turbines)]})
+            {'Number_of_onshore_turbines': [math.ceil(pyo.value(model.onshore_installed_power) / model.single_onshore_turbine_power)]})
     if model.flags['offshore_floating'] is True:
         model.table_of_sizing_results.update(
-            {'Number_of_offshore_floating_turbines': [pyo.value(model.number_of_offshore_floating_turbines)]})
+            {'Number_of_offshore_floating_turbines': [math.ceil(
+                pyo.value(model.offshore_floating_installed_power) / model.single_offshore_floating_turbine_power)]})
     if model.flags['offshore_foundation'] is True:
         model.table_of_sizing_results.update(
-            {'Number_of_offshore_foundation_turbines': [pyo.value(model.number_of_offshore_foundation_turbines)]})
+            {'Number_of_offshore_foundation_turbines': [math.ceil(
+                pyo.value(model.offshore_foundation_installed_power) / model.single_offshore_foundation_turbine_power)]})
     if model.flags['new_interconnection'] is True:
         model.table_of_sizing_results.update(
             ({'New_interconnection': [bool(pyo.value(model.new_interconnection_installed))]}))
