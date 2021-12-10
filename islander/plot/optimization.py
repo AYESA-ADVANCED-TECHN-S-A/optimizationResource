@@ -49,6 +49,12 @@ def plot_operational_results(model, starting_hour,
     if model.flags['solar_park'] is True:
         pv_park_generation = model.table_of_operational_results['Solar_park_generation']
         plt.plot(pv_park_generation, label='pv park')
+    if model.flags['simplified_prosumer'] is True:
+        simplified_prosumer_solar_generation = model.table_of_operational_results[
+            'Simplified_prosumer_solar_generation']
+        plt.plot(simplified_prosumer_solar_generation, label='spros_sol_gen')
+        simplified_prosumer_battery_level = model.table_of_operational_results['Simplified_prosumer_battery_level']
+        plt.plot(simplified_prosumer_battery_level, label='spros_battery')
     if model.flags['prosumer'] is True:
         solar_domestic_prosumer_generation = model.table_of_operational_results['Solar_domestic_prosumer_generation']
         plt.plot(solar_domestic_prosumer_generation, label='sol_domestic_gen')
@@ -196,8 +202,10 @@ def plot_ev_results(model, starting_hour,
     hours_per_timestep = model.hours_per_timestep
 
     plt.figure('ev')
-    plt.plot(driving_percentage * (ev_tourists_vehicles + ev_urban_services_vehicles + ev_inhabitants_vehicles), label='driving')
-    plt.plot(inhabitants_charging_percentage * model.inhabitant_vehicle_charging_percentage * ev_inhabitants_vehicles, label='inhabitants_charging')
+    plt.plot(driving_percentage * (ev_tourists_vehicles + ev_urban_services_vehicles + ev_inhabitants_vehicles),
+             label='driving')
+    plt.plot(inhabitants_charging_percentage * model.inhabitant_vehicle_charging_percentage * ev_inhabitants_vehicles,
+             label='inhabitants_charging')
     plt.plot(urban_services_charging_percentage * ev_urban_services_vehicles, label='urban_services_charging')
     plt.plot(tourists_charging_percentage * ev_tourists_vehicles, label='tourists_charging')
     # plt.plot(general_parked_percentage * (ev_tourists_vehicles + ev_urban_services_vehicles), label='parked')

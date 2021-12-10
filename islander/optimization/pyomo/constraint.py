@@ -572,3 +572,78 @@ def ev_slow_charge_stations_rule(model, t):
 
 def ev_fast_charge_stations_rule(model, t):
     return model.ev_active_fast_charge_stations[t] <= model.ev_total_fast_charge_stations
+
+
+def simplified_prosumer_auxiliary_1_rule(model, t):
+    """Constraint in power"""
+    return model.simplified_prosumer_auxiliary[t] / model.hours_per_timestep - \
+           model.battery_simplified_prosumer_max_power * model.simplified_prosumer_boolean[t] <= 0.0
+
+
+def simplified_prosumer_auxiliary_2_rule(model, t):
+    """Constraint in power"""
+    return - model.simplified_prosumer_auxiliary[t] / model.hours_per_timestep \
+           + model.battery_simplified_prosumer_min_power * model.simplified_prosumer_boolean[t] <= 0.0
+
+
+def simplified_prosumer_auxiliary_3_rule(model, t):
+    """Constraint in power"""
+    return - model.simplified_prosumer_net[t] / model.hours_per_timestep + \
+           model.simplified_prosumer_auxiliary[t] / model.hours_per_timestep - \
+           model.battery_simplified_prosumer_min_power * model.simplified_prosumer_boolean[t] <= - model.battery_simplified_prosumer_min_power
+
+
+def simplified_prosumer_auxiliary_4_rule(model, t):
+    """Constraint in power"""
+    return model.simplified_prosumer_net[t] / model.hours_per_timestep - \
+           model.simplified_prosumer_auxiliary[t] / model.hours_per_timestep + \
+           model.battery_simplified_prosumer_max_power * model.simplified_prosumer_boolean[t] <= model.battery_simplified_prosumer_max_power
+
+
+def simplified_prosumer_auxiliary_5_rule(model, t):
+    """Constraint in power"""
+    return - model.simplified_prosumer_net[t] / model.hours_per_timestep - \
+           model.battery_simplified_prosumer_min_power * model.simplified_prosumer_boolean[t] <= - model.battery_simplified_prosumer_min_power
+
+
+def simplified_prosumer_auxiliary_6_rule(model, t):
+    """Constraint in power"""
+    return model.simplified_prosumer_net[t] / model.hours_per_timestep - model.battery_simplified_prosumer_max_power * model.simplified_prosumer_boolean[t] <= 0.0
+
+
+def positive_simplified_prosumer_storage_rule(model, t):
+    """Constraint in energy. SoC must be nonnegative at every timestep"""
+    return model.simplified_prosumer_initial_stored_energy + (- model.battery_simplified_prosumer_charging_efficiency * sum(model.simplified_prosumer_net[:t + 1]) +
+                                                  (
+                                                          model.battery_simplified_prosumer_charging_efficiency - model.battery_simplified_prosumer_discharging_efficiency) *
+                                                  sum(model.simplified_prosumer_auxiliary[:t + 1])) >= 0.0
+
+
+def max_simplified_prosumer_storage_rule(model, t):
+    """Constraint in energy. Battery size must always be higher than stored energy"""
+    return model.simplified_prosumer_battery_size >= model.simplified_prosumer_initial_stored_energy + (
+            - model.battery_simplified_prosumer_charging_efficiency * sum(model.simplified_prosumer_net[:t + 1]) +
+            (model.battery_simplified_prosumer_charging_efficiency - model.battery_simplified_prosumer_discharging_efficiency) *
+            sum(model.simplified_prosumer_auxiliary[:t + 1]))
+
+
+def simplified_prosumer_max_power_rule(model, t):
+    """Constraint in power"""
+    return pyo.inequality(model.battery_simplified_prosumer_min_power,
+                          model.simplified_prosumer_net[t] / model.hours_per_timestep,
+                          model.battery_simplified_prosumer_max_power)
+
+
+def simplified_prosumer_energy_flow_rule(model, t):
+    """Constraint in energy. Energy exiting the battery cannot be higher than the stored energy amount"""
+    return model.simplified_prosumer_net[t] * model.battery_simplified_prosumer_discharging_efficiency <= model.simplified_prosumer_initial_stored_energy + (
+            - model.battery_simplified_prosumer_charging_efficiency * sum(model.simplified_prosumer_net[:t]) +
+            (model.battery_simplified_prosumer_charging_efficiency - model.battery_simplified_prosumer_discharging_efficiency) *
+            sum(model.simplified_prosumer_auxiliary[:t]))
+
+
+def simplified_prosumer_discharge_cycle_rule(model, t):
+    """Constraint in energy.
+    Total discharged amount in one day cannot be higher than full storage (constructor design rule)"""
+    timesteps_day = int(24 / model.hours_per_timestep)
+    return sum(model.simplified_prosumer_auxiliary[t:t + timesteps_day]) <= model.battery_size

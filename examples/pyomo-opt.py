@@ -39,6 +39,8 @@ if __name__ == '__main__':
                       solar_park_parameters=opts["solar_park_parameters"],
                       prosumer_flag=opts["prosumer_flag"],
                       prosumer_parameters=opts["prosumer_parameters"],
+                      simplified_prosumer_flag=opts["simplified_prosumer_flag"],
+                      simplified_prosumer_parameters=opts["simplified_prosumer_parameters"],
                       battery_flag=opts["battery_flag"],
                       battery_parameters=opts["battery_parameters"],
                       hydrogen_flag=opts["hydrogen_flag"],
