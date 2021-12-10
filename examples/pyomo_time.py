@@ -1,3 +1,5 @@
+import json
+
 from islander.optimization.pyomo.optimization import get_model, solve_model
 from islander.plot.time import plot_pyomo_time
 from islander.util.config import get_opts_config
@@ -10,16 +12,18 @@ import datetime as dt
 
 
 if __name__ == '__main__':
-    opts = get_opts_config(os.path.join('config', 'config_pyomo.ini'))
-    starting_day = pd.to_datetime(opts.starting_day)
-    start = opts.start_timesteps
-    end = opts.end_timesteps
-    step = opts.step_timesteps
-    hours_per_timestep = 1
-    print('Timesteps_number to start =', start)
-    print('Timesteps_number to end =', end)
-    print('Timesteps step =', step)
-    print('inteconnection ' + str(opts.interconnection_flag))
+    opts = open(os.path.join('config', 'config_pyomo.json'))
+    opts = json.load(opts)
+    starting_day = pd.to_datetime(opts["starting_day"])
+    timesteps_number = opts["timesteps_number"]
+    hours_per_timestep = opts["hours_per_timestep"]
+    start = opts["start_timesteps"]
+    end = opts["end_timesteps"]
+    step = opts["step_timesteps"]
+    print('Timesteps_number to start = ', start)
+    print('Timesteps_number to end = ', end)
+    print('Timesteps step = ', step)
+#    print('inteconnection ' + str(opts.interconnection_flag))
     elapsed_list = list()
     timesteps_list = list()
     try:
@@ -31,21 +35,40 @@ if __name__ == '__main__':
             model = get_model(starting_day=starting_day,
                               timesteps_number=timesteps_number,
                               hours_per_timestep=hours_per_timestep,
-                              plot_input=False,
-                              onshore_flag=opts.onshore_flag,
-                              offshore_floating_flag=opts.offshore_floating_flag,
-                              offshore_foundation_flag=opts.offshore_foundation_flag,
-                              solar_park_flag=opts.solar_park_flag,
-                              prosumer_flag=opts.prosumer_flag,
-                              battery_flag=opts.battery_flag,
-                              hydrogen_flag=opts.hydrogen_flag,
-                              interconnection_flag=opts.interconnection_flag,
-                              data_folder=opts.data_folder,
-                              consumption_file=opts.consumption_file,
-                              wind_file=opts.wind_file,
-                              temperature_irradiance_file=opts.temperature_irradiance_file)
+                              population_density=opts["population_density"],
+                              plot_input=opts["plot_input"],
+                              onshore_flag=opts["onshore_flag"],
+                              onshore_parameters=opts["onshore_parameters"],
+                              offshore_floating_flag=opts["offshore_floating_flag"],
+                              offshore_floating_parameters=opts["offshore_floating_parameters"],
+                              offshore_foundation_flag=opts["offshore_foundation_flag"],
+                              offshore_foundation_parameters=opts["offshore_foundation_parameters"],
+                              solar_park_flag=opts["solar_park_flag"],
+                              solar_park_parameters=opts["solar_park_parameters"],
+                              prosumer_flag=opts["prosumer_flag"],
+                              prosumer_parameters=opts["prosumer_parameters"],
+                              simplified_prosumer_flag=opts["simplified_prosumer_flag"],
+                              simplified_prosumer_parameters=opts["simplified_prosumer_parameters"],
+                              battery_flag=opts["battery_flag"],
+                              battery_parameters=opts["battery_parameters"],
+                              hydrogen_flag=opts["hydrogen_flag"],
+                              hydrogen_parameters=opts["hydrogen_parameters"],
+                              existing_interconnection_flag=opts["existing_interconnection_flag"],
+                              existing_interconnection_parameters=opts["existing_interconnection_parameters"],
+                              new_interconnection_flag=opts["new_interconnection_flag"],
+                              new_interconnection_parameters=opts["new_interconnection_parameters"],
+                              ev_flag=opts['ev_flag'],
+                              ev_parameters=opts['ev_parameters'],
+                              data_folder=opts["data_folder"],
+                              consumption_file=opts["consumption_file"],
+                              wind_file=opts["wind_file"],
+                              temperature_irradiance_file=opts["temperature_irradiance_file"],
+                              transportation_percentages_file=opts['transportation_percentages_file'],
+                              domestic_consumption_percentage=opts["domestic_consumption_percentage"],
+                              industrial_consumption_percentage=opts["industrial_consumption_percentage"]
+                              )
             # Solve the model and obtain  the results
-            model, results = solve_model(model=model, verbose=opts.verbose)
+            model, results = solve_model(model=model, solver=opts["solver"], verbose=opts["verbose"])
             end = time()
             elapsed_time = end - start  # Seconds
             timesteps_list.append(timesteps_number)
@@ -62,7 +85,7 @@ if __name__ == '__main__':
     linear_model = plot_pyomo_time(timesteps_list=timesteps_list,
                                    elapsed_list=elapsed_list,
                                    folder=folder,
-                                   interconnection_flag=opts.interconnection_flag)
+                                   interconnection_flag=False)
     timesteps_year = 365 * 24
     log_time = linear_model.predict(np.array(timesteps_year).reshape(-1, 1))[0][0]
     expected_time = np.exp(log_time)
@@ -74,6 +97,6 @@ if __name__ == '__main__':
     now = dt.datetime.today()
     now_str = now.strftime('%Y%m%d%H%M')
     filename = now_str + 'pyomo_time'
-    df.to_csv(os.path.join(folder, filename + str(opts.interconnection_flag) + '.csv'),
+    df.to_csv(os.path.join(folder, filename + '.csv'),
               sep=';',
               index=False)
