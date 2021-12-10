@@ -62,6 +62,22 @@ def get_operational_results(model):
             model.timesteps_range], model.hours_per_timestep)})
         print("Solar gen length: " + str(len(model.table_of_operational_results['Solar_park_generation'])))
         print("Timesteps_number: " + str(model.timesteps_number))
+    if model.flags['simplified_prosumer'] is True:
+        model.table_of_operational_results.update({
+            'Simplified_prosumer_solar_generation': disaggregate_hours([
+                model.simplified_prosumer_generation_coefficient[i] * pyo.value(
+                    model.simplified_prosumer_installed_power) for i in
+                model.timesteps_range], model.hours_per_timestep),
+            'Simplified_prosumer_battery_net': disaggregate_hours([
+                pyo.value(model.simplified_prosumer_net[i]) for i in
+                model.timesteps_range], model.hours_per_timestep),
+            'Simplified_prosumer_battery_level': np.repeat([(
+                    - model.battery_simplified_prosumer_charging_efficiency * sum(
+                [pyo.value(model.simplified_prosumer_net[i]) for i in range(t)]) + (
+                            model.battery_simplified_prosumer_charging_efficiency - model.battery_simplified_prosumer_discharging_efficiency) * sum(
+                [pyo.value(model.simplified_prosumer_auxiliary[i]) for i in range(t)])) for t in model.timesteps_range],
+                model.hours_per_timestep)
+        })
     if model.flags['prosumer'] is True:
         model.table_of_operational_results.update({'Solar_domestic_prosumer_generation': disaggregate_hours([
             model.solar_prosumer_generation_coefficient[i] * pyo.value(model.domestic_prosumer_installed_power)
@@ -156,6 +172,13 @@ def get_sizing_results(model):
             'P_max_solar_park': [pyo.value(model.solar_park_installed_power)],
             'number_of_solar_panels': [
                 math.ceil(pyo.value(model.solar_park_installed_power) / model.solar_panel_peak_power)]})
+    if model.flags['simplified_prosumer'] is True:
+        model.table_of_sizing_results.update({
+            'Simplified_prosumer_installed_solar_power': [pyo.value(model.simplified_prosumer_installed_power)],
+            'Simplified_prosumer_number_of_panels': [
+                math.ceil(pyo.value(model.simplified_prosumer_installed_power) / model.simplified_prosumer_panel_peak_power)],
+            'Simplified_prosumer_battery_size': [pyo.value(model.simplified_prosumer_battery_size)]
+            })
     if model.flags['prosumer'] is True:
         model.table_of_sizing_results.update({'P_max_solar_domestic_prosumer': [
             pyo.value(model.domestic_prosumer_installed_power)],
@@ -171,7 +194,8 @@ def get_sizing_results(model):
         })
     if model.flags['onshore'] is True:
         model.table_of_sizing_results.update(
-            {'Number_of_onshore_turbines': [math.ceil(pyo.value(model.onshore_installed_power) / model.single_onshore_turbine_power)]})
+            {'Number_of_onshore_turbines': [
+                math.ceil(pyo.value(model.onshore_installed_power) / model.single_onshore_turbine_power)]})
     if model.flags['offshore_floating'] is True:
         model.table_of_sizing_results.update(
             {'Number_of_offshore_floating_turbines': [math.ceil(
@@ -179,7 +203,8 @@ def get_sizing_results(model):
     if model.flags['offshore_foundation'] is True:
         model.table_of_sizing_results.update(
             {'Number_of_offshore_foundation_turbines': [math.ceil(
-                pyo.value(model.offshore_foundation_installed_power) / model.single_offshore_foundation_turbine_power)]})
+                pyo.value(
+                    model.offshore_foundation_installed_power) / model.single_offshore_foundation_turbine_power)]})
     if model.flags['new_interconnection'] is True:
         model.table_of_sizing_results.update(
             ({'New_interconnection': [bool(pyo.value(model.new_interconnection_installed))]}))
