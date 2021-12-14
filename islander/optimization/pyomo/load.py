@@ -80,7 +80,7 @@ def load_data(starting_day,
 def cluster_hours_array(array, hours_per_timestep):
     indexes = list(range(0, len(array), hours_per_timestep))
     for idx in indexes[:-1]:
-        array[idx] = np.sum(array[idx:idx + hours_per_timestep])
+        array[idx] = np.sum(array[idx:idx + hours_per_timestep] / hours_per_timestep)
     array[indexes[-1]] = np.sum(array[indexes[-1]:len(array)])
     return array[indexes].tolist()
 
