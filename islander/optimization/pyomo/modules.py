@@ -128,6 +128,7 @@ def add_onshore(model, onshore_parameters):
     windmill_onshore_power = model.onshore_coefficient * model.wind_speed
     model.windmill_onshore_power = cluster_hours_array(windmill_onshore_power, model.hours_per_timestep)
     assert len(model.windmill_onshore_power) == model.timesteps_number
+
     # Variables
     model.onshore_installed_power = pyo.Var(within=pyo.NonNegativeReals)
     # Constraints
@@ -167,17 +168,17 @@ def add_solar_park(model, solar_park_parameters):
     model.solar_park_lifespan_years = solar_park_parameters['lifespan_years']
     model.solar_park_stc_irradiance = solar_park_parameters['stc_irradiance']
 
-    model.pv_park_generation_coefficient = np.array([(model.irradiance[t] / model.solar_park_stc_irradiance) * ((
-                                                                                                                    model.solar_guaranteed_minimum_performance) ** (
-                                                                                                                        (
-                                                                                                                                t * model.hours_per_timestep) / (
-                                                                                                                                24 * 365 * model.solar_park_lifespan_years)))
-                                                     for t in model.timesteps_range])
+    pv_park_generation_coefficient = np.array([(model.irradiance[t] / model.solar_park_stc_irradiance) * ((
+                                                                                                              model.solar_guaranteed_minimum_performance) ** (
+                                                                                                                  (
+                                                                                                                          t * model.hours_per_timestep) / (
+                                                                                                                          24 * 365 * model.solar_park_lifespan_years)))
+                                               for t in range(model.timesteps_number * model.hours_per_timestep)])
 
-    model.pv_park_generation_coefficient = cluster_hours_array(array=model.pv_park_generation_coefficient,
+    model.pv_park_generation_coefficient = cluster_hours_array(array=pv_park_generation_coefficient,
                                                                hours_per_timestep=model.hours_per_timestep)
 
-    assert len(model.irradiance) == model.timesteps_number
+    #  assert len(model.pv_park_generation_coefficient) == model.timesteps_number
     model.solar_park_installation_cost = solar_park_parameters['solar_park_installation_cost']
     model.solar_park_maintenance_cost = solar_park_parameters['solar_park_maintenance_cost']
     model.solar_park_installation_space = solar_park_parameters['solar_park_installation_space']
@@ -241,7 +242,7 @@ def add_simplified_prosumer(model, simplified_prosumer_parameters):
         np.array([(model.irradiance[t] / model.simplified_prosumer_stc_irradiance) * (
                 model.simplified_prosumer_guaranteed_minimum_performance ** (
                 (t * model.hours_per_timestep) / (24 * 365 * model.simplified_prosumer_lifespan_years))) for t
-                  in model.timesteps_range])
+                  in range(model.timesteps_number * model.hours_per_timestep)])
 
     model.simplified_prosumer_generation_coefficient = cluster_hours_array(
         array=model.simplified_prosumer_generation_coefficient,
@@ -265,17 +266,26 @@ def add_simplified_prosumer(model, simplified_prosumer_parameters):
                             model.simplified_prosumer_installed_power / model.simplified_prosumer_panel_peak_power + 1,
                             upper_bound_simplified_prosumer))
     # Battery
-    model.simplified_prosumer_auxiliary_1_constraint = pyo.Constraint(model.timesteps_range, rule=simplified_prosumer_auxiliary_1_rule)
-    model.simplified_prosumer_auxiliary_2_constraint = pyo.Constraint(model.timesteps_range, rule=simplified_prosumer_auxiliary_2_rule)
-    model.simplified_prosumer_auxiliary_3_constraint = pyo.Constraint(model.timesteps_range, rule=simplified_prosumer_auxiliary_3_rule)
-    model.simplified_prosumer_auxiliary_4_constraint = pyo.Constraint(model.timesteps_range, rule=simplified_prosumer_auxiliary_4_rule)
-    model.simplified_prosumer_auxiliary_5_constraint = pyo.Constraint(model.timesteps_range, rule=simplified_prosumer_auxiliary_5_rule)
-    model.simplified_prosumer_auxiliary_6_constraint = pyo.Constraint(model.timesteps_range, rule=simplified_prosumer_auxiliary_6_rule)
+    model.simplified_prosumer_auxiliary_1_constraint = pyo.Constraint(model.timesteps_range,
+                                                                      rule=simplified_prosumer_auxiliary_1_rule)
+    model.simplified_prosumer_auxiliary_2_constraint = pyo.Constraint(model.timesteps_range,
+                                                                      rule=simplified_prosumer_auxiliary_2_rule)
+    model.simplified_prosumer_auxiliary_3_constraint = pyo.Constraint(model.timesteps_range,
+                                                                      rule=simplified_prosumer_auxiliary_3_rule)
+    model.simplified_prosumer_auxiliary_4_constraint = pyo.Constraint(model.timesteps_range,
+                                                                      rule=simplified_prosumer_auxiliary_4_rule)
+    model.simplified_prosumer_auxiliary_5_constraint = pyo.Constraint(model.timesteps_range,
+                                                                      rule=simplified_prosumer_auxiliary_5_rule)
+    model.simplified_prosumer_auxiliary_6_constraint = pyo.Constraint(model.timesteps_range,
+                                                                      rule=simplified_prosumer_auxiliary_6_rule)
     model.positive_simplified_prosumer_storage_constraint = pyo.Constraint(model.timesteps_range,
-                                                               rule=positive_simplified_prosumer_storage_rule)
-    model.max_simplified_prosumer_storage_constraint = pyo.Constraint(model.timesteps_range, rule=max_simplified_prosumer_storage_rule)
-    model.simplified_prosumer_power_constraint = pyo.Constraint(model.timesteps_range, rule=simplified_prosumer_max_power_rule)
-    model.simplified_prosumer_energy_flow_constraint = pyo.Constraint(model.timesteps_range, rule=simplified_prosumer_energy_flow_rule)
+                                                                           rule=positive_simplified_prosumer_storage_rule)
+    model.max_simplified_prosumer_storage_constraint = pyo.Constraint(model.timesteps_range,
+                                                                      rule=max_simplified_prosumer_storage_rule)
+    model.simplified_prosumer_power_constraint = pyo.Constraint(model.timesteps_range,
+                                                                rule=simplified_prosumer_max_power_rule)
+    model.simplified_prosumer_energy_flow_constraint = pyo.Constraint(model.timesteps_range,
+                                                                      rule=simplified_prosumer_energy_flow_rule)
 
     if model.timesteps_number > 24:
         model.simplified_prosumer_discharge_cycle_constraint = \

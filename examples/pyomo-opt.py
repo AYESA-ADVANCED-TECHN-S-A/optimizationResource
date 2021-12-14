@@ -60,7 +60,8 @@ if __name__ == '__main__':
                       industrial_consumption_percentage=opts["industrial_consumption_percentage"]
                       )
     # Solve the model and obtain  the results
-    model, results = solve_model(model=model, solver=opts["solver"], verbose=opts["verbose"])
+    model, results = solve_model(model=model, solver=opts["solver"], verbose=opts["verbose"],
+                                 thread_number=opts["thread_number"])
     # Plot the results
     plot_operational_results(model=model, starting_hour=starting_day.date())
     # Save the sizing solution
