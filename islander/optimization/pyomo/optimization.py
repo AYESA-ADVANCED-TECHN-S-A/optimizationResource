@@ -6,7 +6,7 @@ import pyomo.environ as pyo
 from .save import get_table_results
 
 
-def solve_model(model, solver='cplex', verbose=True, thread_number=1):
+def solve_model(model, solver='cplex', verbose=True):
     """
     Solve the model.
     """
@@ -14,8 +14,6 @@ def solve_model(model, solver='cplex', verbose=True, thread_number=1):
     if solver == 'cplex':
         import cplex
     opt = pyo.SolverFactory(solver)
-    if solver == 'cplex':
-        opt.options['threads'] = thread_number
     results = opt.solve(model, tee=verbose)
     print('Finish!')
     # results.write()
