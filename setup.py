@@ -24,7 +24,7 @@ setup(
     install_requires=['numpy==1.21.0',
                       'pandas',
                       'matplotlib',
-                      'scipy',
+                      # 'scipy',
                       'sklearn',
                       'cvxopt',
                       'toolz',
