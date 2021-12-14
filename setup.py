@@ -25,7 +25,7 @@ setup(
                       'pandas',
                       'matplotlib',
                       # 'scipy',
-                      'sklearn',
+                      # 'sklearn',
                       'cvxopt',
                       'toolz',
                       'gekko',
