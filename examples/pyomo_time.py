@@ -85,12 +85,9 @@ if __name__ == '__main__':
     linear_model = plot_pyomo_time(timesteps_list=timesteps_list,
                                    elapsed_list=elapsed_list,
                                    folder=folder,
+                                   hours_per_timestep=hours_per_timestep,
                                    interconnection_flag=False)
-    timesteps_year = 365 * 24
-    log_time = linear_model.predict(np.array(timesteps_year).reshape(-1, 1))[0][0]
-    expected_time = np.exp(log_time)
-    print('A year has', timesteps_year, 'timesteps')
-    print('Expected computational time is', expected_time / 3600, 'hours')
+
     # CSV  TODO: This should be in a function, but where?
     df = pd.DataFrame({'Timesteps': timesteps_list,
                        'Computation': elapsed_list})
