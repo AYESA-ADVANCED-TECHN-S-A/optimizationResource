@@ -7,7 +7,7 @@ import os
 
 def plot_pyomo_time(timesteps_list, elapsed_list,
                     folder=os.path.join('optimization_results',
-                                        'time'),
+                                        'time'), hours_per_timestep=1,
                     interconnection_flag=True):
     # Model prediction following a exponential equation
     # y = b exp(a * x)
@@ -26,14 +26,21 @@ def plot_pyomo_time(timesteps_list, elapsed_list,
     log_yy = model.predict(xx)
     yy = np.exp(log_yy)
 
+    timesteps_year = 365 * 24 / hours_per_timestep
+    log_time = model.predict(np.array(timesteps_year).reshape(-1, 1))[0][0]
+    expected_time = np.exp(log_time)
+    print('A year has', timesteps_year, 'timesteps')
+    print('Expected computational time is', expected_time / 3600, 'hours')
+
     # Plot Timesteps vs Computation
     os.makedirs(folder, exist_ok=True)
     plt.figure(1)
     plt.plot(timesteps_list, elapsed_list, '*')
     plt.plot(xx, yy, 'b', label='interpolation')
     plt.legend()
-    plt.suptitle('Computation time vs Timesteps, inteconnection ' + str(interconnection_flag))
-    plt.title('y = ' + str(b) + ' exp( ' + str(a) + ' x )')
+    plt.suptitle('Computation time vs Timesteps')
+    plt.title('Expected 1 year comp time = ' + str(expected_time))
+    # plt.title('y = ' + str(b) + ' exp( ' + str(a) + ' x )')
     plt.xlabel('Timesteps')
     plt.ylabel('Time (s)')
     now = dt.datetime.today()
@@ -47,8 +54,9 @@ def plot_pyomo_time(timesteps_list, elapsed_list,
     plt.plot(timesteps_array, log_time_array, 'k*')
     plt.plot(xx, log_yy, 'b', label='interpolation')
     plt.legend()
-    plt.suptitle('Log Computation time vs Timesteps, inteconnection ' + str(interconnection_flag))
-    plt.title('y = ' + str(a) + ' x + ' + str(b))
+    plt.suptitle('Log Computation time vs Timesteps')
+    plt.title('Expected 1 year comp time = ' + str(expected_time))
+    # plt.title('y = ' + str(a) + ' x + ' + str(b))
     plt.xlabel('Timesteps')
     plt.ylabel('Log Time (log s)')
     now = dt.datetime.today()
