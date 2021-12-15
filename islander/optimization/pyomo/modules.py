@@ -287,7 +287,7 @@ def add_simplified_prosumer(model, simplified_prosumer_parameters):
     model.simplified_prosumer_energy_flow_constraint = pyo.Constraint(model.timesteps_range,
                                                                       rule=simplified_prosumer_energy_flow_rule)
 
-    if model.timesteps_number > 24:
+    if model.timesteps_number * model.hours_per_timestep > 24:
         model.simplified_prosumer_discharge_cycle_constraint = \
             pyo.Constraint(range(int(model.timesteps_number - 24 / model.hours_per_timestep)),
                            rule=simplified_prosumer_discharge_cycle_rule)
@@ -585,7 +585,7 @@ def add_battery(model, battery_parameters):
     model.lithium_power_constraint = pyo.Constraint(model.timesteps_range, rule=lithium_max_power_rule)
     model.lithium_energy_flow_constraint = pyo.Constraint(model.timesteps_range, rule=lithium_energy_flow_rule)
 
-    if model.timesteps_number > 24:
+    if model.timesteps_number * model.hours_per_timestep > 24:
         model.lithium_discharge_cycle_constraint = \
             pyo.Constraint(range(int(model.timesteps_number - 24 / model.hours_per_timestep)),
                            rule=lithium_discharge_cycle_rule)
