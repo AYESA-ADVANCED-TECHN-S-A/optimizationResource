@@ -646,4 +646,4 @@ def simplified_prosumer_discharge_cycle_rule(model, t):
     """Constraint in energy.
     Total discharged amount in one day cannot be higher than full storage (constructor design rule)"""
     timesteps_day = int(24 / model.hours_per_timestep)
-    return sum(model.simplified_prosumer_auxiliary[t:t + timesteps_day]) <= model.battery_size
+    return sum(model.simplified_prosumer_auxiliary[t:t + timesteps_day]) <= model.simplified_prosumer_battery_size
