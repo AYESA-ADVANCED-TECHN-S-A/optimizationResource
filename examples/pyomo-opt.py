@@ -39,8 +39,6 @@ if __name__ == '__main__':
                       solar_park_parameters=opts["solar_park_parameters"],
                       prosumer_flag=opts["prosumer_flag"],
                       prosumer_parameters=opts["prosumer_parameters"],
-                      simplified_prosumer_flag=opts["simplified_prosumer_flag"],
-                      simplified_prosumer_parameters=opts["simplified_prosumer_parameters"],
                       battery_flag=opts["battery_flag"],
                       battery_parameters=opts["battery_parameters"],
                       hydrogen_flag=opts["hydrogen_flag"],
@@ -55,9 +53,7 @@ if __name__ == '__main__':
                       consumption_file=opts["consumption_file"],
                       wind_file=opts["wind_file"],
                       temperature_irradiance_file=opts["temperature_irradiance_file"],
-                      transportation_percentages_file=opts['transportation_percentages_file'],
-                      domestic_consumption_percentage=opts["domestic_consumption_percentage"],
-                      industrial_consumption_percentage=opts["industrial_consumption_percentage"]
+                      transportation_percentages_file=opts['transportation_percentages_file']
                       )
     # Solve the model and obtain  the results
     model, results = solve_model(model=model, solver=opts["solver"], verbose=opts["verbose"])
