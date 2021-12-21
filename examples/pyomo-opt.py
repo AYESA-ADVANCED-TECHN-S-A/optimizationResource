@@ -29,6 +29,7 @@ if __name__ == '__main__':
                       hours_per_timestep=hours_per_timestep,
                       population_density=opts["population_density"],
                       plot_input=opts["plot_input"],
+                      oversizing_percentage=opts["oversizing_percentage"],
                       onshore_flag=opts["onshore_flag"],
                       onshore_parameters=opts["onshore_parameters"],
                       offshore_floating_flag=opts["offshore_floating_flag"],
