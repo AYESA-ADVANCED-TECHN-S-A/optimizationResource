@@ -49,22 +49,12 @@ def plot_operational_results(model, starting_hour,
     if model.flags['solar_park'] is True:
         pv_park_generation = model.table_of_operational_results['Solar_park_generation']
         plt.plot(pv_park_generation, label='pv park')
-    if model.flags['simplified_prosumer'] is True:
-        simplified_prosumer_solar_generation = model.table_of_operational_results[
-            'Simplified_prosumer_solar_generation']
-        plt.plot(simplified_prosumer_solar_generation, label='spros_sol_gen')
-        simplified_prosumer_battery_level = model.table_of_operational_results['Simplified_prosumer_battery_level']
-        plt.plot(simplified_prosumer_battery_level, label='spros_battery')
     if model.flags['prosumer'] is True:
-        solar_domestic_prosumer_generation = model.table_of_operational_results['Solar_domestic_prosumer_generation']
-        plt.plot(solar_domestic_prosumer_generation, label='sol_domestic_gen')
-        pv_domestic_prosumer_battery = model.table_of_operational_results['Domestic_prosumer_battery_level']
-        plt.plot(pv_domestic_prosumer_battery, label='domestic_bat')
-        solar_industrial_prosumer_generation = model.table_of_operational_results[
-            'Solar_industrial_prosumer_generation']
-        plt.plot(solar_industrial_prosumer_generation, label='sol_industrial_gen')
-        pv_industrial_prosumer_battery = model.table_of_operational_results['Industrial_prosumer_battery_level']
-        plt.plot(pv_industrial_prosumer_battery, label='industrial_bat')
+        prosumer_solar_generation = model.table_of_operational_results[
+            'prosumer_solar_generation']
+        plt.plot(prosumer_solar_generation, label='spros_sol_gen')
+        prosumer_battery_level = model.table_of_operational_results['prosumer_battery_level']
+        plt.plot(prosumer_battery_level, label='spros_battery')
     if model.flags['onshore'] is True:
         onshore_generation = model.table_of_operational_results['Onshore_generation']
         plt.plot(onshore_generation, label='onshore')
@@ -103,80 +93,8 @@ def plot_operational_results(model, starting_hour,
     os.makedirs(folder, exist_ok=True)
     plt.savefig(os.path.join(folder, long_filename))
     plt.clf()
-    if model.flags['prosumer'] is True:
-        plot_prosumer2grid_results(model=model, starting_hour=starting_hour, folder=folder, filename=filename)
     if model.flags['ev'] is True:
         plot_ev_results(model=model, starting_hour=starting_hour, folder=folder)
-
-
-def plot_prosumer2grid_results(model, starting_hour,
-                               folder=os.path.join('optimization_results',
-                                                   'images'),
-                               filename='Results_sizing_problem'):
-    """
-    To use only if prosumer_flag = True
-    Plot a graphic of prosumer domestic/industrial to see how it is covered.
-    """
-    domestic_consumption = model.table_of_operational_results['Domestic_consumption']
-    industrial_consumption = model.table_of_operational_results['Industrial_consumption']
-    other_consumption = model.table_of_operational_results['Other_consumption']
-    hours_per_timestep = model.hours_per_timestep
-    plt.figure('p2g')
-    plt.plot(domestic_consumption, label='domestic_cons', ls='--')
-    plt.plot(industrial_consumption, label='industrial_cons', ls='-.')
-    plt.plot(other_consumption, label='other_cons')
-    other_generation = [0 for t in range(model.timesteps_number * model.hours_per_timestep - 1)]
-    if model.flags['solar_park'] is True:
-        pv_park_generation = model.table_of_operational_results['Solar_park_generation']
-        for t in range(model.timesteps_number * model.hours_per_timestep - 1):
-            other_generation[t] += pv_park_generation[t]
-    if model.flags['onshore'] is True:
-        onshore_generation = model.table_of_operational_results['Onshore_generation']
-        for t in range(model.timesteps_number * model.hours_per_timestep - 1):
-            other_generation[t] += onshore_generation[t]
-    if model.flags['offshore_floating'] is True:
-        offshore_floating_generation = model.table_of_operational_results['Offshore_floating_generation']
-        for t in range(model.timesteps_number * model.hours_per_timestep - 1):
-            other_generation[t] += offshore_floating_generation[t]
-    if model.flags['offshore_foundation'] is True:
-        offshore_foundation_generation = model.table_of_operational_results['Offshore_foundation_generation']
-        for t in range(model.timesteps_number * model.hours_per_timestep - 1):
-            other_generation[t] += offshore_foundation_generation[t]
-    plt.plot(other_generation, label='other_gen')
-    if model.flags['existing_interconnection'] is True:
-        existing_interconnection = model.table_of_operational_results['Existing_net']
-        plt.plot(existing_interconnection, label='ex_intercon')
-    if model.flags['new_interconnection'] is True:
-        new_interconnection = model.table_of_operational_results['New_net']
-        plt.plot(new_interconnection, label='new_intercon')
-    solar_domestic_prosumer_generation = model.table_of_operational_results['Solar_domestic_prosumer_generation']
-    plt.plot(solar_domestic_prosumer_generation, label='sol_domestic_gen')
-    solar_industrial_prosumer_generation = model.table_of_operational_results['Solar_industrial_prosumer_generation']
-    plt.plot(solar_industrial_prosumer_generation, label='sol_industrial_gen')
-    pv_domestic_prosumer_battery = model.table_of_operational_results['Domestic_prosumer_battery_level']
-    plt.plot(pv_domestic_prosumer_battery, label='domestic_bat')
-    pv_industrial_prosumer_battery = model.table_of_operational_results['Industrial_prosumer_battery_level']
-    plt.plot(pv_industrial_prosumer_battery, label='industrial_bat')
-    domestic_prosumer2grid = model.table_of_operational_results['Domestic_prosumer2grid']
-    plt.plot(domestic_prosumer2grid, label='d2g_net')
-    industrial_prosumer2grid = model.table_of_operational_results['Industrial_prosumer2grid']
-    plt.plot(industrial_prosumer2grid, label='i2g_net')
-
-    plt.xlabel('Hours')
-    plt.ylabel('kWh')
-
-    plt.legend()
-    plt.suptitle('P2G results. Obj: ' + str(round(pyo.value(model.obj), 2)))
-    plt.title(str(hours_per_timestep) + ' Hours per timestep')
-    now = dt.datetime.today()
-    now_str = now.strftime('%Y%m%d%H%M')
-    filename = now_str + filename + '_P2G_results_start_' + str(starting_hour) + '_length_' + str(
-        len(model.timesteps_range))
-    if model.hours_per_timestep > 1:
-        filename = filename + '_cluster_' + str(model.hours_per_timestep)
-    os.makedirs(folder, exist_ok=True)
-    plt.savefig(os.path.join(folder, filename))
-    plt.clf()
 
 
 def plot_ev_results(model, starting_hour,

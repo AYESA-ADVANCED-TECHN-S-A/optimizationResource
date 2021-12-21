@@ -71,33 +71,13 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
                                          total_solar_park_space=10000.0),
               prosumer_flag=True,
               prosumer_parameters=dict(panel_peak_power=0.25,  # kW
-                                       guaranteed_minimum_performance=0.8,
-                                       lifespan_years=25,
-                                       stc_irradiance=1000.0,
-                                       initial_installed_panels=0,
-                                       battery_prosumer_charging_efficiency=0.7,
-                                       battery_prosumer_discharging_efficiency=1.0 / 0.9,
-                                       battery_prosumer_min_power=-50000000.0,
-                                       battery_prosumer_max_power=50000000.0,
-                                       battery_prosumer_max_battery_size=100.0,
-                                       prosumer2grid_min_power=-50000000.0,
-                                       prosumer2grid_max_power=50000000.0,
-                                       prosumer_installation_cost=0.01,
-                                       prosumer_maintenance_cost=0.3,
-                                       prosumer2grid_operation_cost=0.0002,
-                                       prosumer_installation_space=0.0001,
-                                       total_domestic_prosumer_space=20000000.0,
-                                       total_industrial_prosumer_space=20000000.0),
-              simplified_prosumer_flag=True,
-              simplified_prosumer_parameters=dict(panel_peak_power=0.25,  # kW
                                                   guaranteed_minimum_performance=0.8,
                                                   lifespan_years=25,
                                                   stc_irradiance=1000.0,
                                                   initial_installed_panels=0,
                                                   initial_installed_batteries=0.0,
                                                   initial_stored_energy=0.0,
-                                                  battery_prosumer_charging_efficiency=0.7,
-                                                  battery_prosumer_discharging_efficiency=1.0 / 0.9,
+                                                  battery_prosumer_efficiency=1.0,
                                                   battery_prosumer_min_power=-50000000.0,
                                                   battery_prosumer_max_power=50000000.0,
                                                   battery_prosumer_max_battery_size=100.0,
@@ -108,8 +88,7 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
                                                   prosumer_installation_space=0.0001,
                                                   total_prosumer_space=20000000.0),
               battery_flag=True,
-              battery_parameters=dict(lithium_charging_efficiency=0.7,
-                                      lithium_discharging_efficiency=1.0 / 0.9,
+              battery_parameters=dict(lithium_charging_efficiency=1.0,
                                       initial_stored_energy=0.0,
                                       lithium_self_consumption_coeff=0.99,
                                       lithium_min_power=-50000000.0,
@@ -159,8 +138,6 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
                                  population_density_limit=350),
               data_folder='data',
               consumption_file='consumption_hour.csv',
-              domestic_consumption_percentage=0.2,
-              industrial_consumption_percentage=0.3,
               wind_file='wind_50_hour.csv',
               temperature_irradiance_file='temperature_irradiance_hour.csv',
               transportation_percentages_file='transportation_percentages.csv',
@@ -188,9 +165,7 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
                           wind_file=wind_file,
                           temperature_irradiance_file=temperature_irradiance_file,
                           transportation_percentages_file=transportation_percentages_file,
-                          number_of_vehicles_file=number_of_vehicles_file,
-                          domestic_consumption_percentage=domestic_consumption_percentage,
-                          industrial_consumption_percentage=industrial_consumption_percentage)
+                          number_of_vehicles_file=number_of_vehicles_file)
     model.wind_speed = data_dict['wind_speed']
     model.irradiance = data_dict['irradiance']
     model.temperature = data_dict['temperature']
@@ -236,7 +211,6 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
         'offshore_foundation': offshore_foundation_flag,
         'solar_park': solar_park_flag,
         'prosumer': prosumer_flag,
-        'simplified_prosumer': simplified_prosumer_flag,
         'battery': battery_flag,
         'hydrogen': hydrogen_flag,
         'existing_interconnection': existing_interconnection_flag,
@@ -250,7 +224,6 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
         'offshore_foundation': offshore_foundation_parameters,
         'solar_park': solar_park_parameters,
         'prosumer': prosumer_parameters,
-        'simplified_prosumer': simplified_prosumer_parameters,
         'battery': battery_parameters,
         'hydrogen': hydrogen_parameters,
         'existing_interconnection': existing_interconnection_parameters,
@@ -259,22 +232,14 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
     }
 
     # MODULES
-    model.domestic_consumption_expr = model.domestic_consumption
-    model.industrial_consumption_expr = model.industrial_consumption
-    model.other_consumption_expr = model.consumption
+    model.consumption_expr = model.consumption
     for flag, flag_bool in model.flags.items():
         if flag_bool is True:
             model = module_dict[flag](model,
                                       model.parameters[flag])
 
     # CONSUMPTION
-    if model.flags['prosumer'] is True:
-        model.domestic_consumption_constraint = pyo.Constraint(model.timesteps_range, rule=domestic_consumption_rule)
-        model.industrial_consumption_constraint = pyo.Constraint(model.timesteps_range,
-                                                                 rule=industrial_consumption_rule)
-        model.other_consumption_constraint = pyo.Constraint(model.timesteps_range, rule=other_consumption_rule)
-    else:
-        model.consumption_constraint = pyo.Constraint(model.timesteps_range, rule=other_consumption_rule)
+    model.consumption_constraint = pyo.Constraint(model.timesteps_range, rule=consumption_rule)
 
     # OBJECTIVE
     model.obj = pyo.Objective(expr=model.obj_fun, sense=pyo.minimize)
