@@ -1,4 +1,4 @@
-from .load import load_data, cluster_hours_array
+from .load import load_data, cluster_hours_array, apply_oversizing
 from .modules import *
 from islander.plot.optimization import plot_input_data
 import pandas as pd
@@ -28,6 +28,7 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
               timesteps_number: int = 8760,
               hours_per_timestep=1,
               population_density=160,
+              oversizing_percentage=0.1,
               plot_input=True,
               onshore_flag=True,
               onshore_parameters=dict(minimum_wind=5.0,
@@ -71,22 +72,22 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
                                          total_solar_park_space=10000.0),
               prosumer_flag=True,
               prosumer_parameters=dict(panel_peak_power=0.25,  # kW
-                                                  guaranteed_minimum_performance=0.8,
-                                                  lifespan_years=25,
-                                                  stc_irradiance=1000.0,
-                                                  initial_installed_panels=0,
-                                                  initial_installed_batteries=0.0,
-                                                  initial_stored_energy=0.0,
-                                                  battery_prosumer_efficiency=1.0,
-                                                  battery_prosumer_min_power=-50000000.0,
-                                                  battery_prosumer_max_power=50000000.0,
-                                                  battery_prosumer_max_battery_size=100.0,
-                                                  panel_installation_cost=0.01,
-                                                  battery_installation_cost=0.01,
-                                                  panel_maintenance_cost=0.3,
-                                                  battery_maintenance_cost=0.3,
-                                                  prosumer_installation_space=0.0001,
-                                                  total_prosumer_space=20000000.0),
+                                       guaranteed_minimum_performance=0.8,
+                                       lifespan_years=25,
+                                       stc_irradiance=1000.0,
+                                       initial_installed_panels=0,
+                                       initial_installed_batteries=0.0,
+                                       initial_stored_energy=0.0,
+                                       battery_prosumer_efficiency=1.0,
+                                       battery_prosumer_min_power=-50000000.0,
+                                       battery_prosumer_max_power=50000000.0,
+                                       battery_prosumer_max_battery_size=100.0,
+                                       panel_installation_cost=0.01,
+                                       battery_installation_cost=0.01,
+                                       panel_maintenance_cost=0.3,
+                                       battery_maintenance_cost=0.3,
+                                       prosumer_installation_space=0.0001,
+                                       total_prosumer_space=20000000.0),
               battery_flag=True,
               battery_parameters=dict(lithium_charging_efficiency=1.0,
                                       initial_stored_energy=0.0,
@@ -146,7 +147,7 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
     """
     Returns the model after adding all the modules specified as inputs.
     Input .csv data are required. They can be all in the same file or all separated, but the names of the columns
-    MUST be: 'cons' (or 'domestic_cons' and 'industrial_cons'), 'wind', 'temperature', 'irradiance'.
+    MUST be: 'cons', 'wind', 'temperature', 'irradiance'.
     """
     if hours_per_timestep <= 0:
         raise ValueError("hours_per_timestep should be a positive integer")
@@ -169,16 +170,9 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
     model.wind_speed = data_dict['wind_speed']
     model.irradiance = data_dict['irradiance']
     model.temperature = data_dict['temperature']
-    model.domestic_consumption = cluster_hours_array(data_dict['domestic_consumption'],
-                                                     model.hours_per_timestep)
-    model.industrial_consumption = cluster_hours_array(data_dict['industrial_consumption'],
-                                                       model.hours_per_timestep)
-    model.other_consumption = cluster_hours_array(data_dict['other_consumption'],
-                                                  model.hours_per_timestep)
-    model.consumption = [model.domestic_consumption[t] + model.industrial_consumption[t] + model.other_consumption[t]
-                         for t in model.timesteps_range]
-    model.prosumer_consumption = [model.domestic_consumption[t] + model.industrial_consumption[t]
-                                  for t in model.timesteps_range]
+    model.consumption = cluster_hours_array(
+        apply_oversizing(data_dict['consumption'], oversizing_percentage=oversizing_percentage),
+        model.hours_per_timestep)
     assert len(model.consumption) == model.timesteps_number
 
     model.ev_driving_percentage = cluster_hours_array(data_dict['driving_percentage'], model.hours_per_timestep)

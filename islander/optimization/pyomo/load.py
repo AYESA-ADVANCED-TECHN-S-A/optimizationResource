@@ -24,24 +24,14 @@ def load_data(starting_day,
         raise ValueError("Wind speed file missing")
     if not os.path.isfile(os.path.join(data_folder, consumption_file)):
         raise ValueError("Consumption file missing")
-    if domestic_consumption_percentage + industrial_consumption_percentage > 1.0:
-        raise ValueError("The sum of domestic_consumption_percentage and industrial_consumption_percentage should not"
-                         " exceed the value 1.0, since they are percentages of the total consumption.")
     consumption = load_consumption(folder=data_folder,
-                                   file=consumption_file,
-                                   domestic_consumption_percentage=domestic_consumption_percentage,
-                                   industrial_consumption_percentage=industrial_consumption_percentage)
-    domestic_consumption = consumption[0].loc[starting_day:].values[:hours]
-    industrial_consumption = consumption[1].loc[starting_day:].values[:hours]
-    other_consumption = consumption[2].loc[starting_day:].values[:hours]
+                                   file=consumption_file).loc[starting_day:].values[:hours]
     wind_speed = load_wind(folder=data_folder,
                            file=wind_file).loc[starting_day:].values[:hours]
     irradiance = load_irradiance(folder=data_folder,
-                                 file=temperature_irradiance_file).loc[starting_day:].values[
-                 :hours]
+                                 file=temperature_irradiance_file).loc[starting_day:].values[:hours]
     temperature = load_temperature(folder=data_folder,
-                                   file=temperature_irradiance_file).loc[starting_day:].values[
-                  :hours]
+                                   file=temperature_irradiance_file).loc[starting_day:].values[:hours]
 
     transportation_percentages = load_transportation_demand(folder=data_folder,
                                                             file=transportation_percentages_file)
@@ -58,9 +48,7 @@ def load_data(starting_day,
     tourists_vehicles = number_of_vehicles[1].loc[starting_day:].values[:hours]
     urban_services_vehicles = number_of_vehicles[2].loc[starting_day:].values[:hours]
 
-    return {'domestic_consumption': domestic_consumption,
-            'industrial_consumption': industrial_consumption,
-            'other_consumption': other_consumption,
+    return {'consumption': consumption,
             'wind_speed': wind_speed,
             'irradiance': irradiance,
             'temperature': temperature,
@@ -75,6 +63,10 @@ def load_data(starting_day,
             'tourists_vehicles': tourists_vehicles,
             'urban_services_vehicles': urban_services_vehicles
             }
+
+
+def apply_oversizing(array, oversizing_percentage=0.0):
+    return array * (1.0 + oversizing_percentage)
 
 
 def cluster_hours_array(array, hours_per_timestep):
@@ -96,14 +88,10 @@ def load_wind(folder='data', file='wind_50_hour.csv'):
     return df['wind']
 
 
-def load_consumption(folder='data', file='consumption_hour.csv', domestic_consumption_percentage=0.2,
-                     industrial_consumption_percentage=0.3):
+def load_consumption(folder='data', file='consumption_hour.csv'):
     df = pd.read_csv(os.path.join(folder, file),
                      sep=';', index_col='date', parse_dates=True)
-    if 'domestic_cons' and 'industrial_cons' in df.columns:
-        return df['domenstic_cons'], df['industrial_cons'], df['other_cons']
-    return df['cons'] * domestic_consumption_percentage, df['cons'] * industrial_consumption_percentage, \
-           df['cons'] * (1.0 - domestic_consumption_percentage - industrial_consumption_percentage)
+    return df['cons']
 
 
 def load_temperature(folder='data', file='temperature_irradiance_hour.csv'):
