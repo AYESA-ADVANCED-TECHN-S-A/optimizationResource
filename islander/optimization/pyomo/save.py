@@ -95,12 +95,32 @@ def get_operational_results(model):
         model.table_of_operational_results.update(
             {'Existing_net': disaggregate_hours([pyo.value(model.existing_interconnection_net[t]) for t in
                                                  model.timesteps_range],
-                                                model.hours_per_timestep)})
+                                                model.hours_per_timestep),
+             'Existing_auxiliary': disaggregate_hours([pyo.value(model.existing_interconnection_auxiliary[t]) for t in
+                                                       model.timesteps_range],
+                                                      model.hours_per_timestep)
+             })
+        for t in range(model.timesteps_number):
+            if (pyo.value(model.existing_interconnection_net[t] - pyo.value(
+                    model.existing_interconnection_auxiliary[t])) >= 0.01):
+                raise Warning(
+                    "Unexpected existing_interconnection behaviour: the auxiliary variable is higher than the net."
+                    "Auxiliary is supposed to be = max(0, net)")
     if model.flags['new_interconnection'] is True:
         model.table_of_operational_results.update(
             {'New_net': disaggregate_hours([pyo.value(model.new_interconnection_net[t]) for t in
                                             model.timesteps_range],
-                                           model.hours_per_timestep)})
+                                           model.hours_per_timestep),
+             'New_auxiliary': disaggregate_hours([pyo.value(model.new_interconnection_auxiliary[t]) for t in
+                                                  model.timesteps_range],
+                                                 model.hours_per_timestep)
+             })
+        for t in range(model.timesteps_number):
+            if (pyo.value(model.new_interconnection_net[t] - pyo.value(
+                    model.new_interconnection_auxiliary[t])) >= 0.01):
+                raise Warning(
+                    "Unexpected new_interconnection behaviour: the auxiliary variable is higher than the net."
+                    "Auxiliary is supposed to be = max(0, net)")
     if model.flags['ev'] is True:
         model.table_of_operational_results.update(
             {'EV_slow_charge': disaggregate_hours([pyo.value(model.ev_active_slow_charge_stations[t]) for t in

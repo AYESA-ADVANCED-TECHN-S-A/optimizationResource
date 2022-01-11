@@ -135,6 +135,16 @@ def existing_interconnection_auxiliary_6_rule(model, t):
            model.existing_interconnection_boolean[t] <= 0.0
 
 
+def existing_interconnection_auxiliary_rule(model, t):
+    """Constraint in energy"""
+    return model.existing_interconnection_net[t] <= model.existing_interconnection_auxiliary[t]
+
+
+def new_interconnection_auxiliary_rule(model, t):
+    """Constraint in energy"""
+    return model.new_interconnection_net[t] <= model.new_interconnection_auxiliary[t]
+
+
 def new_interconnection_auxiliary_1_rule(model, t):
     """Constraint in power"""
     return model.new_interconnection_auxiliary[t] / model.hours_per_timestep - \
