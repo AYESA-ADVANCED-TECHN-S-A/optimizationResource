@@ -115,13 +115,11 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
                                        total_hydrogen_space=1000.0),
               existing_interconnection_flag=True,
               existing_interconnection_parameters=dict(cable_size=10000.0,  # from Q&A
-                                                       net_cost=0.05,  # from Q&A
-                                                       operational_penalization_cost=0.02),
+                                                       net_cost=0.05),
               new_interconnection_flag=True,
               new_interconnection_parameters=dict(cable_size=10000.0,  # from Q&A
                                                   installation_cost=10000.0,
-                                                  net_cost=0.05,  # from Q&A
-                                                  operational_penalization_cost=0.02),
+                                                  net_cost=0.05),
               ev_flag=True,
               ev_parameters=dict(battery_capacity=60.0,
                                  driving_discharge_power=12.0,
