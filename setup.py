@@ -33,7 +33,16 @@ setup(
                       'pyeasyga',
                       ],
     include_package_data=True,
-    setup_requires=[],
+    setup_requires=['numpy==1.21.0',
+                      'pandas',
+                      'matplotlib',
+                      'scipy==1.7.3',
+                      'sklearn',
+                      'cvxopt',
+                      'toolz',
+                      'gekko',
+                      'pyomo',
+                      'pyeasyga',],
     tests_require=['pytest'],
     extras_require={
         'docs': [
