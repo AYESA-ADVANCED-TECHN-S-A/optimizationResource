@@ -20,8 +20,8 @@ def get_operational_results(model):
     """
     Add a dictionary with the operational results.
     """
-    model.table_of_operational_results = {
-        'Consumption': disaggregate_hours(model.consumption, model.hours_per_timestep)}
+    model.table_of_operational_results.update({
+        'Consumption': disaggregate_hours(model.consumption, model.hours_per_timestep)})
     if model.flags['battery'] is True:
         model.table_of_operational_results.update({'Battery_operation': disaggregate_hours([
             (- pyo.value(model.lithium_net[i]))
@@ -121,15 +121,7 @@ def get_operational_results(model):
                 raise Warning(
                     "Unexpected new_interconnection behaviour: the auxiliary variable is higher than the net."
                     "Auxiliary is supposed to be = max(0, net)")
-    if model.flags['ev'] is True:
-        model.table_of_operational_results.update(
-            {'EV_slow_charge': disaggregate_hours([pyo.value(model.ev_active_slow_charge_stations[t]) for t in
-                                                   model.timesteps_range],
-                                                  model.hours_per_timestep),
-             'EV_fast_charge': disaggregate_hours([pyo.value(model.ev_active_fast_charge_stations[t]) for t in
-                                                   model.timesteps_range],
-                                                  model.hours_per_timestep)
-             })
+
     return model
 
 
@@ -137,9 +129,9 @@ def get_sizing_results(model):
     """
     Add dictionary with the sizing results.
     """
-    model.table_of_sizing_results = {
+    model.table_of_sizing_results.update({
         'Objective': pyo.value(model.obj)
-    }
+    })
     if model.flags['battery'] is True:
         model.table_of_sizing_results.update({'E_max_battery': [pyo.value(model.battery_size)]})
     if model.flags['hydrogen'] is True:
@@ -178,10 +170,7 @@ def get_sizing_results(model):
     if model.flags['new_interconnection'] is True:
         model.table_of_sizing_results.update(
             ({'New_interconnection': [bool(pyo.value(model.new_interconnection_installed))]}))
-    if model.flags['ev'] is True:
-        model.table_of_sizing_results.update(
-            ({'EV_slow_charge_stations': [int(pyo.value(model.ev_total_slow_charge_stations))],
-              'EV_fast_charge_stations': [int(pyo.value(model.ev_total_fast_charge_stations))]}))
+
     return model
 
 

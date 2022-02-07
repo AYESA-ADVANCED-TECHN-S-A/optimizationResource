@@ -30,7 +30,7 @@ def plot_input_data(consumption, wind_speed, irradiance, temperature, problem_na
     plt.clf()
 
 
-def plot_operational_results(model, starting_hour,
+def plot_operational_results(model, starting_hour, ev_model=None,
                              folder=os.path.join('optimization_results',
                                                  'images'),
                              filename='Results_sizing_problem'):
@@ -71,10 +71,8 @@ def plot_operational_results(model, starting_hour,
         new_interconnection = model.table_of_operational_results['New_net']
         plt.plot(new_interconnection, label='new_intercon')
     if model.flags['ev'] is True:
-        slow_charge = [model.table_of_operational_results['EV_slow_charge'][t] * model.ev_slow_charge_max_power for t in
-                       model.timesteps_range]
-        fast_charge = [model.table_of_operational_results['EV_fast_charge'][t] * model.ev_fast_charge_max_power for t in
-                       model.timesteps_range]
+        slow_charge = model.table_of_operational_results['EV_slow_charge_power']
+        fast_charge = model.table_of_operational_results['EV_fast_charge_power']
         plt.plot(slow_charge, label='EV_slow_ch')
         plt.plot(fast_charge, label='EV_fast_ch')
     plt.plot(consumption, label='consumption')
@@ -93,11 +91,11 @@ def plot_operational_results(model, starting_hour,
     os.makedirs(folder, exist_ok=True)
     plt.savefig(os.path.join(folder, long_filename))
     plt.clf()
-    if model.flags['ev'] is True:
-        plot_ev_results(model=model, starting_hour=starting_hour, folder=folder)
+    # if model.flags['ev'] is True:
+    #     plot_ev_results(model=model, starting_hour=starting_hour, folder=folder)
 
 
-def plot_ev_results(model, starting_hour,
+def plot_ev_results(model, ev_model, starting_hour,
                     folder=os.path.join('optimization_results',
                                         'images'),
                     filename='EV_results'):
@@ -105,24 +103,24 @@ def plot_ev_results(model, starting_hour,
     To use only if ev_flag = True
     Plot a graphic of ev fleet behaviour.
     """
-    model.inhabitant_vehicle_charging_percentage = max(0.0, math.atan(
-        model.population_density - model.ev_population_density_limit))
+    ev_model.inhabitant_vehicle_charging_percentage = max(0.0, math.atan(
+        model.population_density - ev_model.ev_population_density_limit))
 
-    driving_percentage = np.array(model.ev_driving_percentage)
-    inhabitants_charging_percentage = np.array(model.ev_inhabitants_charging_percentage)
-    urban_services_charging_percentage = np.array(model.ev_urban_services_charging_percentage)
-    tourists_charging_percentage = np.array(model.ev_tourists_charging_percentage)
+    driving_percentage = np.array(ev_model.ev_driving_percentage)
+    inhabitants_charging_percentage = np.array(ev_model.ev_inhabitants_charging_percentage)
+    urban_services_charging_percentage = np.array(ev_model.ev_urban_services_charging_percentage)
+    tourists_charging_percentage = np.array(ev_model.ev_tourists_charging_percentage)
 
-    ev_inhabitants_vehicles = np.array(model.ev_inhabitants_vehicles)
-    ev_tourists_vehicles = np.array(model.ev_tourists_vehicles)
-    ev_urban_services_vehicles = np.array(model.ev_urban_services_vehicles)
+    ev_inhabitants_vehicles = np.array(ev_model.ev_inhabitants_vehicles)
+    ev_tourists_vehicles = np.array(ev_model.ev_tourists_vehicles)
+    ev_urban_services_vehicles = np.array(ev_model.ev_urban_services_vehicles)
 
     hours_per_timestep = model.hours_per_timestep
 
     plt.figure('ev')
     plt.plot(driving_percentage * (ev_tourists_vehicles + ev_urban_services_vehicles + ev_inhabitants_vehicles),
              label='driving')
-    plt.plot(inhabitants_charging_percentage * model.inhabitant_vehicle_charging_percentage * ev_inhabitants_vehicles,
+    plt.plot(inhabitants_charging_percentage * ev_model.inhabitant_vehicle_charging_percentage * ev_inhabitants_vehicles,
              label='inhabitants_charging')
     plt.plot(urban_services_charging_percentage * ev_urban_services_vehicles, label='urban_services_charging')
     plt.plot(tourists_charging_percentage * ev_tourists_vehicles, label='tourists_charging')
@@ -134,7 +132,7 @@ def plot_ev_results(model, starting_hour,
     plt.legend()
     plt.suptitle('EV results: Tourists + Urban Services')
     plt.title(str(hours_per_timestep) + ' Hours per timestep. Total charging points: ' + str(int(
-        pyo.value(model.ev_total_fast_charge_stations) + pyo.value(model.ev_total_slow_charge_stations))))
+        pyo.value(ev_model.ev_total_fast_charge_stations) + pyo.value(ev_model.ev_total_slow_charge_stations))))
     now = dt.datetime.today()
     now_str = now.strftime('%Y%m%d%H%M')
     filename = now_str + filename + str(starting_hour)

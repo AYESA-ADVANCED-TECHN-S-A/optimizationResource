@@ -8,16 +8,10 @@ def load_data(starting_day,
               data_folder='data',
               consumption_file='consumption_hour.csv',
               wind_file='wind_50_hour.csv',
-              temperature_irradiance_file='temperature_irradiance_hour.csv',
-              transportation_percentages_file='transportation_percentages.csv',
-              number_of_vehicles_file='number_of_vehicles.csv',
-              domestic_consumption_percentage=0.2,
-              industrial_consumption_percentage=0.3):
+              temperature_irradiance_file='temperature_irradiance_hour.csv'
+              ):
     """Load data and filter by starting day and number of hours. Timestep time is expected to be hours multiples"""
-    if not os.path.isfile(os.path.join(data_folder, transportation_percentages_file)):
-        raise ValueError("Transportation percentages file missing")
-    if not os.path.isfile(os.path.join(data_folder, number_of_vehicles_file)):
-        raise ValueError("Number of vehicles file missing")
+
     if not os.path.isfile(os.path.join(data_folder, temperature_irradiance_file)):
         raise ValueError("Temperature and irradiance file missing")
     if not os.path.isfile(os.path.join(data_folder, wind_file)):
@@ -33,14 +27,36 @@ def load_data(starting_day,
     temperature = load_temperature(folder=data_folder,
                                    file=temperature_irradiance_file).loc[starting_day:].values[:hours]
 
+    return {'consumption': consumption,
+            'wind_speed': wind_speed,
+            'irradiance': irradiance,
+            'temperature': temperature,
+            }
+
+
+def load_ev_data(starting_day,
+                 hours: int,
+                 data_folder='data',
+                 transportation_percentages_file='transportation_percentages.csv',
+                 number_of_vehicles_file='number_of_vehicles.csv'):
+
+    """Load EV data and filter by starting day and number of hours. Timestep time is expected to be hours multiples"""
+
+    if not os.path.isfile(os.path.join(data_folder, transportation_percentages_file)):
+        raise ValueError("Transportation percentages file missing")
+    if not os.path.isfile(os.path.join(data_folder, number_of_vehicles_file)):
+        raise ValueError("Number of vehicles file missing")
     transportation_percentages = load_transportation_demand(folder=data_folder,
                                                             file=transportation_percentages_file)
     driving_percentage = transportation_percentages['driving_percentage'].loc[starting_day:].values[:hours]
-    inhabitants_charging_percentage = transportation_percentages['inhabitants_charging_percentage'].loc[starting_day:].values[:hours]
+    inhabitants_charging_percentage = transportation_percentages['inhabitants_charging_percentage'].loc[
+                                      starting_day:].values[:hours]
     inhabitants_parked_percentage = 1 - (driving_percentage + inhabitants_charging_percentage)
-    urban_services_charging_percentage = transportation_percentages['urban_services_charging_percentage'].loc[starting_day:].values[:hours]
+    urban_services_charging_percentage = transportation_percentages['urban_services_charging_percentage'].loc[
+                                         starting_day:].values[:hours]
     urban_services_parked_percentage = 1 - (driving_percentage + urban_services_charging_percentage)
-    tourists_charging_percentage = transportation_percentages['tourists_charging_percentage'].loc[starting_day:].values[:hours]
+    tourists_charging_percentage = transportation_percentages['tourists_charging_percentage'].loc[starting_day:].values[
+                                   :hours]
     tourists_parked_percentage = 1 - (driving_percentage + tourists_charging_percentage)
 
     number_of_vehicles = load_number_of_vehicles(folder=data_folder, file=number_of_vehicles_file)
@@ -48,11 +64,7 @@ def load_data(starting_day,
     tourists_vehicles = number_of_vehicles[1].loc[starting_day:].values[:hours]
     urban_services_vehicles = number_of_vehicles[2].loc[starting_day:].values[:hours]
 
-    return {'consumption': consumption,
-            'wind_speed': wind_speed,
-            'irradiance': irradiance,
-            'temperature': temperature,
-            'driving_percentage': driving_percentage,
+    return {'driving_percentage': driving_percentage,
             'inhabitants_charging_percentage': inhabitants_charging_percentage,
             'inhabitants_parked_percentage': inhabitants_parked_percentage,
             'urban_services_charging_percentage': urban_services_charging_percentage,
@@ -106,7 +118,8 @@ def load_irradiance(folder='data', file='temperature_irradiance_hour.csv'):
     return df['irradiance']
 
 
-def load_transportation_demand(folder='data', file='transportation_demand.csv', avg_charging_power=22.0, consumption_file='consumption_hour.csv',):
+def load_transportation_demand(folder='data', file='transportation_demand.csv', avg_charging_power=22.0,
+                               consumption_file='consumption_hour.csv', ):
     df = pd.read_csv(os.path.join(folder, file),
                      sep=';', index_col='date', parse_dates=True)
     if 'inhabitants_charging_percentage' in df.columns:
@@ -177,6 +190,7 @@ def get_charging_profiles(avg_charging_power=22.0):
     tourist_august_weekend_kw = np.array(tourist_august_weekend_kw) * 100
     tourist_august_weekend_kw_percentage = tourist_august_weekend_kw / (
             avg_charging_power * tourists_cars_weekend['aug'])
-    tourist_august_kw_percentage = pd.DataFrame(tourist_august_weekend_kw_percentage + tourist_august_weekday_kw_percentage) / 2.0
+    tourist_august_kw_percentage = pd.DataFrame(
+        tourist_august_weekend_kw_percentage + tourist_august_weekday_kw_percentage) / 2.0
     tourist_year = pd.concat([tourist_august_kw_percentage] * 565)[:8760]
     return inhabitants_year, urban_services_year, tourist_year
