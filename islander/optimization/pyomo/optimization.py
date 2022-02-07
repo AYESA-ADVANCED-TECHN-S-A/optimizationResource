@@ -1,3 +1,4 @@
+from .ev import add_ev
 from .load import load_data, cluster_hours_array, apply_oversizing
 from .modules import *
 from islander.plot.optimization import plot_input_data
@@ -121,7 +122,9 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
                                                   installation_cost=10000.0,
                                                   net_cost=0.05),
               ev_flag=True,
-              ev_parameters=dict(battery_capacity=60.0,
+              ev_parameters=dict(solver='cplex',
+                                 verbose=True,
+                                 battery_capacity=60.0,
                                  driving_discharge_power=12.0,
                                  slow_charge_max_power=22.0,
                                  fast_charge_max_power=80.0,
@@ -152,7 +155,12 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
 
     model = pyo.ConcreteModel()
 
+    # Results initialization
+    model.table_of_sizing_results = {}
+    model.table_of_operational_results = {}
+
     # DATA
+    model.starting_day = starting_day
     model.timesteps_number = timesteps_number
     model.timesteps_range = pyo.RangeSet(0, model.timesteps_number - 1)  # Behaviour similar to range
     model.hours_per_timestep = hours_per_timestep
@@ -162,9 +170,7 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
                           data_folder=data_folder,
                           consumption_file=consumption_file,
                           wind_file=wind_file,
-                          temperature_irradiance_file=temperature_irradiance_file,
-                          transportation_percentages_file=transportation_percentages_file,
-                          number_of_vehicles_file=number_of_vehicles_file)
+                          temperature_irradiance_file=temperature_irradiance_file)
     model.wind_speed = data_dict['wind_speed']
     model.irradiance = data_dict['irradiance']
     model.temperature = data_dict['temperature']
@@ -172,25 +178,6 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
         apply_oversizing(data_dict['consumption'], oversizing_percentage=oversizing_percentage),
         model.hours_per_timestep)
     assert len(model.consumption) == model.timesteps_number
-
-    model.ev_driving_percentage = cluster_hours_array(data_dict['driving_percentage'], model.hours_per_timestep)
-    model.ev_inhabitants_charging_percentage = cluster_hours_array(data_dict['inhabitants_charging_percentage'],
-                                                                   model.hours_per_timestep)
-    model.ev_inhabitants_parked_percentage = cluster_hours_array(data_dict['inhabitants_parked_percentage'],
-                                                                 model.hours_per_timestep)
-    model.ev_urban_services_charging_percentage = cluster_hours_array(data_dict['urban_services_charging_percentage'],
-                                                                      model.hours_per_timestep)
-    model.ev_urban_services_parked_percentage = cluster_hours_array(data_dict['urban_services_parked_percentage'],
-                                                                    model.hours_per_timestep)
-    model.ev_tourists_charging_percentage = cluster_hours_array(data_dict['tourists_charging_percentage'],
-                                                                model.hours_per_timestep)
-    model.ev_tourists_parked_percentage = cluster_hours_array(data_dict['tourists_parked_percentage'],
-                                                              model.hours_per_timestep)
-
-    model.ev_inhabitants_vehicles = cluster_hours_array(data_dict['inhabitants_vehicles'], model.hours_per_timestep)
-    model.ev_tourists_vehicles = cluster_hours_array(data_dict['tourists_vehicles'], model.hours_per_timestep)
-    model.ev_urban_services_vehicles = cluster_hours_array(data_dict['urban_services_vehicles'],
-                                                           model.hours_per_timestep)
 
     if plot_input is True:
         plot_input_data(consumption=model.consumption, wind_speed=model.wind_speed,
@@ -219,16 +206,22 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
         'battery': battery_parameters,
         'hydrogen': hydrogen_parameters,
         'existing_interconnection': existing_interconnection_parameters,
-        'new_interconnection': new_interconnection_parameters,
-        'ev': ev_parameters
+        'new_interconnection': new_interconnection_parameters
     }
 
     # MODULES
     model.consumption_expr = model.consumption
+    if ev_flag is True:
+        model = add_ev(model=model,
+                       ev_parameters=ev_parameters,
+                       data_folder=data_folder,
+                       transportation_percentages_file=transportation_percentages_file,
+                       number_of_vehicles_file=number_of_vehicles_file)
     for flag, flag_bool in model.flags.items():
         if flag_bool is True:
-            model = module_dict[flag](model,
-                                      model.parameters[flag])
+            if flag != 'ev':
+                model = module_dict[flag](model,
+                                          model.parameters[flag])
 
     # CONSUMPTION
     model.consumption_constraint = pyo.Constraint(model.timesteps_range, rule=consumption_rule)
