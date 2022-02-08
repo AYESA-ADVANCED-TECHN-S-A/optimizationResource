@@ -485,7 +485,6 @@ def add_new_interconnection(model, new_interconnection_parameters):
 #     model.inhabitant_vehicle_charging_percentage = max(0.0, math.atan(
 #         (model.population_density - model.ev_population_density_limit) / model.population_density))
 #     model.ev_battery_capacity = ev_parameters['battery_capacity']
-#     model.ev_driving_discharge_power = ev_parameters['driving_discharge_power']
 #     model.ev_slow_charge_max_power = ev_parameters['slow_charge_max_power']
 #     model.ev_fast_charge_max_power = ev_parameters['fast_charge_max_power']
 #     model.ev_already_installed_slow_charge_power = ev_parameters['already_installed_slow_charge_power']
