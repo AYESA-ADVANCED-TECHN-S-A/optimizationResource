@@ -75,6 +75,12 @@ def add_ev(model,
     ev_model.ev_population_density_limit = ev_parameters['population_density_limit']
     ev_model.inhabitant_vehicle_charging_percentage = max(0.0, math.atan(
         (model.population_density - ev_model.ev_population_density_limit) / model.population_density))
+
+    ev_model.activate_tourists = ev_parameters['activate_tourists']
+    if ev_model.activate_tourists is False:
+        ev_model.ev_tourists_charging_percentage = [0.0 for t in range(len(ev_model.ev_tourists_charging_percentage))]
+        ev_model.ev_tourists_vehicles = [0 for t in range(len(ev_model.ev_tourists_vehicles))]
+
     ev_model.ev_battery_capacity = ev_parameters['battery_capacity']
     ev_model.ev_slow_charge_max_power = ev_parameters['slow_charge_max_power']
     ev_model.ev_fast_charge_max_power = ev_parameters['fast_charge_max_power']
