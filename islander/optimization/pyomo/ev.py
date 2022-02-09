@@ -1,5 +1,6 @@
 import math
 
+import numpy as np
 import pyomo.environ as pyo
 
 from islander.optimization.pyomo.constraint import ev_charging_stations_rule, ev_slow_charge_stations_rule, \
@@ -150,17 +151,17 @@ def update_ev_sizing_results(model, ev_model):
 
 def update_ev_operational_results(model, ev_model):
     model.table_of_operational_results.update({
-        'EV_slow_charge_stations': disaggregate_hours([pyo.value(ev_model.ev_active_slow_charge_stations[t]) for t in
-                                                       model.timesteps_range],
-                                                      model.hours_per_timestep),
-        'EV_slow_charge_power': disaggregate_hours(
+        'EV_slow_charge_stations': np.repeat([pyo.value(ev_model.ev_active_slow_charge_stations[t]) for t in
+                                              model.timesteps_range],
+                                             model.hours_per_timestep),
+        'EV_slow_charge_power': np.repeat(
             [pyo.value(ev_model.ev_active_slow_charge_stations[t]) * ev_model.ev_slow_charge_max_power for t in
              model.timesteps_range],
             model.hours_per_timestep),
-        'EV_fast_charge_stations': disaggregate_hours([pyo.value(ev_model.ev_active_fast_charge_stations[t]) for t in
-                                                       model.timesteps_range],
-                                                      model.hours_per_timestep),
-        'EV_fast_charge_power': disaggregate_hours(
+        'EV_fast_charge_stations': np.repeat([pyo.value(ev_model.ev_active_fast_charge_stations[t]) for t in
+                                              model.timesteps_range],
+                                             model.hours_per_timestep),
+        'EV_fast_charge_power': np.repeat(
             [pyo.value(ev_model.ev_active_fast_charge_stations[t]) * ev_model.ev_fast_charge_max_power for t in
              model.timesteps_range],
             model.hours_per_timestep)
