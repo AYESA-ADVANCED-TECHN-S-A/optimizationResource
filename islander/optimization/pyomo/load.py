@@ -118,7 +118,7 @@ def load_irradiance(folder='data', file='temperature_irradiance_hour.csv'):
     return df['irradiance']
 
 
-def load_transportation_demand(folder='data', file='transportation_demand.csv', avg_charging_power=22.0,
+def load_transportation_demand(folder='data', file='transportation_demand.csv', avg_charging_power=11.0,
                                consumption_file='consumption_hour.csv', ):
     df = pd.read_csv(os.path.join(folder, file),
                      sep=';', index_col='date', parse_dates=True)

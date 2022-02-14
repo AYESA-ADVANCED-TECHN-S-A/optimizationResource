@@ -70,11 +70,11 @@ def plot_operational_results(model, starting_hour, ev_model=None,
     if model.flags['new_interconnection'] is True:
         new_interconnection = model.table_of_operational_results['New_net']
         plt.plot(new_interconnection, label='new_intercon')
-    if model.flags['ev'] is True:
-        slow_charge = model.table_of_operational_results['EV_slow_charge_power']
-        fast_charge = model.table_of_operational_results['EV_fast_charge_power']
-        plt.plot(slow_charge, label='EV_slow_ch')
-        plt.plot(fast_charge, label='EV_fast_ch')
+    # if model.flags['ev'] is True:
+    #     slow_charge = model.table_of_operational_results['EV_slow_charge_power']
+    #     fast_charge = model.table_of_operational_results['EV_fast_charge_power']
+    #     plt.plot(slow_charge, label='EV_slow_ch')
+    #     plt.plot(fast_charge, label='EV_fast_ch')
     plt.plot(consumption, label='consumption')
 
     plt.xlabel('Hours')
