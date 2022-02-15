@@ -51,7 +51,7 @@ def add_offshore_floating(model, offshore_floating_parameters):
         for t in model.timesteps_range]
     # installation + O&M
     obj_expr = model.offshore_floating_installation_cost * (
-            model.offshore_floating_installed_power / model.single_offshore_floating_turbine_power - model.initial_installed_offshore_floating_turbines) + \
+            model.offshore_floating_installed_power) + \
                model.offshore_floating_maintenance_cost * model.offshore_floating_installed_power * \
                sum(model.windmill_offshore_floating_power)
     if hasattr(model, 'obj_fun'):
@@ -101,7 +101,7 @@ def add_offshore_foundation(model, offshore_foundation_parameters):
         for t in model.timesteps_range]
     # installation + O&M
     obj_expr = model.offshore_foundation_installation_cost * (
-            model.offshore_foundation_installed_power / model.single_offshore_foundation_turbine_power - model.initial_installed_offshore_foundation_turbines) + \
+            model.offshore_foundation_installed_power) + \
                model.offshore_foundation_maintenance_cost * model.offshore_foundation_installed_power * \
                sum(model.windmill_offshore_foundation_power)
     if hasattr(model, 'obj_fun'):
@@ -147,8 +147,7 @@ def add_onshore(model, onshore_parameters):
         model.consumption_expr[t] - model.windmill_onshore_power[
             t] * model.onshore_installed_power for t in model.timesteps_range]
     # installation + O&M
-    obj_expr = model.onshore_installation_cost * (
-            model.onshore_installed_power / model.single_onshore_turbine_power - model.initial_installed_onshore_turbines) + \
+    obj_expr = model.onshore_installation_cost * model.onshore_installed_power + \
                model.onshore_maintenance_cost * model.onshore_installed_power * sum(model.windmill_onshore_power)
     if hasattr(model, 'obj_fun'):
         obj_expr += model.obj_fun
