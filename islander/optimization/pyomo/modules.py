@@ -180,15 +180,15 @@ def add_solar_park(model, solar_park_parameters):
     model.solar_park_maintenance_cost = solar_park_parameters['solar_park_maintenance_cost']
     model.solar_park_installation_space = solar_park_parameters['solar_park_installation_space']
     model.total_solar_park_space = solar_park_parameters['total_solar_park_space']
-    model.solar_park_initial_installed_panels = solar_park_parameters['initial_installed_panels']
+    model.solar_park_initial_installed_power = solar_park_parameters['initial_installed_power']
 
     # Variables
     model.solar_park_installed_power = pyo.Var(within=pyo.NonNegativeReals)
     # Constraints
     upper_bound_park = int(model.total_solar_park_space / model.solar_park_installation_space)
     model.solar_park_constraint = pyo.Constraint(
-        expr=pyo.inequality(model.solar_park_initial_installed_panels,
-                            model.solar_park_installed_power / model.solar_panel_peak_power + 1,
+        expr=pyo.inequality(model.solar_park_initial_installed_power,
+                            model.solar_park_installed_power,
                             upper_bound_park))
     # Addition to objective and consumption rules
     model.consumption_expr = [
@@ -196,7 +196,7 @@ def add_solar_park(model, solar_park_parameters):
         for t in model.timesteps_range]
     # installation + O&M
     obj_expr = model.solar_park_installation_cost * (
-            model.solar_park_installed_power / model.solar_panel_peak_power - model.solar_park_initial_installed_panels) + \
+            model.solar_park_installed_power - model.solar_park_initial_installed_power) + \
                model.solar_park_maintenance_cost * model.solar_park_installed_power * sum(
         model.pv_park_generation_coefficient)
     if hasattr(model, 'obj_fun'):
@@ -215,7 +215,7 @@ def add_prosumer(model, prosumer_parameters):
         'guaranteed_minimum_performance']
     model.prosumer_lifespan_years = prosumer_parameters['lifespan_years']
     model.prosumer_stc_irradiance = prosumer_parameters['stc_irradiance']
-    model.prosumer_initial_installed_panels = prosumer_parameters['initial_installed_panels']
+    model.prosumer_initial_installed_power = prosumer_parameters['initial_installed_power']
     model.prosumer_initial_installed_batteries = prosumer_parameters[
         'initial_installed_batteries']
     model.prosumer_initial_stored_energy = prosumer_parameters['initial_stored_energy']
@@ -252,8 +252,8 @@ def add_prosumer(model, prosumer_parameters):
     upper_bound_prosumer = int(
         model.total_prosumer_space / model.prosumer_installation_space)
     model.prosumer_solar_park_constraint = pyo.Constraint(
-        expr=pyo.inequality(model.prosumer_initial_installed_panels,
-                            model.prosumer_installed_power / model.prosumer_panel_peak_power + 1,
+        expr=pyo.inequality(model.prosumer_initial_installed_power,
+                            model.prosumer_installed_power,
                             upper_bound_prosumer))
     # Battery
     model.positive_prosumer_storage_constraint = pyo.Constraint(model.timesteps_range,
@@ -275,7 +275,7 @@ def add_prosumer(model, prosumer_parameters):
 
     # installation + O&M
     obj_expr = model.prosumer_panel_installation_cost * (
-            model.prosumer_installed_power / model.prosumer_panel_peak_power - model.prosumer_initial_installed_panels) + \
+            model.prosumer_installed_power - model.prosumer_initial_installed_power) + \
                model.prosumer_panel_maintenance_cost * model.prosumer_installed_power * sum(
         model.prosumer_generation_coefficient) + model.prosumer_battery_installation_cost * model.prosumer_battery_size
     if hasattr(model, 'obj_fun'):
