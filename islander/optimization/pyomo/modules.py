@@ -38,7 +38,7 @@ def add_offshore_floating(model, offshore_floating_parameters):
     # Constraints
     # Constraint in power
     model.offshore_floating_constraint = pyo.Constraint(
-        expr=model.initial_installed_offshore_floating_turbines * model.single_offshore_floating_turbine_power <=
+        expr=model.initial_installed_offshore_floating_power <=
              model.offshore_floating_installed_power)
     # Constraint in turbines
     model.offshore_floating_space_constraint = pyo.Constraint(
@@ -88,7 +88,7 @@ def add_offshore_foundation(model, offshore_foundation_parameters):
     # Constraints
     # Constraint in power
     model.offshore_foundation_constraint = pyo.Constraint(
-        expr=model.initial_installed_offshore_foundation_turbines * model.single_offshore_foundation_turbine_power <=
+        expr=model.initial_installed_offshore_foundation_power <=
              model.offshore_foundation_installed_power)
     # Constraint in turbines
     model.offshore_foundation_space_constraint = pyo.Constraint(
@@ -135,7 +135,7 @@ def add_onshore(model, onshore_parameters):
     # Constraints
     # Constraint in power
     model.onshore_constraint = pyo.Constraint(
-        expr=model.initial_installed_onshore_turbines * model.single_onshore_turbine_power <=
+        expr=model.initial_installed_onshore_power <=
              model.onshore_installed_power)
     # Constraint in turbines
     model.onshore_space_constraint = pyo.Constraint(
