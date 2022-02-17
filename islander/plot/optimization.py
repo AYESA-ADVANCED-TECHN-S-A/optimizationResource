@@ -141,3 +141,89 @@ def plot_ev_results(model, ev_model, starting_hour,
     os.makedirs(folder, exist_ok=True)
     plt.savefig(os.path.join(folder, filename))
     plt.clf()
+
+
+def plot_generation_results(model, starting_hour,
+                             folder=os.path.join('optimization_results',
+                                                 'images'),
+                             filename='Generation_sizing_problem'):
+    """
+    Plot only the generation timeseries from the table_of_operational_results.
+    """
+    consumption = model.table_of_operational_results['Consumption']
+    hours_per_timestep = model.hours_per_timestep
+    plt.figure('generation')
+    if model.flags['solar_park'] is True:
+        pv_park_generation = model.table_of_operational_results['Solar_park_generation']
+        plt.plot(pv_park_generation, label='pv park')
+    if model.flags['prosumer'] is True:
+        prosumer_solar_generation = model.table_of_operational_results[
+            'prosumer_solar_generation']
+        plt.plot(prosumer_solar_generation, label='spros_sol_gen')
+    if model.flags['onshore'] is True:
+        onshore_generation = model.table_of_operational_results['Onshore_generation']
+        plt.plot(onshore_generation, label='onshore')
+    if model.flags['offshore_floating'] is True:
+        offshore_floating_generation = model.table_of_operational_results['Offshore_floating_generation']
+        plt.plot(offshore_floating_generation, label='floating')
+    if model.flags['offshore_foundation'] is True:
+        offshore_foundation_generation = model.table_of_operational_results['Offshore_foundation_generation']
+        plt.plot(offshore_foundation_generation, label='foundation')
+    if model.flags['existing_interconnection'] is True:
+        existing_interconnection = model.table_of_operational_results['Existing_net']
+        plt.plot(existing_interconnection, label='ex_intercon')
+    if model.flags['new_interconnection'] is True:
+        new_interconnection = model.table_of_operational_results['New_net']
+        plt.plot(new_interconnection, label='new_intercon')
+    plt.plot(consumption, label='consumption')
+
+    plt.xlabel('Hours')
+    plt.ylabel('kWh')
+
+    plt.legend()
+    plt.suptitle('Generation results. Obj: ' + str(round(pyo.value(model.obj), 2)))
+    plt.title(str(hours_per_timestep) + ' Hours per timestep')
+    now = dt.datetime.today()
+    now_str = now.strftime('%Y%m%d%H%M')
+    long_filename = now_str + filename + '_start_' + str(starting_hour) + '_length_' + str(len(model.timesteps_range))
+    if model.hours_per_timestep > 1:
+        long_filename = long_filename + '_cluster_' + str(model.hours_per_timestep)
+    os.makedirs(folder, exist_ok=True)
+    plt.savefig(os.path.join(folder, long_filename))
+    plt.clf()
+
+def plot_storage_results(model, starting_hour,
+                             folder=os.path.join('optimization_results',
+                                                 'images'),
+                             filename='Storage_sizing_problem'):
+    """
+    Plot the timeseries from the table_of_operational_results.
+    """
+    consumption = model.table_of_operational_results['Consumption']
+    hours_per_timestep = model.hours_per_timestep
+    plt.figure('results')
+    if model.flags['battery'] is True:
+        lithium = model.table_of_operational_results['Battery_level']
+        plt.plot(lithium, label='battery')
+    if model.flags['hydrogen'] is True:
+        hydrogen = model.table_of_operational_results['Hydrogen_level']
+        plt.plot(hydrogen, label='H2')
+    if model.flags['prosumer'] is True:
+        prosumer_battery_level = model.table_of_operational_results['prosumer_battery_level']
+        plt.plot(prosumer_battery_level, label='spros_battery')
+    plt.plot(consumption, label='consumption')
+
+    plt.xlabel('Hours')
+    plt.ylabel('kWh')
+
+    plt.legend()
+    plt.suptitle('Sizing results. Obj: ' + str(round(pyo.value(model.obj), 2)))
+    plt.title(str(hours_per_timestep) + ' Hours per timestep')
+    now = dt.datetime.today()
+    now_str = now.strftime('%Y%m%d%H%M')
+    long_filename = now_str + filename + '_start_' + str(starting_hour) + '_length_' + str(len(model.timesteps_range))
+    if model.hours_per_timestep > 1:
+        long_filename = long_filename + '_cluster_' + str(model.hours_per_timestep)
+    os.makedirs(folder, exist_ok=True)
+    plt.savefig(os.path.join(folder, long_filename))
+    plt.clf()
