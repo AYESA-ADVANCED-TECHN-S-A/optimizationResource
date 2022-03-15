@@ -149,8 +149,8 @@ def add_ev(model,
 def update_ev_sizing_results(model, ev_model):
     model.table_of_sizing_results.update({
         'EV_Objective': pyo.value(ev_model.obj),
-        'EV_slow_charge_stations': [int(pyo.value(ev_model.ev_total_slow_charge_stations))],
-        'EV_fast_charge_stations': [int(pyo.value(ev_model.ev_total_fast_charge_stations))]
+        'EV_slow_charge_stations': int(pyo.value(ev_model.ev_total_slow_charge_stations)),
+        'EV_fast_charge_stations': int(pyo.value(ev_model.ev_total_fast_charge_stations))
     })
     return model
 
@@ -159,18 +159,18 @@ def update_ev_operational_results(model, ev_model):
     model.table_of_operational_results.update({
         'EV_slow_charge_stations': np.repeat([pyo.value(ev_model.ev_active_slow_charge_stations[t]) for t in
                                               model.timesteps_range],
-                                             model.hours_per_timestep),
+                                             model.hours_per_timestep).tolist(),
         'EV_slow_charge_power': np.repeat(
             [pyo.value(ev_model.ev_active_slow_charge_stations[t]) * ev_model.ev_slow_charge_max_power for t in
              model.timesteps_range],
-            model.hours_per_timestep),
+            model.hours_per_timestep).tolist(),
         'EV_fast_charge_stations': np.repeat([pyo.value(ev_model.ev_active_fast_charge_stations[t]) for t in
                                               model.timesteps_range],
-                                             model.hours_per_timestep),
+                                             model.hours_per_timestep).tolist(),
         'EV_fast_charge_power': np.repeat(
             [pyo.value(ev_model.ev_active_fast_charge_stations[t]) * ev_model.ev_fast_charge_max_power for t in
              model.timesteps_range],
-            model.hours_per_timestep)
+            model.hours_per_timestep).tolist()
     })
     if model.flags['ev'] is True:
         plot_ev_results(model=model, ev_model=ev_model, starting_hour=model.starting_day.date())
