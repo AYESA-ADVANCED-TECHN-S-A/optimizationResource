@@ -1,3 +1,4 @@
+import json
 import math
 import os
 import numpy as np
@@ -34,7 +35,7 @@ def get_operational_results(model):
                                         - model.lithium_efficiency * sum(
                 [pyo.value(model.lithium_net[i]) for i in range(t)]) for t in
                                         model.timesteps_range],
-                                       model.hours_per_timestep)})
+                                       model.hours_per_timestep).tolist()})
     if model.flags['hydrogen'] is True:
         model.table_of_operational_results.update({'Hydrogen_operation': disaggregate_hours([(
                 pyo.value(model.hydrogen_charging[i]) - pyo.value(model.hydrogen_discharging[i])) for i in
@@ -53,13 +54,11 @@ def get_operational_results(model):
                 [pyo.value(model.hydrogen_charging[i]) for i in
                  range(t)]) - model.hydrogen_discharging_efficiency * sum(
                 [pyo.value(model.hydrogen_discharging[i]) for i in range(t)])) for t in model.timesteps_range],
-                                        model.hours_per_timestep)})
+                                        model.hours_per_timestep).tolist()})
     if model.flags['solar_park'] is True:
         model.table_of_operational_results.update({'Solar_park_generation': disaggregate_hours([
             model.pv_park_generation_coefficient[i] * pyo.value(model.solar_park_installed_power) for i in
             model.timesteps_range], model.hours_per_timestep)})
-        print("Solar gen length: " + str(len(model.table_of_operational_results['Solar_park_generation'])))
-        print("Timesteps_number: " + str(model.timesteps_number))
     if model.flags['prosumer'] is True:
         model.table_of_operational_results.update({
             'prosumer_solar_generation': disaggregate_hours([
@@ -72,7 +71,7 @@ def get_operational_results(model):
             'prosumer_battery_level': np.repeat([(
                     - model.battery_prosumer_efficiency * sum(
                 [pyo.value(model.prosumer_net[i]) for i in range(t)])) for t in model.timesteps_range],
-                model.hours_per_timestep)
+                model.hours_per_timestep).tolist()
         })
     if model.flags['onshore'] is True:
         model.table_of_operational_results.update({'Onshore_generation':
@@ -133,66 +132,66 @@ def get_sizing_results(model):
         'Objective': pyo.value(model.obj)
     })
     if model.flags['battery'] is True:
-        model.table_of_sizing_results.update({'E_max_battery': [pyo.value(model.battery_size)]})
+        model.table_of_sizing_results.update({'E_max_battery': pyo.value(model.battery_size)})
     if model.flags['hydrogen'] is True:
-        model.table_of_sizing_results.update({'m_max_hydrogen': [pyo.value(model.hydrogen_size)],
-                                              'P_max_fuel_cell': [pyo.value(model.fuel_cell_size)],
-                                              'P_max_electrolizer': [pyo.value(model.electrolizer_size)],
-                                              'm_E_max': [pyo.value(model.electrolizer_size) / model.pci_h2],
-                                              'm_FC_max': [pyo.value(model.fuel_cell_size) / model.pci_h2]}
+        model.table_of_sizing_results.update({'m_max_hydrogen': pyo.value(model.hydrogen_size),
+                                              'P_max_fuel_cell': pyo.value(model.fuel_cell_size),
+                                              'P_max_electrolizer': pyo.value(model.electrolizer_size),
+                                              'm_E_max': pyo.value(model.electrolizer_size) / model.pci_h2,
+                                              'm_FC_max': pyo.value(model.fuel_cell_size) / model.pci_h2}
                                              )
     if model.flags['solar_park'] is True:
         model.table_of_sizing_results.update({
-            'P_max_solar_park': [pyo.value(model.solar_park_installed_power)],
-            'number_of_solar_panels': [
-                math.ceil(pyo.value(model.solar_park_installed_power) / model.solar_panel_peak_power)]})
+            'P_max_solar_park': pyo.value(model.solar_park_installed_power),
+            'number_of_solar_panels':
+                math.ceil(pyo.value(model.solar_park_installed_power) / model.solar_panel_peak_power)})
     if model.flags['prosumer'] is True:
         model.table_of_sizing_results.update({
-            'prosumer_installed_solar_power': [pyo.value(model.prosumer_installed_power)],
-            'prosumer_number_of_panels': [
+            'prosumer_installed_solar_power': pyo.value(model.prosumer_installed_power),
+            'prosumer_number_of_panels':
                 math.ceil(
-                    pyo.value(model.prosumer_installed_power) / model.prosumer_panel_peak_power)],
-            'prosumer_battery_size': [pyo.value(model.prosumer_battery_size)]
+                    pyo.value(model.prosumer_installed_power) / model.prosumer_panel_peak_power),
+            'prosumer_battery_size': pyo.value(model.prosumer_battery_size)
         })
     if model.flags['onshore'] is True:
         model.table_of_sizing_results.update(
-            {'Number_of_onshore_turbines': [
-                math.ceil(pyo.value(model.onshore_installed_power) / model.single_onshore_turbine_power)]})
+            {'Number_of_onshore_turbines':
+                math.ceil(pyo.value(model.onshore_installed_power) / model.single_onshore_turbine_power)})
     if model.flags['offshore_floating'] is True:
         model.table_of_sizing_results.update(
-            {'Number_of_offshore_floating_turbines': [math.ceil(
-                pyo.value(model.offshore_floating_installed_power) / model.single_offshore_floating_turbine_power)]})
+            {'Number_of_offshore_floating_turbines': math.ceil(
+                pyo.value(model.offshore_floating_installed_power) / model.single_offshore_floating_turbine_power)})
     if model.flags['offshore_foundation'] is True:
         model.table_of_sizing_results.update(
-            {'Number_of_offshore_foundation_turbines': [math.ceil(
+            {'Number_of_offshore_foundation_turbines': math.ceil(
                 pyo.value(
-                    model.offshore_foundation_installed_power) / model.single_offshore_foundation_turbine_power)]})
+                    model.offshore_foundation_installed_power) / model.single_offshore_foundation_turbine_power)})
     if model.flags['new_interconnection'] is True:
         model.table_of_sizing_results.update(
-            ({'New_interconnection': [bool(pyo.value(model.new_interconnection_installed))]}))
+            ({'New_interconnection': bool(pyo.value(model.new_interconnection_installed))}))
 
     return model
 
 
-def save_sizing_results(model, starting_day=pd.to_datetime('2019-01-01'),
-                        folder=os.path.join('optimization_results',
-                                            'sizing_optimization'),
-                        filename='Table_of_sizing_results'):
+def save_sizing_results_to_csv(model, starting_day=pd.to_datetime('2019-01-01'),
+                               folder=os.path.join('optimization_results',
+                                                   'sizing_optimization'),
+                               filename='Table_of_sizing_results'):
     os.makedirs(folder, exist_ok=True)
     now = dt.datetime.today()
     now_str = now.strftime('%Y%m%d%H%M')
     filename = now_str + filename + '_start_' + str(starting_day.date()) + '_length_' + str(
         model.timesteps_number) + '.csv'
-    table_of_sizing_results_df = pd.DataFrame(model.table_of_sizing_results)
+    table_of_sizing_results_df = pd.DataFrame(model.table_of_sizing_results, index=[0])
     table_of_sizing_results_df.to_csv(
         os.path.abspath(os.path.join(folder, filename)),
         index=False, sep=';', decimal=',')
 
 
-def save_operational_results(model, starting_day=pd.to_datetime('2019-01-01'),
-                             folder=os.path.join('optimization_results',
-                                                 'sizing_optimization'),
-                             filename='Table_of_operational_results'):
+def save_operational_results_to_csv(model, starting_day=pd.to_datetime('2019-01-01'),
+                                    folder=os.path.join('optimization_results',
+                                                        'sizing_optimization'),
+                                    filename='Table_of_operational_results'):
     os.makedirs(folder, exist_ok=True)
     now = dt.datetime.today()
     now_str = now.strftime('%Y%m%d%H%M')
@@ -202,3 +201,29 @@ def save_operational_results(model, starting_day=pd.to_datetime('2019-01-01'),
     table_of_operational_results_df.to_csv(
         os.path.abspath(os.path.join(folder, filename)),
         index=False, sep=';', decimal=',')
+
+
+def save_sizing_results_to_json(model, starting_day=pd.to_datetime('2019-01-01'),
+                                folder=os.path.join('optimization_results',
+                                                    'sizing_optimization'),
+                                filename='Table_of_sizing_results'):
+    os.makedirs(folder, exist_ok=True)
+    now = dt.datetime.today()
+    now_str = now.strftime('%Y%m%d%H%M')
+    filename = now_str + filename + '_start_' + str(starting_day.date()) + '_length_' + str(
+        model.timesteps_number) + '.json'
+    with open(os.path.abspath(os.path.join(folder, filename)), 'w') as outfile:
+        json.dump(model.table_of_sizing_results, outfile, ensure_ascii=False, indent=4)
+
+
+def save_operational_results_to_json(model, starting_day=pd.to_datetime('2019-01-01'),
+                                     folder=os.path.join('optimization_results',
+                                                         'sizing_optimization'),
+                                     filename='Table_of_operational_results'):
+    os.makedirs(folder, exist_ok=True)
+    now = dt.datetime.today()
+    now_str = now.strftime('%Y%m%d%H%M')
+    filename = now_str + filename + '_start_' + str(starting_day.date()) + '_length_' + str(
+        model.timesteps_number) + '.json'
+    with open(os.path.abspath(os.path.join(folder, filename)), 'w') as outfile:
+        json.dump(model.table_of_operational_results, outfile, ensure_ascii=False)

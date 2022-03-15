@@ -1,5 +1,6 @@
 from islander.optimization.pyomo.optimization import get_model, solve_model
-from islander.optimization.pyomo.save import save_sizing_results, save_operational_results
+from islander.optimization.pyomo.save import save_sizing_results_to_csv, \
+    save_operational_results_to_csv, save_sizing_results_to_json, save_operational_results_to_json
 from islander.plot.optimization import plot_operational_results, plot_ev_results, plot_generation_results, \
     plot_storage_results
 from islander.util.config import get_opts_config
@@ -66,11 +67,15 @@ if __name__ == '__main__':
     plot_storage_results(model=model, starting_hour=starting_day.date())
 
     # Save the sizing solution
-    save_sizing_results(model=model,
-                        starting_day=starting_day)
+    save_sizing_results_to_csv(model=model,
+                               starting_day=starting_day)
+    save_sizing_results_to_json(model=model,
+                                starting_day=starting_day)
     # Save the operational solution
-    save_operational_results(model=model,
-                             starting_day=starting_day)
+    save_operational_results_to_csv(model=model,
+                                    starting_day=starting_day)
+    save_operational_results_to_json(model=model,
+                                     starting_day=starting_day)
     end = time()
 
     elapsed_time = int(end - start)  # Seconds
