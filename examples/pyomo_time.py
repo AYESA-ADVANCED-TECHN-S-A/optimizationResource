@@ -1,7 +1,7 @@
 import json
 
 from islander.optimization.pyomo.optimization import get_model, solve_model
-from islander.plot.time import plot_pyomo_time
+from islander.plot.time import plot_pyomo_quad_time, plot_pyomo_cubic_time
 from islander.util.config import get_opts_config
 import os
 import numpy as np
@@ -9,7 +9,6 @@ import pandas as pd
 from time import time
 import datetime
 import datetime as dt
-
 
 if __name__ == '__main__':
     opts = open(os.path.join('config', 'config_pyomo.json'))
@@ -23,7 +22,7 @@ if __name__ == '__main__':
     print('Timesteps_number to start = ', start)
     print('Timesteps_number to end = ', end)
     print('Timesteps step = ', step)
-#    print('inteconnection ' + str(opts.interconnection_flag))
+    #    print('inteconnection ' + str(opts.interconnection_flag))
     elapsed_list = list()
     timesteps_list = list()
     try:
@@ -80,11 +79,11 @@ if __name__ == '__main__':
     folder = os.path.join('optimization_results', 'time')
     os.makedirs(folder, exist_ok=True)
     # Figure
-    linear_model = plot_pyomo_time(timesteps_list=timesteps_list,
-                                   elapsed_list=elapsed_list,
-                                   folder=folder,
-                                   hours_per_timestep=hours_per_timestep,
-                                   interconnection_flag=False)
+    linear_model = plot_pyomo_cubic_time(timesteps_list=timesteps_list,
+                                         elapsed_list=elapsed_list,
+                                         folder=folder,
+                                         hours_per_timestep=hours_per_timestep,
+                                         interconnection_flag=False)
 
     # CSV  TODO: This should be in a function, but where?
     df = pd.DataFrame({'Timesteps': timesteps_list,
