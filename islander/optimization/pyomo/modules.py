@@ -43,7 +43,8 @@ def add_offshore_floating(model, offshore_floating_parameters):
     # Constraint in turbines
     model.offshore_floating_space_constraint = pyo.Constraint(
         expr=model.offshore_floating_installation_space * (
-                (model.offshore_floating_installed_power - model.initial_installed_offshore_floating_power) / model.single_offshore_floating_turbine_power) <= model.total_offshore_floating_space)
+                (
+                        model.offshore_floating_installed_power - model.initial_installed_offshore_floating_power) / model.single_offshore_floating_turbine_power) <= model.total_offshore_floating_space)
     # Addition to objective and consumption rule
     model.consumption_expr = [
         model.consumption_expr[t] - model.windmill_offshore_floating_power[
@@ -93,7 +94,8 @@ def add_offshore_foundation(model, offshore_foundation_parameters):
     # Constraint in turbines
     model.offshore_foundation_space_constraint = pyo.Constraint(
         expr=model.offshore_foundation_installation_space * (
-                (model.offshore_foundation_installed_power - model.initial_installed_offshore_foundation_power) / model.single_offshore_foundation_turbine_power) <= model.total_offshore_foundation_space)
+                (
+                        model.offshore_foundation_installed_power - model.initial_installed_offshore_foundation_power) / model.single_offshore_foundation_turbine_power) <= model.total_offshore_foundation_space)
     # Addition to objective and consumption rule
     model.consumption_expr = [
         model.consumption_expr[t] - model.windmill_offshore_foundation_power[
@@ -101,7 +103,7 @@ def add_offshore_foundation(model, offshore_foundation_parameters):
         for t in model.timesteps_range]
     # installation + O&M
     obj_expr = model.offshore_foundation_installation_cost * (
-        model.offshore_foundation_installed_power - model.initial_installed_offshore_foundation_power) + \
+            model.offshore_foundation_installed_power - model.initial_installed_offshore_foundation_power) + \
                model.offshore_foundation_maintenance_cost * model.offshore_foundation_installed_power * \
                sum(model.windmill_offshore_foundation_power)
     if hasattr(model, 'obj_fun'):
@@ -140,14 +142,16 @@ def add_onshore(model, onshore_parameters):
     # Constraint in turbines
     model.onshore_space_constraint = pyo.Constraint(
         expr=model.onshore_installation_space * (
-                (model.onshore_installed_power - model.initial_installed_onshore_power) / model.single_onshore_turbine_power) <= model.total_onshore_space)
+                (
+                        model.onshore_installed_power - model.initial_installed_onshore_power) / model.single_onshore_turbine_power) <= model.total_onshore_space)
     # # Constraint in space
     # Addition to objective and consumption rule
     model.consumption_expr = [
         model.consumption_expr[t] - model.windmill_onshore_power[
             t] * model.onshore_installed_power for t in model.timesteps_range]
     # installation + O&M
-    obj_expr = model.onshore_installation_cost * (model.onshore_installed_power - model.initial_installed_onshore_power) + \
+    obj_expr = model.onshore_installation_cost * (
+            model.onshore_installed_power - model.initial_installed_onshore_power) + \
                model.onshore_maintenance_cost * model.onshore_installed_power * sum(model.windmill_onshore_power)
     if hasattr(model, 'obj_fun'):
         obj_expr += model.obj_fun
@@ -164,12 +168,16 @@ def add_solar_park(model, solar_park_parameters):
     model.solar_guaranteed_minimum_performance = solar_park_parameters['guaranteed_minimum_performance']
     model.solar_park_lifespan_years = solar_park_parameters['lifespan_years']
     model.solar_park_stc_irradiance = solar_park_parameters['stc_irradiance']
+    model.solar_park_stc_temperature = solar_park_parameters['stc_temperature']
+    model.solar_park_temperature_coefficient_gamma = solar_park_parameters['temperature_coefficient_gamma']
+    if model.solar_park_temperature_coefficient_gamma > 0.0:
+        raise ValueError("Solar park's temperature coefficient gamma cannot be a positive number")
 
-    pv_park_generation_coefficient = np.array([(model.irradiance[t] / model.solar_park_stc_irradiance) * ((
-                                                                                                              model.solar_guaranteed_minimum_performance) ** (
-                                                                                                                  (
-                                                                                                                          t * model.hours_per_timestep) / (
-                                                                                                                          24 * 365 * model.solar_park_lifespan_years)))
+    pv_park_generation_coefficient = np.array([(model.irradiance[t] / model.solar_park_stc_irradiance) * (
+            (model.solar_guaranteed_minimum_performance) ** (
+            (t * model.hours_per_timestep) / (24 * 365 * model.solar_park_lifespan_years))) * (
+                                                       1 + model.solar_park_temperature_coefficient_gamma * (
+                                                       model.temperature[t] - model.solar_park_stc_temperature))
                                                for t in range(model.timesteps_number * model.hours_per_timestep)])
 
     model.pv_park_generation_coefficient = cluster_hours_array(array=pv_park_generation_coefficient,
@@ -215,6 +223,10 @@ def add_prosumer(model, prosumer_parameters):
         'guaranteed_minimum_performance']
     model.prosumer_lifespan_years = prosumer_parameters['lifespan_years']
     model.prosumer_stc_irradiance = prosumer_parameters['stc_irradiance']
+    model.prosumer_stc_temperature = prosumer_parameters['stc_temperature']
+    model.prosumer_temperature_coefficient_gamma = prosumer_parameters['temperature_coefficient_gamma']
+    if model.prosumer_temperature_coefficient_gamma > 0.0:
+        raise ValueError("Prosumers' temperature coefficient gamma cannot be a positive number")
     model.prosumer_initial_installed_power = prosumer_parameters['initial_installed_power']
     model.prosumer_initial_installed_batteries = prosumer_parameters[
         'initial_installed_batteries']
@@ -233,9 +245,11 @@ def add_prosumer(model, prosumer_parameters):
 
     model.prosumer_generation_coefficient = \
         np.array([(model.irradiance[t] / model.prosumer_stc_irradiance) * (
-                model.prosumer_guaranteed_minimum_performance ** (
-                (t * model.hours_per_timestep) / (24 * 365 * model.prosumer_lifespan_years))) for t
-                  in range(model.timesteps_number * model.hours_per_timestep)])
+                    model.prosumer_guaranteed_minimum_performance ** (
+                        (t * model.hours_per_timestep) / (24 * 365 * model.prosumer_lifespan_years))) * (
+                              1 + model.prosumer_temperature_coefficient_gamma * (
+                                  model.temperature[t] - model.prosumer_stc_temperature)) for t in
+                  range(model.timesteps_number * model.hours_per_timestep)])
 
     model.prosumer_generation_coefficient = cluster_hours_array(
         array=model.prosumer_generation_coefficient,
@@ -398,8 +412,8 @@ def add_existing_interconnection(model, existing_interconnection_parameters):
     # Constraint
     model.existing_interconnection_constraint = pyo.Constraint(model.timesteps_range,
                                                                rule=existing_interconnection_rule)
-    model.existing_interconnection_buy_more_than_you_sell = pyo.Constraint(
-        expr=sum(model.existing_interconnection_net) >= 0.0)
+    # model.existing_interconnection_buy_more_than_you_sell = pyo.Constraint(
+    #     expr=sum(model.existing_interconnection_net) >= 0.0)
 
     model.existing_interconnection_auxiliary_constraint = pyo.Constraint(model.timesteps_range,
                                                                          rule=existing_interconnection_auxiliary_rule)
@@ -443,7 +457,7 @@ def add_new_interconnection(model, new_interconnection_parameters):
     # Constraint
     model.new_interconnection_constraint_max = pyo.Constraint(model.timesteps_range, rule=new_interconnection_max_rule)
     model.new_interconnection_constraint_min = pyo.Constraint(model.timesteps_range, rule=new_interconnection_min_rule)
-    model.new_interconnection_buy_more_than_you_sell = pyo.Constraint(expr=sum(model.new_interconnection_net) >= 0.0)
+    # model.new_interconnection_buy_more_than_you_sell = pyo.Constraint(expr=sum(model.new_interconnection_net) >= 0.0)
 
     model.new_interconnection_auxiliary_constraint = pyo.Constraint(model.timesteps_range,
                                                                     rule=new_interconnection_auxiliary_rule)

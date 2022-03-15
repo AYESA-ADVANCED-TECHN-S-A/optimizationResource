@@ -8,12 +8,15 @@ def load_data(starting_day,
               data_folder='data',
               consumption_file='consumption_hour.csv',
               wind_file='wind_50_hour.csv',
-              temperature_irradiance_file='temperature_irradiance_hour.csv'
+              irradiance_file='irradiance_hour.csv',
+              panel_temperature_file='panel_temperature_file.csv',
               ):
     """Load data and filter by starting day and number of hours. Timestep time is expected to be hours multiples"""
 
-    if not os.path.isfile(os.path.join(data_folder, temperature_irradiance_file)):
-        raise ValueError("Temperature and irradiance file missing")
+    if not os.path.isfile(os.path.join(data_folder, irradiance_file)):
+        raise ValueError("Irradiance file missing")
+    if not os.path.isfile(os.path.join(data_folder, panel_temperature_file)):
+        raise ValueError("Panel temperature file missing")
     if not os.path.isfile(os.path.join(data_folder, wind_file)):
         raise ValueError("Wind speed file missing")
     if not os.path.isfile(os.path.join(data_folder, consumption_file)):
@@ -23,9 +26,9 @@ def load_data(starting_day,
     wind_speed = load_wind(folder=data_folder,
                            file=wind_file).loc[starting_day:].values[:hours]
     irradiance = load_irradiance(folder=data_folder,
-                                 file=temperature_irradiance_file).loc[starting_day:].values[:hours]
+                                 file=irradiance_file).loc[starting_day:].values[:hours]
     temperature = load_temperature(folder=data_folder,
-                                   file=temperature_irradiance_file).loc[starting_day:].values[:hours]
+                                   file=panel_temperature_file).loc[starting_day:].values[:hours]
 
     return {'consumption': consumption,
             'wind_speed': wind_speed,
@@ -106,13 +109,13 @@ def load_consumption(folder='data', file='consumption_hour.csv'):
     return df['cons']
 
 
-def load_temperature(folder='data', file='temperature_irradiance_hour.csv'):
+def load_temperature(folder='data', file='panel_temperature_hour.csv'):
     df = pd.read_csv(os.path.join(folder, file),
                      sep=';', index_col='date', parse_dates=True)
     return df['temperature']
 
 
-def load_irradiance(folder='data', file='temperature_irradiance_hour.csv'):
+def load_irradiance(folder='data', file='irradiance_hour.csv'):
     df = pd.read_csv(os.path.join(folder, file),
                      sep=';', index_col='date', parse_dates=True)
     return df['irradiance']

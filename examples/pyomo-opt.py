@@ -54,7 +54,8 @@ if __name__ == '__main__':
                       data_folder=opts["data_folder"],
                       consumption_file=opts["consumption_file"],
                       wind_file=opts["wind_file"],
-                      temperature_irradiance_file=opts["temperature_irradiance_file"],
+                      irradiance_file=opts["irradiance_file"],
+                      panel_temperature_file=opts["panel_temperature_file"],
                       transportation_percentages_file=opts['transportation_percentages_file']
                       )
     # Solve the model and obtain  the results
