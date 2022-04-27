@@ -1,10 +1,8 @@
 import json
 
-from islander.optimization.pyomo.optimization import get_model, solve_model
-from islander.plot.time import plot_pyomo_quad_time, plot_pyomo_cubic_time
-from islander.util.config import get_opts_config
+from islander.optimization.pyomo.sizing.optimization import get_model, solve_model
+from islander.plot.time import plot_pyomo_cubic_time
 import os
-import numpy as np
 import pandas as pd
 from time import time
 import datetime

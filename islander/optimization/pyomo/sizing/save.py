@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 import pyomo.environ as pyo
 import datetime as dt
-from .load import disaggregate_hours
+from islander.optimization.pyomo.load import disaggregate_hours
 
 
 def get_table_results(model):

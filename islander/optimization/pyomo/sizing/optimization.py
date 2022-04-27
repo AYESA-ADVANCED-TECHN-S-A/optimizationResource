@@ -1,10 +1,10 @@
-from .ev import add_ev
-from .load import load_data, cluster_hours_array, apply_oversizing
-from .modules import *
+from islander.optimization.pyomo.sizing.ev import add_ev
+from islander.optimization.pyomo.load import load_data, apply_oversizing
+from islander.optimization.pyomo.sizing.modules import *
 from islander.plot.optimization import plot_input_data
 import pandas as pd
 import pyomo.environ as pyo
-from .save import get_table_results
+from islander.optimization.pyomo.sizing.save import get_table_results
 
 
 def solve_model(model, solver='cplex', verbose=True):
@@ -13,7 +13,7 @@ def solve_model(model, solver='cplex', verbose=True):
     """
     print('Running model...')
     if solver == 'cplex':
-        import cplex
+        pass
     opt = pyo.SolverFactory(solver)
     results = opt.solve(model, tee=verbose)
     print('Finish!')
