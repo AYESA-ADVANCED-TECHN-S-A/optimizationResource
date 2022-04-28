@@ -1,0 +1,236 @@
+from islander.model.wind import get_wind_generation_parameter
+from islander.optimization.pyomo.scheduling.constraint import *
+from islander.optimization.pyomo.load import cluster_hours_array
+import numpy as np
+import pyomo.environ as pyo
+
+
+def add_offshore_floating(model, offshore_floating_parameters):
+    """
+    Add variables, constraints and parameters to the model. Update consumption constraints and objective function.
+    """
+    # Parameters
+
+    model.installed_offshore_floating_power = offshore_floating_parameters['installed_power']
+    model.offshore_floating_coefficient = np.array([
+        get_wind_generation_parameter(wind_speed=model.wind_speed[i],
+                                      minimum_wind=offshore_floating_parameters['minimum_wind'],
+                                      optimal_wind=offshore_floating_parameters['optimal_wind'],
+                                      maximum_wind=offshore_floating_parameters['maximum_wind'])
+        for i in range(model.timesteps_number * model.hours_per_timestep)])
+    windmill_offshore_floating_power = model.offshore_floating_coefficient * model.wind_speed
+    model.windmill_offshore_floating_power = cluster_hours_array(windmill_offshore_floating_power,
+                                                                 model.hours_per_timestep)
+    assert len(model.windmill_offshore_floating_power) == model.timesteps_number
+    # Addition to objective and consumption rule
+    model.consumption_expr = [
+        model.consumption_expr[t] - model.windmill_offshore_floating_power[
+            t] * model.installed_offshore_floating_power
+        for t in model.timesteps_range]
+    return model
+
+
+def add_offshore_foundation(model, offshore_foundation_parameters):
+    """
+    Add variables, constraints and parameters to the model. Update consumption constraints and objective function.
+    """
+    # Parameters
+    model.installed_offshore_foundation_power = offshore_foundation_parameters['installed_power']
+    model.offshore_foundation_coefficient = np.array([
+        get_wind_generation_parameter(wind_speed=model.wind_speed[i],
+                                      minimum_wind=offshore_foundation_parameters['minimum_wind'],
+                                      optimal_wind=offshore_foundation_parameters['optimal_wind'],
+                                      maximum_wind=offshore_foundation_parameters['maximum_wind'])
+        for i in range(model.timesteps_number * model.hours_per_timestep)])
+    windmill_offshore_foundation_power = model.offshore_foundation_coefficient * model.wind_speed
+    model.windmill_offshore_foundation_power = cluster_hours_array(windmill_offshore_foundation_power,
+                                                                   model.hours_per_timestep)
+    assert len(model.windmill_offshore_foundation_power) == model.timesteps_number
+    # Addition to objective and consumption rule
+    model.consumption_expr = [
+        model.consumption_expr[t] - model.windmill_offshore_foundation_power[
+            t] * model.installed_offshore_foundation_power
+        for t in model.timesteps_range]
+    return model
+
+
+def add_onshore(model, onshore_parameters):
+    """
+    Add variables, constraints and parameters to the model. Update consumption constraints and objective function.
+    """
+    # Parameters
+    model.installed_onshore_power = onshore_parameters['installed_power']
+    model.onshore_coefficient = np.array([get_wind_generation_parameter(wind_speed=model.wind_speed[i],
+                                                                        minimum_wind=onshore_parameters['minimum_wind'],
+                                                                        optimal_wind=onshore_parameters['optimal_wind'],
+                                                                        maximum_wind=onshore_parameters['maximum_wind'])
+                                          for i in range(model.timesteps_number * model.hours_per_timestep)])
+    windmill_onshore_power = model.onshore_coefficient * model.wind_speed
+    model.windmill_onshore_power = cluster_hours_array(windmill_onshore_power, model.hours_per_timestep)
+    assert len(model.windmill_onshore_power) == model.timesteps_number
+
+    # Addition to objective and consumption rule
+    model.consumption_expr = [
+        model.consumption_expr[t] - model.windmill_onshore_power[
+            t] * model.installed_onshore_power for t in model.timesteps_range]
+    return model
+
+
+def add_solar_park(model, solar_park_parameters):
+    """
+    Add variables, constraints and parameters to the model. Update consumption constraints and objective function.
+    """
+    # Parameters
+    model.solar_park_installed_power = solar_park_parameters['installed_power']
+    model.solar_panel_peak_power = solar_park_parameters['panel_peak_power']
+    model.solar_guaranteed_minimum_performance = solar_park_parameters['guaranteed_minimum_performance']
+    model.solar_park_lifespan_years = solar_park_parameters['lifespan_years']
+    model.solar_park_stc_irradiance = solar_park_parameters['stc_irradiance']
+    model.solar_park_stc_temperature = solar_park_parameters['stc_temperature']
+    model.solar_park_temperature_coefficient_gamma = solar_park_parameters['temperature_coefficient_gamma']
+    if model.solar_park_temperature_coefficient_gamma > 0.0:
+        raise ValueError("Solar park's temperature coefficient gamma cannot be a positive number")
+
+    pv_park_generation_coefficient = np.array([(model.irradiance[t] / model.solar_park_stc_irradiance) * (
+            (model.solar_guaranteed_minimum_performance) ** (
+            (t * model.hours_per_timestep) / (24 * 365 * model.solar_park_lifespan_years))) * (
+                                                       1 + model.solar_park_temperature_coefficient_gamma * (
+                                                       model.temperature[t] - model.solar_park_stc_temperature))
+                                               for t in range(model.timesteps_number * model.hours_per_timestep)])
+
+    model.pv_park_generation_coefficient = cluster_hours_array(array=pv_park_generation_coefficient,
+                                                               hours_per_timestep=model.hours_per_timestep)
+    # Addition to consumption rules
+    model.consumption_expr = [
+        model.consumption_expr[t] - model.pv_park_generation_coefficient[t] * model.solar_park_installed_power
+        for t in model.timesteps_range]
+    return model
+
+
+def add_prosumer(model, prosumer_parameters):
+    """
+    Add parameters to the model. Update consumption constraints and objective function.
+    """
+    # Parameters
+    model.prosumer_panel_peak_power = prosumer_parameters['panel_peak_power']
+    model.prosumer_guaranteed_minimum_performance = prosumer_parameters[
+        'guaranteed_minimum_performance']
+    model.prosumer_lifespan_years = prosumer_parameters['lifespan_years']
+    model.prosumer_stc_irradiance = prosumer_parameters['stc_irradiance']
+    model.prosumer_stc_temperature = prosumer_parameters['stc_temperature']
+    model.prosumer_temperature_coefficient_gamma = prosumer_parameters['temperature_coefficient_gamma']
+    if model.prosumer_temperature_coefficient_gamma > 0.0:
+        raise ValueError("Prosumers' temperature coefficient gamma cannot be a positive number")
+    model.prosumer_installed_power = prosumer_parameters['installed_power']
+    model.prosumer_installed_batteries = prosumer_parameters[
+        'installed_batteries']
+    model.prosumer_initial_stored_energy = prosumer_parameters['initial_stored_energy']
+    model.battery_prosumer_efficiency = prosumer_parameters['battery_prosumer_efficiency']
+    model.battery_prosumer_min_power = prosumer_parameters['battery_prosumer_min_power']
+    model.battery_prosumer_max_power = prosumer_parameters['battery_prosumer_max_power']
+    model.battery_prosumer_max_battery_size = prosumer_parameters[
+        'battery_prosumer_max_battery_size']
+
+    model.prosumer_generation_coefficient = \
+        np.array([(model.irradiance[t] / model.prosumer_stc_irradiance) * (
+                    model.prosumer_guaranteed_minimum_performance ** (
+                        (t * model.hours_per_timestep) / (24 * 365 * model.prosumer_lifespan_years))) * (
+                              1 + model.prosumer_temperature_coefficient_gamma * (
+                                  model.temperature[t] - model.prosumer_stc_temperature)) for t in
+                  range(model.timesteps_number * model.hours_per_timestep)])
+
+    model.prosumer_generation_coefficient = cluster_hours_array(
+        array=model.prosumer_generation_coefficient,
+        hours_per_timestep=model.hours_per_timestep)
+
+    # Variables
+    model.temp_prosumer_net = pyo.Var(model.timesteps_range, within=pyo.Reals)
+    model.prosumer_net = [model.temp_prosumer_net[t] for t in model.timesteps_range]
+
+    # Constraints
+
+    model.positive_prosumer_storage_constraint = pyo.Constraint(model.timesteps_range,
+                                                                rule=positive_prosumer_storage_rule)
+    model.max_prosumer_storage_constraint = pyo.Constraint(model.timesteps_range,
+                                                           rule=max_prosumer_storage_rule)
+    model.prosumer_power_constraint = pyo.Constraint(model.timesteps_range,
+                                                     rule=prosumer_max_power_rule)
+    model.prosumer_energy_flow_constraint = pyo.Constraint(model.timesteps_range,
+                                                           rule=prosumer_energy_flow_rule)
+
+    # Addition to objective and consumption rules
+    model.consumption_expr = [
+        model.consumption_expr[t] - model.prosumer_generation_coefficient[
+            t] * model.prosumer_installed_power - model.prosumer_net[t]
+        for t in model.timesteps_range]
+
+    return model
+
+
+def add_battery(model, battery_parameters):
+    """
+    Add variables, constraints and parameters to the model. Update consumption constraints and objective function.
+    """
+    # Parameters
+    model.lithium_efficiency = battery_parameters['lithium_efficiency']
+    model.lithium_initial_stored_energy = battery_parameters['initial_stored_energy']
+    model.lithium_installed_capacity = battery_parameters['installed_capacity']
+    model.lithium_max_power = battery_parameters['lithium_max_power']
+    model.lithium_min_power = battery_parameters['lithium_min_power']
+
+    # Variables
+    model.temp_lithium_net = pyo.Var(model.timesteps_range, within=pyo.Reals)
+    model.lithium_net = [model.temp_lithium_net[t] for t in model.timesteps_range]
+
+    # Constraints
+    model.positive_lithium_storage_constraint = pyo.Constraint(model.timesteps_range,
+                                                               rule=positive_lithium_storage_rule)
+    model.max_lithium_storage_constraint = pyo.Constraint(model.timesteps_range, rule=max_lithium_storage_rule)
+    model.lithium_power_constraint = pyo.Constraint(model.timesteps_range, rule=lithium_max_power_rule)
+    model.lithium_energy_flow_constraint = pyo.Constraint(model.timesteps_range, rule=lithium_energy_flow_rule)
+
+    model.consumption_expr = [model.consumption_expr[t] - model.lithium_net[t]
+                              for t in model.timesteps_range]
+    return model
+
+
+def add_hydrogen(model, hydrogen_parameters):
+    """
+    Add parameters, variables and constraints to the model. Update consumption constraints and objective function.
+    """
+    # Parameters
+    model.hydrogen_installed_capacity = hydrogen_parameters['installed_capacity']
+    model.installed_electrolyser_power = hydrogen_parameters['installed_electrolyser_power']
+    model.installed_fuel_cell_power = hydrogen_parameters['installed_fuel_cell_power']
+    model.hydrogen_charging_efficiency = hydrogen_parameters['hydrogen_charging_efficiency']
+    model.hydrogen_discharging_efficiency = hydrogen_parameters['hydrogen_discharging_efficiency']
+    model.initial_stored_hydrogen = hydrogen_parameters['initial_stored_hydrogen']
+    model.pci_h2 = hydrogen_parameters['pci_h2']
+    # Variables
+    model.temp_hydrogen_charging = pyo.Var(model.timesteps_range, within=pyo.NonNegativeReals)
+    model.temp_hydrogen_discharging = pyo.Var(model.timesteps_range, within=pyo.NonNegativeReals)
+    model.hydrogen_charging = [model.temp_hydrogen_charging[t] for t in model.timesteps_range]
+    model.hydrogen_discharging = [model.temp_hydrogen_discharging[t] for t in model.timesteps_range]
+    # Constraints
+    model.positive_hydrogen_storage_constraint = pyo.Constraint(model.timesteps_range,
+                                                                rule=positive_hydrogen_storage_rule)
+    model.max_hydrogen_storage_constraint = pyo.Constraint(model.timesteps_range, rule=max_hydrogen_storage_rule)
+    model.hydrogen_energy_flow_constraint = pyo.Constraint(model.timesteps_range, rule=hydrogen_energy_flow_rule)
+    model.electrolizer_size_constraint = pyo.Constraint(model.timesteps_range, rule=electrolizer_size_rule)
+    model.fuel_cell_size_constraint = pyo.Constraint(model.timesteps_range, rule=fuel_cell_size_rule)
+    # Addition to objective and consumption rule
+    model.consumption_expr = [
+        model.consumption_expr[t] + model.hydrogen_charging[t] - model.hydrogen_discharging[t]
+        for t in model.timesteps_range]
+    return model
+
+
+module_dict = {
+    'hydrogen': add_hydrogen,
+    'battery': add_battery,
+    'prosumer': add_prosumer,
+    'solar_park': add_solar_park,
+    'onshore': add_onshore,
+    'offshore_floating': add_offshore_floating,
+    'offshore_foundation': add_offshore_foundation
+}
