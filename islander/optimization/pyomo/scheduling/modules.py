@@ -133,10 +133,10 @@ def add_prosumer(model, prosumer_parameters):
 
     model.prosumer_generation_coefficient = \
         np.array([(model.irradiance[t] / model.prosumer_stc_irradiance) * (
-                    model.prosumer_guaranteed_minimum_performance ** (
-                        (t * model.hours_per_timestep) / (24 * 365 * model.prosumer_lifespan_years))) * (
-                              1 + model.prosumer_temperature_coefficient_gamma * (
-                                  model.temperature[t] - model.prosumer_stc_temperature)) for t in
+                model.prosumer_guaranteed_minimum_performance ** (
+                (t * model.hours_per_timestep) / (24 * 365 * model.prosumer_lifespan_years))) * (
+                          1 + model.prosumer_temperature_coefficient_gamma * (
+                          model.temperature[t] - model.prosumer_stc_temperature)) for t in
                   range(model.timesteps_number * model.hours_per_timestep)])
 
     model.prosumer_generation_coefficient = cluster_hours_array(
@@ -167,7 +167,7 @@ def add_prosumer(model, prosumer_parameters):
     return model
 
 
-def add_battery(model, battery_parameters):
+def add_battery_dummy(model, battery_parameters):
     """
     Add variables, constraints and parameters to the model. Update consumption constraints and objective function.
     """
@@ -222,6 +222,45 @@ def add_hydrogen(model, hydrogen_parameters):
     model.consumption_expr = [
         model.consumption_expr[t] + model.hydrogen_charging[t] - model.hydrogen_discharging[t]
         for t in model.timesteps_range]
+    return model
+
+
+def add_battery(model, battery_parameters):
+    """
+    Add variables, constraints and parameters to the model. Update consumption constraints and objective function.
+    """
+    # Parameters
+    model.lithium_charging_efficiency = battery_parameters['charging_efficiency']
+    model.lithium_discharging_efficiency = battery_parameters['discharging_efficiency']
+    model.lithium_initial_stored_energy = battery_parameters['initial_stored_energy']
+    model.lithium_initial_stored_energy = battery_parameters['initial_stored_energy']
+    model.lithium_installed_capacity = battery_parameters['installed_capacity']
+    model.lithium_max_power = battery_parameters['lithium_max_power']
+    model.lithium_min_power = battery_parameters['lithium_min_power']
+
+    # Variables
+    model.temp_lithium_net = pyo.Var(model.timesteps_range, within=pyo.Reals)
+    model.temp_lithium_auxiliary = pyo.Var(model.timesteps_range, within=pyo.NonNegativeReals)
+    model.lithium_boolean = pyo.Var(model.timesteps_range, within=pyo.Boolean)
+    model.lithium_net = [model.temp_lithium_net[t] for t in model.timesteps_range]
+    model.lithium_auxiliary = [model.temp_lithium_auxiliary[t] for t in model.timesteps_range]
+    # Constraints
+
+    model.lithium_auxiliary_1_constraint = pyo.Constraint(model.timesteps_range, rule=lithium_auxiliary_1_rule)
+    model.lithium_auxiliary_2_constraint = pyo.Constraint(model.timesteps_range, rule=lithium_auxiliary_2_rule)
+    model.lithium_auxiliary_3_constraint = pyo.Constraint(model.timesteps_range, rule=lithium_auxiliary_3_rule)
+    model.lithium_auxiliary_4_constraint = pyo.Constraint(model.timesteps_range, rule=lithium_auxiliary_4_rule)
+    model.lithium_auxiliary_5_constraint = pyo.Constraint(model.timesteps_range, rule=lithium_auxiliary_5_rule)
+    model.lithium_auxiliary_6_constraint = pyo.Constraint(model.timesteps_range, rule=lithium_auxiliary_6_rule)
+    model.positive_lithium_storage_constraint = pyo.Constraint(model.timesteps_range,
+                                                               rule=positive_lithium_storage_rule)
+    model.max_lithium_storage_constraint = pyo.Constraint(model.timesteps_range, rule=max_lithium_storage_rule)
+    model.lithium_power_constraint = pyo.Constraint(model.timesteps_range, rule=lithium_max_power_rule)
+    model.lithium_energy_flow_constraint = pyo.Constraint(model.timesteps_range, rule=lithium_energy_flow_rule)
+
+    # Addition to consumption rule
+    model.consumption_expr = [model.consumption_expr[t] - model.lithium_net[t]
+                              for t in model.timesteps_range]
     return model
 
 

@@ -30,14 +30,16 @@ def get_results(model):
             (- pyo.value(model.lithium_net[i]))
             for i in
             model.timesteps_range], model.hours_per_timestep),
-            'E_k': disaggregate_hours([
-                - pyo.value(model.lithium_net[i]) / model.hours_per_timestep
+            'E_k': disaggregate_hours([(
+                    - pyo.value(model.lithium_net[i]) * model.lithium_charging_efficiency + pyo.value(
+                model.lithium_auxiliary[i]) * (
+                            model.lithium_charging_efficiency - model.lithium_discharging_efficiency))
                 for i in model.timesteps_range], model.hours_per_timestep),
-            'Battery_level': np.repeat([model.lithium_initial_stored_energy
-                                        - model.lithium_efficiency * sum(
-                [pyo.value(model.lithium_net[i]) for i in range(t)]) for t in
-                                        model.timesteps_range],
-                                       model.hours_per_timestep).tolist()})
+            'Battery_level': np.repeat([model.lithium_initial_stored_energy + (
+                    - model.lithium_charging_efficiency * sum([pyo.value(model.lithium_net[i]) for i in range(t)]) + (
+                    model.lithium_charging_efficiency - model.lithium_discharging_efficiency) * sum(
+                [pyo.value(model.lithium_auxiliary[i]) for i in range(t)])) for t in model.timesteps_range],
+                                       model.hours_per_timestep)})
     if model.flags['hydrogen'] is True:
         model.table_of_operational_results.update({'Hydrogen_operation': disaggregate_hours([(
                 pyo.value(model.hydrogen_charging[i]) - pyo.value(model.hydrogen_discharging[i])) for i in
