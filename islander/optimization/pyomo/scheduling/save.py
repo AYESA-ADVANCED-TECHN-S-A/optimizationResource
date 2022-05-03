@@ -12,11 +12,11 @@ def get_table_results(model):
     """
     This functions process the results and save into tables.
     """
-    model = get_operational_results(model)
+    model = get_results(model)
     return model
 
 
-def get_operational_results(model):
+def get_results(model):
     """
     Add a dictionary with the results.
     """

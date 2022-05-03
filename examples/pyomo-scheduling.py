@@ -55,15 +55,10 @@ if __name__ == '__main__':
     # Plot the results
     plot_scheduling_results(model=model, starting_hour=starting_day.date())
 
-    # Save the sizing solution
-    # save_sizing_results_to_csv(model=model,
-    #                            starting_day=starting_day)
-    # save_sizing_results_to_json(model=model,
-    #                             starting_day=starting_day)
-    # # Save the operational solution
-    # save_operational_results_to_csv(model=model,
+    # # Save the solution
+    # save_results_to_csv(model=model,
     #                                 starting_day=starting_day)
-    # save_operational_results_to_json(model=model,
+    # save_results_to_json(model=model,
     #                                  starting_day=starting_day)
     end = time()
 
