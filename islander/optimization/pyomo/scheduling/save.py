@@ -22,6 +22,9 @@ def get_operational_results(model):
     """
     model.table_of_operational_results.update({
         'Consumption': disaggregate_hours(model.consumption, model.hours_per_timestep)})
+    model.table_of_operational_results.update({
+        'Interconnection': disaggregate_hours([pyo.value(model.interconnection_net[t]) for t in model.timesteps_range],
+                                              model.hours_per_timestep)})
     if model.flags['battery'] is True:
         model.table_of_operational_results.update({'Battery_operation': disaggregate_hours([
             (- pyo.value(model.lithium_net[i]))
@@ -75,27 +78,27 @@ def get_operational_results(model):
     if model.flags['onshore'] is True:
         model.table_of_operational_results.update({'Onshore_generation':
                                                        disaggregate_hours(np.array(model.windmill_onshore_power)
-                                                                          * pyo.value(model.onshore_installed_power),
+                                                                          * pyo.value(model.installed_onshore_power),
                                                                           model.hours_per_timestep)})
     if model.flags['offshore_floating'] is True:
         model.table_of_operational_results.update({'Offshore_floating_generation':
             disaggregate_hours(
                 np.array(model.windmill_offshore_floating_power) *
-                pyo.value(model.offshore_floating_installed_power),
+                pyo.value(model.installed_offshore_floating_power),
                 model.hours_per_timestep)})
     if model.flags['offshore_foundation'] is True:
         model.table_of_operational_results.update({'Offshore_foundation_generation':
             disaggregate_hours(
                 np.array(model.windmill_offshore_foundation_power) *
-                pyo.value(model.offshore_foundation_installed_power),
+                pyo.value(model.installed_offshore_foundation_power),
                 model.hours_per_timestep)})
     return model
 
 
-def save_operational_results_to_csv(model, starting_day=pd.to_datetime('2019-01-01'),
-                                    folder=os.path.join('optimization_results',
-                                                        'scheduling_optimization'),
-                                    filename='Table_of_results'):
+def save_results_to_csv(model, starting_day=pd.to_datetime('2019-01-01'),
+                        folder=os.path.join('optimization_results',
+                                            'scheduling_optimization'),
+                        filename='Table_of_results'):
     os.makedirs(folder, exist_ok=True)
     now = dt.datetime.today()
     now_str = now.strftime('%Y%m%d%H%M')
@@ -107,10 +110,10 @@ def save_operational_results_to_csv(model, starting_day=pd.to_datetime('2019-01-
         index=False, sep=';', decimal=',')
 
 
-def save_operational_results_to_json(model, starting_day=pd.to_datetime('2019-01-01'),
-                                     folder=os.path.join('optimization_results',
-                                                         'scheduling_optimization'),
-                                     filename='Table_of_results'):
+def save_results_to_json(model, starting_day=pd.to_datetime('2019-01-01'),
+                         folder=os.path.join('optimization_results',
+                                             'scheduling_optimization'),
+                         filename='Table_of_results'):
     os.makedirs(folder, exist_ok=True)
     now = dt.datetime.today()
     now_str = now.strftime('%Y%m%d%H%M')

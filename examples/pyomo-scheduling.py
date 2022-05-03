@@ -1,8 +1,8 @@
 from islander.optimization.pyomo.scheduling.optimization import get_model, solve_model
 from islander.optimization.pyomo.scheduling.save import  \
-    save_operational_results_to_csv,  save_operational_results_to_json
+    save_results_to_csv,  save_results_to_json
 from islander.plot.optimization import plot_operational_results, plot_generation_results, \
-    plot_storage_results
+    plot_storage_results, plot_scheduling_results
 import os
 import pandas as pd
 from time import time
@@ -53,9 +53,7 @@ if __name__ == '__main__':
     # Solve the model and obtain  the results
     model, results = solve_model(model=model, solver=opts["solver"], verbose=opts["verbose"])
     # Plot the results
-    # plot_operational_results(model=model, starting_hour=starting_day.date())
-    # plot_generation_results(model=model, starting_hour=starting_day.date())
-    # plot_storage_results(model=model, starting_hour=starting_day.date())
+    plot_scheduling_results(model=model, starting_hour=starting_day.date())
 
     # Save the sizing solution
     # save_sizing_results_to_csv(model=model,
