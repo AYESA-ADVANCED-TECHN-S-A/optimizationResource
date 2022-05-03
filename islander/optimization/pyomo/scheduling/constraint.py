@@ -17,23 +17,12 @@ def interconnection_rule(model, t):
                           model.interconnection_cable_size)
 
 
-def positive_lithium_storage_rule_dummy(model, t):
-    """Constraint in energy. SoC must be nonnegative at every timestep"""
-    return model.lithium_initial_stored_energy - model.lithium_efficiency * sum(model.lithium_net[:t + 1]) >= 0.0
-
-
 def positive_lithium_storage_rule(model, t):
     """Constraint in energy. SoC must be nonnegative at every timestep"""
     return model.lithium_initial_stored_energy + (- model.lithium_charging_efficiency * sum(model.lithium_net[:t + 1]) +
                                                   (
                                                           model.lithium_charging_efficiency - model.lithium_discharging_efficiency) *
                                                   sum(model.lithium_auxiliary[:t + 1])) >= 0.0
-
-
-def max_lithium_storage_rule_dummy(model, t):
-    """Constraint in energy. Battery size must always be higher than stored energy"""
-    return model.lithium_installed_capacity >= model.lithium_initial_stored_energy - model.lithium_efficiency * sum(
-        model.lithium_net[:t + 1])
 
 
 def max_lithium_storage_rule(model, t):
@@ -56,12 +45,6 @@ def max_hydrogen_storage_rule(model, t):
     return model.hydrogen_installed_capacity * model.pci_h2 >= (
             model.hydrogen_charging_efficiency * sum(model.hydrogen_charging[:t + 1]) -
             model.hydrogen_discharging_efficiency * sum(model.hydrogen_discharging[:t + 1]))
-
-
-def lithium_energy_flow_rule_dummy(model, t):
-    """Constraint in energy. Energy exiting the battery cannot be higher than the stored energy amount"""
-    return model.lithium_efficiency * model.lithium_net[
-        t] <= model.lithium_initial_stored_energy - model.lithium_efficiency * sum(model.lithium_net[:t])
 
 
 def lithium_energy_flow_rule(model, t):

@@ -163,34 +163,6 @@ def add_prosumer(model, prosumer_parameters):
         model.consumption_expr[t] - model.prosumer_generation_coefficient[
             t] * model.prosumer_installed_power - model.prosumer_net[t]
         for t in model.timesteps_range]
-
-    return model
-
-
-def add_battery_dummy(model, battery_parameters):
-    """
-    Add variables, constraints and parameters to the model. Update consumption constraints and objective function.
-    """
-    # Parameters
-    model.lithium_efficiency = battery_parameters['lithium_efficiency']
-    model.lithium_initial_stored_energy = battery_parameters['initial_stored_energy']
-    model.lithium_installed_capacity = battery_parameters['installed_capacity']
-    model.lithium_max_power = battery_parameters['lithium_max_power']
-    model.lithium_min_power = battery_parameters['lithium_min_power']
-
-    # Variables
-    model.temp_lithium_net = pyo.Var(model.timesteps_range, within=pyo.Reals)
-    model.lithium_net = [model.temp_lithium_net[t] for t in model.timesteps_range]
-
-    # Constraints
-    model.positive_lithium_storage_constraint = pyo.Constraint(model.timesteps_range,
-                                                               rule=positive_lithium_storage_rule)
-    model.max_lithium_storage_constraint = pyo.Constraint(model.timesteps_range, rule=max_lithium_storage_rule)
-    model.lithium_power_constraint = pyo.Constraint(model.timesteps_range, rule=lithium_max_power_rule)
-    model.lithium_energy_flow_constraint = pyo.Constraint(model.timesteps_range, rule=lithium_energy_flow_rule)
-
-    model.consumption_expr = [model.consumption_expr[t] - model.lithium_net[t]
-                              for t in model.timesteps_range]
     return model
 
 
