@@ -107,7 +107,7 @@ def add_solar_park(model, solar_park_parameters):
     return model
 
 
-def add_prosumer(model, prosumer_parameters):
+def add_non_boolean_prosumer(model, prosumer_parameters):
     """
     Add parameters to the model. Update consumption constraints and objective function.
     """
@@ -122,8 +122,7 @@ def add_prosumer(model, prosumer_parameters):
     if model.prosumer_temperature_coefficient_gamma > 0.0:
         raise ValueError("Prosumers' temperature coefficient gamma cannot be a positive number")
     model.prosumer_installed_power = prosumer_parameters['installed_power']
-    model.prosumer_installed_batteries = prosumer_parameters[
-        'installed_batteries']
+    model.prosumer_installed_batteries = prosumer_parameters['installed_batteries']
     model.prosumer_initial_stored_energy = prosumer_parameters['initial_stored_energy']
     model.battery_prosumer_efficiency = prosumer_parameters['battery_prosumer_efficiency']
     model.battery_prosumer_min_power = prosumer_parameters['battery_prosumer_min_power']
@@ -163,6 +162,77 @@ def add_prosumer(model, prosumer_parameters):
         model.consumption_expr[t] - model.prosumer_generation_coefficient[
             t] * model.prosumer_installed_power - model.prosumer_net[t]
         for t in model.timesteps_range]
+    return model
+
+
+def add_prosumer(model, simplified_prosumer_parameters):
+    """
+    Add parameters to the model. Update consumption constraints and objective function.
+    """
+    # Parameters
+    model.simplified_prosumer_panel_peak_power = simplified_prosumer_parameters['panel_peak_power']
+    model.simplified_prosumer_guaranteed_minimum_performance = simplified_prosumer_parameters[
+        'guaranteed_minimum_performance']
+    model.simplified_prosumer_lifespan_years = simplified_prosumer_parameters['lifespan_years']
+    model.simplified_prosumer_stc_irradiance = simplified_prosumer_parameters['stc_irradiance']
+    model.simplified_prosumer_stc_temperature = simplified_prosumer_parameters['stc_temperature']
+    model.simplified_prosumer_temperature_coefficient_gamma = simplified_prosumer_parameters['temperature_coefficient_gamma']
+    model.simplified_prosumer_installed_power = simplified_prosumer_parameters['installed_power']
+    model.simplified_prosumer_installed_batteries = simplified_prosumer_parameters['installed_batteries']
+    model.simplified_prosumer_initial_stored_energy = simplified_prosumer_parameters['initial_stored_energy']
+    model.battery_simplified_prosumer_charging_efficiency = simplified_prosumer_parameters['charging_efficiency']
+    model.battery_simplified_prosumer_discharging_efficiency = simplified_prosumer_parameters['discharging_efficiency']
+    model.battery_simplified_prosumer_min_power = simplified_prosumer_parameters['battery_prosumer_min_power']
+    model.battery_simplified_prosumer_max_power = simplified_prosumer_parameters['battery_prosumer_max_power']
+
+    model.simplified_prosumer_generation_coefficient = \
+        np.array([(model.irradiance[t] / model.simplified_prosumer_stc_irradiance) * (
+                model.simplified_prosumer_guaranteed_minimum_performance ** (
+                (t * model.hours_per_timestep) / (24 * 365 * model.simplified_prosumer_lifespan_years))) * (
+                          1 + model.simplified_prosumer_temperature_coefficient_gamma * (
+                          model.temperature[t] - model.simplified_prosumer_stc_temperature)) for t
+                  in range(model.timesteps_number * model.hours_per_timestep)])
+
+    model.simplified_prosumer_generation_coefficient = cluster_hours_array(
+        array=model.simplified_prosumer_generation_coefficient,
+        hours_per_timestep=model.hours_per_timestep)
+
+    # Variables
+    model.temp_simplified_prosumer_net = pyo.Var(model.timesteps_range, within=pyo.Reals)
+    model.temp_simplified_prosumer_auxiliary = pyo.Var(model.timesteps_range, within=pyo.NonNegativeReals)
+    model.simplified_prosumer_boolean = pyo.Var(model.timesteps_range, within=pyo.Boolean)
+    model.simplified_prosumer_net = [model.temp_simplified_prosumer_net[t] for t in model.timesteps_range]
+    model.simplified_prosumer_auxiliary = [model.temp_simplified_prosumer_auxiliary[t] for t in model.timesteps_range]
+
+    # Constraints
+    # Battery
+    model.simplified_prosumer_auxiliary_1_constraint = pyo.Constraint(model.timesteps_range,
+                                                                      rule=simplified_prosumer_auxiliary_1_rule)
+    model.simplified_prosumer_auxiliary_2_constraint = pyo.Constraint(model.timesteps_range,
+                                                                      rule=simplified_prosumer_auxiliary_2_rule)
+    model.simplified_prosumer_auxiliary_3_constraint = pyo.Constraint(model.timesteps_range,
+                                                                      rule=simplified_prosumer_auxiliary_3_rule)
+    model.simplified_prosumer_auxiliary_4_constraint = pyo.Constraint(model.timesteps_range,
+                                                                      rule=simplified_prosumer_auxiliary_4_rule)
+    model.simplified_prosumer_auxiliary_5_constraint = pyo.Constraint(model.timesteps_range,
+                                                                      rule=simplified_prosumer_auxiliary_5_rule)
+    model.simplified_prosumer_auxiliary_6_constraint = pyo.Constraint(model.timesteps_range,
+                                                                      rule=simplified_prosumer_auxiliary_6_rule)
+    model.positive_simplified_prosumer_storage_constraint = pyo.Constraint(model.timesteps_range,
+                                                                           rule=positive_simplified_prosumer_storage_rule)
+    model.max_simplified_prosumer_storage_constraint = pyo.Constraint(model.timesteps_range,
+                                                                      rule=max_simplified_prosumer_storage_rule)
+    model.simplified_prosumer_power_constraint = pyo.Constraint(model.timesteps_range,
+                                                                rule=simplified_prosumer_max_power_rule)
+    model.simplified_prosumer_energy_flow_constraint = pyo.Constraint(model.timesteps_range,
+                                                                      rule=simplified_prosumer_energy_flow_rule)
+
+    # Addition to objective and consumption rules
+    model.consumption_expr = [
+        model.consumption_expr[t] - model.simplified_prosumer_generation_coefficient[
+            t] * model.simplified_prosumer_installed_power - model.simplified_prosumer_net[t]
+        for t in model.timesteps_range]
+
     return model
 
 
