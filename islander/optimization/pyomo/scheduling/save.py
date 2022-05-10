@@ -66,16 +66,18 @@ def get_results(model):
     if model.flags['prosumer'] is True:
         model.table_of_operational_results.update({
             'prosumer_solar_generation': disaggregate_hours([
-                model.prosumer_generation_coefficient[i] * pyo.value(
-                    model.prosumer_installed_power) for i in
+                model.simplified_prosumer_generation_coefficient[i] * pyo.value(
+                    model.simplified_prosumer_installed_power) for i in
                 model.timesteps_range], model.hours_per_timestep),
             'prosumer_battery_net': disaggregate_hours([
-                pyo.value(model.prosumer_net[i]) / model.hours_per_timestep for i in
+                pyo.value(model.simplified_prosumer_net[i]) / model.hours_per_timestep for i in
                 model.timesteps_range], model.hours_per_timestep),
-            'prosumer_battery_level': np.repeat([(
-                    - model.battery_prosumer_efficiency * sum(
-                [pyo.value(model.prosumer_net[i]) for i in range(t)])) for t in model.timesteps_range],
-                model.hours_per_timestep).tolist()
+            'prosumer_battery_level': np.repeat([model.simplified_prosumer_initial_stored_energy + (
+                    - model.battery_simplified_prosumer_charging_efficiency * sum([pyo.value(model.simplified_prosumer_net[i]) for i in range(t)]) + (
+                    model.battery_simplified_prosumer_charging_efficiency - model.battery_simplified_prosumer_discharging_efficiency) * sum(
+                [pyo.value(model.simplified_prosumer_auxiliary[i]) for i in range(t)])) for t in model.timesteps_range],
+                                       model.hours_per_timestep)
+
         })
     if model.flags['onshore'] is True:
         model.table_of_operational_results.update({'Onshore_generation':
