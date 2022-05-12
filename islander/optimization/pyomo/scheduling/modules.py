@@ -248,11 +248,13 @@ def add_hydrogen(model, hydrogen_parameters):
     model.hydrogen_discharging_efficiency = hydrogen_parameters['hydrogen_discharging_efficiency']
     model.initial_stored_hydrogen = hydrogen_parameters['initial_stored_hydrogen']
     model.pci_h2 = hydrogen_parameters['pci_h2']
+
     # Variables
     model.temp_hydrogen_charging = pyo.Var(model.timesteps_range, within=pyo.NonNegativeReals)
     model.temp_hydrogen_discharging = pyo.Var(model.timesteps_range, within=pyo.NonNegativeReals)
     model.hydrogen_charging = [model.temp_hydrogen_charging[t] for t in model.timesteps_range]
     model.hydrogen_discharging = [model.temp_hydrogen_discharging[t] for t in model.timesteps_range]
+
     # Constraints
     model.positive_hydrogen_storage_constraint = pyo.Constraint(model.timesteps_range,
                                                                 rule=positive_hydrogen_storage_rule)
@@ -286,6 +288,7 @@ def add_battery(model, battery_parameters):
     model.lithium_boolean = pyo.Var(model.timesteps_range, within=pyo.Boolean)
     model.lithium_net = [model.temp_lithium_net[t] for t in model.timesteps_range]
     model.lithium_auxiliary = [model.temp_lithium_auxiliary[t] for t in model.timesteps_range]
+
     # Constraints
 
     model.lithium_auxiliary_1_constraint = pyo.Constraint(model.timesteps_range, rule=lithium_auxiliary_1_rule)

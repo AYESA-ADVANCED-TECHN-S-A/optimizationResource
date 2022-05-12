@@ -30,6 +30,7 @@ if __name__ == '__main__':
                       hours_per_timestep=hours_per_timestep,
                       plot_input=opts["plot_input"],
                       oversizing_percentage=opts["oversizing_percentage"],
+                      demand_response_peak_reduction_percentage=opts["demand_response_peak_reduction_percentage"],
                       onshore_flag=opts["onshore_flag"],
                       onshore_parameters=opts["onshore_parameters"],
                       offshore_floating_flag=opts["offshore_floating_flag"],

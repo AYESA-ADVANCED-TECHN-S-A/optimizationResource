@@ -81,7 +81,26 @@ def load_ev_data(starting_day,
 
 
 def apply_oversizing(array, oversizing_percentage=0.0):
+    if oversizing_percentage > 1.0:
+        raise ValueError("oversizing_percentage must be a float between 0 and 1.")
     return array * (1.0 + oversizing_percentage)
+
+
+def apply_dr_peak_reduction(array, peak_reduction_percentage=0.0):
+    """
+    Simulates the effect of Demande Response. To be revised:
+    - is it ok to apply it to ALL local max?
+    - is it ok to also effect minimums?
+    """
+    if peak_reduction_percentage > 1.0:
+        raise ValueError("peak_reduction_percentage must be a float between 0 and 1.")
+    percentages_array = np.ones(len(array))
+    for i in range(1, len(array) - 1):
+        if array[i] >= array[i-1] and array[i] >= array[i+1]:
+            percentages_array[i] = 1 - peak_reduction_percentage
+        if array[i] <= array[i-1] and array[i] <= array[i+1]:
+            percentages_array[i] = 1 + peak_reduction_percentage
+    return array * percentages_array
 
 
 def cluster_hours_array(array, hours_per_timestep):

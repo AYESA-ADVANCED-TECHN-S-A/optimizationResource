@@ -1,4 +1,4 @@
-from islander.optimization.pyomo.load import load_data, apply_oversizing
+from islander.optimization.pyomo.load import load_data, apply_oversizing, apply_dr_peak_reduction
 from islander.optimization.pyomo.scheduling.modules import *
 from islander.plot.optimization import plot_input_data
 import pandas as pd
@@ -27,10 +27,11 @@ def solve_model(model, solver='cplex', verbose=True):
 def get_model(starting_day=pd.to_datetime('2019-01-01'),
               timesteps_number: int = 168,
               hours_per_timestep=1,
-              oversizing_percentage=0.1,
+              oversizing_percentage=0.0,
               plot_input=True,
               onshore_flag=True,
               interconnection_cable_size=10000.0,
+              demand_response_peak_reduction_percentage=0.0,
               onshore_parameters=dict(minimum_wind=5.0,
                                       optimal_wind=18.91,
                                       maximum_wind=34.0,
@@ -118,7 +119,8 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
     model.irradiance = data_dict['irradiance']
     model.temperature = data_dict['temperature']
     model.consumption = cluster_hours_array(
-        apply_oversizing(data_dict['consumption'], oversizing_percentage=oversizing_percentage),
+        apply_dr_peak_reduction(apply_oversizing(data_dict['consumption'], oversizing_percentage=oversizing_percentage),
+                                peak_reduction_percentage=demand_response_peak_reduction_percentage),
         model.hours_per_timestep)
     assert len(model.consumption) == model.timesteps_number
 
@@ -151,8 +153,8 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
     model.interconnection_cable_size = interconnection_cable_size
     # Interconnection Variables
     model.interconnection_temp_net = pyo.Var(model.timesteps_range, within=pyo.Reals)
-    model.interconnection_net = [model.interconnection_temp_net[t] for t in model.timesteps_range]
     model.temp_interconnection_auxiliary = pyo.Var(model.timesteps_range, within=pyo.NonNegativeReals)
+    model.interconnection_net = [model.interconnection_temp_net[t] for t in model.timesteps_range]
     model.interconnection_auxiliary = [model.temp_interconnection_auxiliary[t] for t in model.timesteps_range]
     # Constraint
     model.interconnection_constraint = pyo.Constraint(model.timesteps_range, rule=interconnection_rule)
