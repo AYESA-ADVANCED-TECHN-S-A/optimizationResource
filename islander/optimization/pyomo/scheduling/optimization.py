@@ -31,6 +31,7 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
               plot_input=True,
               onshore_flag=True,
               interconnection_cable_size=10000.0,
+              interconnection_cost=0.5,
               demand_response_peak_reduction_percentage=0.0,
               onshore_parameters=dict(minimum_wind=5.0,
                                       optimal_wind=18.91,
@@ -151,6 +152,7 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
     model.consumption_expr = model.consumption
     # Interconnection Parameter
     model.interconnection_cable_size = interconnection_cable_size
+    model.interconnection_cost = interconnection_cost
     # Interconnection Variables
     model.interconnection_temp_net = pyo.Var(model.timesteps_range, within=pyo.Reals)
     model.temp_interconnection_auxiliary = pyo.Var(model.timesteps_range, within=pyo.NonNegativeReals)
@@ -172,7 +174,7 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
     model.consumption_constraint = pyo.Constraint(model.timesteps_range, rule=consumption_rule)
 
     # OBJECTIVE
-    model.obj = pyo.Objective(expr=sum(model.interconnection_auxiliary), sense=pyo.minimize)
+    model.obj = pyo.Objective(expr=sum(model.interconnection_auxiliary) * model.interconnection_cost, sense=pyo.minimize)
 
     # LOG
     print('Characteristics of the model')
