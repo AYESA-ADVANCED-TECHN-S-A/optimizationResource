@@ -184,6 +184,7 @@ def add_prosumer(model, simplified_prosumer_parameters):
     model.battery_simplified_prosumer_discharging_efficiency = simplified_prosumer_parameters['discharging_efficiency']
     model.battery_simplified_prosumer_min_power = simplified_prosumer_parameters['battery_prosumer_min_power']
     model.battery_simplified_prosumer_max_power = simplified_prosumer_parameters['battery_prosumer_max_power']
+    model.simplified_prosumer_operation_cost = simplified_prosumer_parameters['operation_cost']
 
     model.simplified_prosumer_generation_coefficient = \
         np.array([(model.irradiance[t] / model.simplified_prosumer_stc_irradiance) * (
@@ -233,6 +234,9 @@ def add_prosumer(model, simplified_prosumer_parameters):
             t] * model.simplified_prosumer_installed_power - model.simplified_prosumer_net[t]
         for t in model.timesteps_range]
 
+    model.obj_expr = sum(model.simplified_prosumer_auxiliary) * model.simplified_prosumer_operation_cost
+    model.obj_fun += model.obj_expr
+
     return model
 
 
@@ -248,6 +252,7 @@ def add_hydrogen(model, hydrogen_parameters):
     model.hydrogen_discharging_efficiency = hydrogen_parameters['hydrogen_discharging_efficiency']
     model.initial_stored_hydrogen = hydrogen_parameters['initial_stored_hydrogen']
     model.pci_h2 = hydrogen_parameters['pci_h2']
+    model.hydrogen_operation_cost = hydrogen_parameters['operation_cost']
 
     # Variables
     model.temp_hydrogen_charging = pyo.Var(model.timesteps_range, within=pyo.NonNegativeReals)
@@ -262,10 +267,15 @@ def add_hydrogen(model, hydrogen_parameters):
     model.hydrogen_energy_flow_constraint = pyo.Constraint(model.timesteps_range, rule=hydrogen_energy_flow_rule)
     model.electrolizer_size_constraint = pyo.Constraint(model.timesteps_range, rule=electrolizer_size_rule)
     model.fuel_cell_size_constraint = pyo.Constraint(model.timesteps_range, rule=fuel_cell_size_rule)
+
     # Addition to objective and consumption rule
     model.consumption_expr = [
         model.consumption_expr[t] + model.hydrogen_charging[t] - model.hydrogen_discharging[t]
         for t in model.timesteps_range]
+
+    model.obj_expr = sum(model.hydrogen_charging) * model.hydrogen_operation_cost
+    model.obj_fun += model.obj_expr
+
     return model
 
 
@@ -281,6 +291,7 @@ def add_battery(model, battery_parameters):
     model.lithium_installed_capacity = battery_parameters['installed_capacity']
     model.lithium_max_power = battery_parameters['lithium_max_power']
     model.lithium_min_power = battery_parameters['lithium_min_power']
+    model.lithium_operation_cost = battery_parameters['operation_cost']
 
     # Variables
     model.temp_lithium_net = pyo.Var(model.timesteps_range, within=pyo.Reals)
@@ -306,6 +317,10 @@ def add_battery(model, battery_parameters):
     # Addition to consumption rule
     model.consumption_expr = [model.consumption_expr[t] - model.lithium_net[t]
                               for t in model.timesteps_range]
+
+    model.obj_expr = sum(model.lithium_auxiliary) * model.lithium_operation_cost
+    model.obj_fun += model.obj_expr
+
     return model
 
 
