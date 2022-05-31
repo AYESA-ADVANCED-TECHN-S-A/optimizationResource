@@ -16,7 +16,6 @@ setup(
               'islander.optimization.genetic',
               'islander.optimization.pyomo',
               'islander.optimization.pyomo.scheduling',
-              'islander.optimization.pyomo.scheduling.optimization',
               'islander.optimization.storage',
               'islander.plot',
               'islander.preprocess',
