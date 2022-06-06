@@ -31,7 +31,6 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
               plot_input=True,
               onshore_flag=True,
               interconnection_cable_size=10000.0,
-              interconnection_cost=0.5,
               demand_response_peak_reduction_percentage=0.0,
               onshore_parameters=dict(minimum_wind=5.0,
                                       optimal_wind=18.91,
@@ -92,7 +91,8 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
               consumption_file='consumption_hour.csv',
               wind_file='wind_50_hour.csv',
               irradiance_file='irradiance_hour.csv',
-              panel_temperature_file='panel_temperature_file.csv'
+              panel_temperature_file='panel_temperature_file.csv',
+              energy_cost_file='energy_cost.csv'
               ):
     """
     Returns the model after adding all the modules specified as inputs.
@@ -118,7 +118,8 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
                                      consumption_file=consumption_file,
                                      wind_file=wind_file,
                                      irradiance_file=irradiance_file,
-                                     panel_temperature_file=panel_temperature_file)
+                                     panel_temperature_file=panel_temperature_file,
+                                     energy_cost_file=energy_cost_file)
     model.wind_speed = data_dict['wind_speed']
     model.irradiance = data_dict['irradiance']
     model.temperature = data_dict['temperature']
@@ -167,7 +168,8 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
                                                                 rule=interconnection_auxiliary_rule)
     model.consumption_expr = [model.consumption_expr[t] - model.interconnection_net[t]
                               for t in model.timesteps_range]
-    model.obj_fun = sum([model.interconnection_auxiliary[t] * model.interconnection_cost[t] for t in model.timesteps_range])
+    model.obj_fun = sum(
+        [model.interconnection_auxiliary[t] * model.interconnection_cost[t] for t in model.timesteps_range])
     # MODULES
 
     for flag, flag_bool in model.flags.items():

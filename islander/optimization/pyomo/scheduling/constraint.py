@@ -65,8 +65,8 @@ def hydrogen_energy_flow_rule(model, t):
 def lithium_discharge_cycle_rule(model, t):
     """Constraint in energy.
     Total discharged amount in one day cannot be higher than full storage (constructor design rule)"""
-    timesteps_day = int(24 / model.hours_per_timestep)
-    return sum(model.lithium_auxiliary[t:t + timesteps_day]) <= model.battery_size
+    timesteps_day = int(24 // model.hours_per_timestep)
+    return sum(model.lithium_auxiliary[t:t + timesteps_day]) <= model.lithium_installed_capacity
 
 
 def lithium_max_power_rule(model, t):
@@ -200,9 +200,9 @@ def simplified_prosumer_auxiliary_6_rule(model, t):
 def positive_simplified_prosumer_storage_rule(model, t):
     """Constraint in energy. SoC must be nonnegative at every timestep"""
     return model.simplified_prosumer_initial_stored_energy + (
-                - model.battery_simplified_prosumer_charging_efficiency * sum(model.simplified_prosumer_net[:t + 1]) + (
-                    model.battery_simplified_prosumer_charging_efficiency - model.battery_simplified_prosumer_discharging_efficiency) * sum(
-            model.simplified_prosumer_auxiliary[:t + 1])) >= 0.0
+            - model.battery_simplified_prosumer_charging_efficiency * sum(model.simplified_prosumer_net[:t + 1]) + (
+            model.battery_simplified_prosumer_charging_efficiency - model.battery_simplified_prosumer_discharging_efficiency) * sum(
+        model.simplified_prosumer_auxiliary[:t + 1])) >= 0.0
 
 
 def max_simplified_prosumer_storage_rule(model, t):
@@ -210,7 +210,7 @@ def max_simplified_prosumer_storage_rule(model, t):
     return model.simplified_prosumer_installed_batteries >= model.simplified_prosumer_initial_stored_energy + (
             - model.battery_simplified_prosumer_charging_efficiency * sum(model.simplified_prosumer_net[:t + 1]) +
             (
-                        model.battery_simplified_prosumer_charging_efficiency - model.battery_simplified_prosumer_discharging_efficiency) *
+                    model.battery_simplified_prosumer_charging_efficiency - model.battery_simplified_prosumer_discharging_efficiency) *
             sum(model.simplified_prosumer_auxiliary[:t + 1]))
 
 
@@ -227,5 +227,13 @@ def simplified_prosumer_energy_flow_rule(model, t):
                t] * model.battery_simplified_prosumer_discharging_efficiency <= model.simplified_prosumer_initial_stored_energy + (
                    - model.battery_simplified_prosumer_charging_efficiency * sum(model.simplified_prosumer_net[:t]) +
                    (
-                               model.battery_simplified_prosumer_charging_efficiency - model.battery_simplified_prosumer_discharging_efficiency) *
+                           model.battery_simplified_prosumer_charging_efficiency - model.battery_simplified_prosumer_discharging_efficiency) *
                    sum(model.simplified_prosumer_auxiliary[:t]))
+
+
+def simplified_prosumer_discharge_cycle_rule(model, t):
+    """Constraint in energy.
+    Total discharged amount in one day cannot be higher than full storage (constructor design rule)"""
+    timesteps_day = int(24 / model.hours_per_timestep)
+    return sum(
+        model.simplified_prosumer_auxiliary[t:t + timesteps_day]) <= model.simplified_prosumer_installed_batteries

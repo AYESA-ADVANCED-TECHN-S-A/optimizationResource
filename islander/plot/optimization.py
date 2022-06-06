@@ -89,7 +89,7 @@ def plot_operational_results(model, starting_hour, ev_model=None,
 
 
 def plot_scheduling_results(model, starting_hour,
-                            folder=os.path.join('optimization_results',
+                            folder=os.path.join('optimization_results', 'scheduling',
                                                 'images'),
                             filename='Results_scheduling_problem'):
     """

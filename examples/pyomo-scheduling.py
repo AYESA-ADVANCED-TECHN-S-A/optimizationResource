@@ -1,6 +1,6 @@
 from islander.optimization.pyomo.scheduling.optimization import get_model, solve_model
-from islander.optimization.pyomo.scheduling.save import  \
-    save_results_to_csv,  save_results_to_json
+from islander.optimization.pyomo.scheduling.save import \
+    save_results_to_csv, save_results_to_json
 from islander.plot.optimization import plot_operational_results, plot_generation_results, \
     plot_storage_results, plot_scheduling_results
 import os
@@ -56,11 +56,11 @@ if __name__ == '__main__':
     # Plot the results
     plot_scheduling_results(model=model, starting_hour=starting_day.date())
 
-    # # Save the solution
-    # save_results_to_csv(model=model,
-    #                                 starting_day=starting_day)
-    # save_results_to_json(model=model,
-    #                                  starting_day=starting_day)
+    # Save the solution
+    save_results_to_csv(model=model,
+                        starting_day=starting_day)
+    save_results_to_json(model=model,
+                         starting_day=starting_day)
     end = time()
 
     elapsed_time = int(end - start)  # Seconds

@@ -39,7 +39,7 @@ def get_results(model):
                     - model.lithium_charging_efficiency * sum([pyo.value(model.lithium_net[i]) for i in range(t)]) + (
                     model.lithium_charging_efficiency - model.lithium_discharging_efficiency) * sum(
                 [pyo.value(model.lithium_auxiliary[i]) for i in range(t)])) for t in model.timesteps_range],
-                                       model.hours_per_timestep)})
+                                       model.hours_per_timestep).tolist()})
     if model.flags['hydrogen'] is True:
         model.table_of_operational_results.update({'Hydrogen_operation': disaggregate_hours([(
                 pyo.value(model.hydrogen_charging[i]) - pyo.value(model.hydrogen_discharging[i])) for i in
@@ -76,7 +76,7 @@ def get_results(model):
                     - model.battery_simplified_prosumer_charging_efficiency * sum([pyo.value(model.simplified_prosumer_net[i]) for i in range(t)]) + (
                     model.battery_simplified_prosumer_charging_efficiency - model.battery_simplified_prosumer_discharging_efficiency) * sum(
                 [pyo.value(model.simplified_prosumer_auxiliary[i]) for i in range(t)])) for t in model.timesteps_range],
-                                       model.hours_per_timestep)
+                                       model.hours_per_timestep).tolist()
 
         })
     if model.flags['onshore'] is True:
@@ -101,7 +101,7 @@ def get_results(model):
 
 def save_results_to_csv(model, starting_day=pd.to_datetime('2019-01-01'),
                         folder=os.path.join('optimization_results',
-                                            'scheduling_optimization'),
+                                            'scheduling', 'results'),
                         filename='Table_of_results'):
     os.makedirs(folder, exist_ok=True)
     now = dt.datetime.today()
@@ -116,7 +116,7 @@ def save_results_to_csv(model, starting_day=pd.to_datetime('2019-01-01'),
 
 def save_results_to_json(model, starting_day=pd.to_datetime('2019-01-01'),
                          folder=os.path.join('optimization_results',
-                                             'scheduling_optimization'),
+                                             'scheduling', 'results'),
                          filename='Table_of_results'):
     os.makedirs(folder, exist_ok=True)
     now = dt.datetime.today()
