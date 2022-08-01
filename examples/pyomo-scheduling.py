@@ -1,8 +1,7 @@
 from islander.optimization.pyomo.scheduling.optimization import get_model, solve_model
 from islander.optimization.pyomo.scheduling.save import \
     save_results_to_csv, save_results_to_json
-from islander.plot.optimization import plot_operational_results, plot_generation_results, \
-    plot_storage_results, plot_scheduling_results
+from islander.plot.optimization import plot_scheduling_results
 import os
 import pandas as pd
 from time import time
@@ -11,9 +10,9 @@ import json
 
 if __name__ == '__main__':
     """
-    Entry point for the island (energy-hub) sizing optimization model. .csv files with input data are required.
+    Entry point for the island (energy-hub) scheduling optimization model. .csv files with input data are required.
     A config file in .json format with all the specific is also required. 
-    Saves the sizing optimization results and operational results graphics in the specified path.
+    Saves the scheduling optimization results and graphics in the specified path.
     """
     start = time()
     # opts = get_opts_config(os.path.join('config', 'config_pyomo.ini'))
