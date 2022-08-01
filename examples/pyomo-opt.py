@@ -1,75 +1,87 @@
-from islander.optimization.pyomo.island_sizing import solve_model
-from islander.optimization.pyomo.problem1.problem_1 import get_model_1, save_sizing_results_problem_1, \
-    save_operational_results_problem_1
-from islander.optimization.pyomo.problem2.proposal_2 import get_model_2_2, save_sizing_results_problem_2_proposal_2, \
-    save_operational_results_problem_2_proposal_2
-from islander.optimization.pyomo.problem2.proposal_3 import get_model_2_3, save_sizing_results_problem_2_proposal_3, \
-    save_operational_results_problem_2_proposal_3
-from islander.optimization.pyomo.problem2.proposal_4 import get_model_2_4, save_sizing_results_problem_2_proposal_4, \
-    save_operational_results_problem_2_proposal_4
-from islander.plot.sizing_optimization import plot_lithium_B, \
-    plot_hydrogen_B, plot_lithium_E, plot_hydrogen_E, plot_results_problem_1, \
-    plot_results_problem_2_proposal_3, plot_results_problem_2_proposal_2, plot_results_problem_2_proposal_4
+from islander.optimization.pyomo.optimization import get_model, solve_model
+from islander.optimization.pyomo.save import save_sizing_results_to_csv, \
+    save_operational_results_to_csv, save_sizing_results_to_json, save_operational_results_to_json
+from islander.plot.optimization import plot_operational_results, plot_ev_results, plot_generation_results, \
+    plot_storage_results
 from islander.util.config import get_opts_config
 import os
 import pandas as pd
-
+from time import time
+import datetime
+import json
 
 if __name__ == '__main__':
-    opts = get_opts_config(os.path.join('config', 'config_pyomo.ini'))
-    starting_day = pd.to_datetime(opts.starting_day)
-    timesteps_number = opts.timesteps_number
-    hours_per_timestep = opts.hours_per_timestep
+    """
+    Entry point for the island (energy-hub) sizing optimization model. .csv files with input data are required.
+    A config file in .json format with all the specific is also required. 
+    Saves the sizing optimization results and operational results graphics in the specified path.
+    """
+    start = time()
+    # opts = get_opts_config(os.path.join('config', 'config_pyomo.ini'))
+    opts = open(os.path.join('config', 'config_pyomo.json'))
+    opts = json.load(opts)
+    starting_day = pd.to_datetime(opts["starting_day"])
+    timesteps_number = opts["timesteps_number"]
+    hours_per_timestep = opts["hours_per_timestep"]
     # Because now it is working up to one year
     timesteps_number = min(timesteps_number, 365 * 24 // hours_per_timestep)
-    switch_case_problem = {'problem_1': {'model': get_model_1, 'plot': plot_results_problem_1,
-                                         'sizing_results': save_sizing_results_problem_1,
-                                         'operational_results': save_operational_results_problem_1},
-                           'problem_2_proposal_2': {'model': get_model_2_2, 'plot': plot_results_problem_2_proposal_2,
-                                                    'sizing_results': save_sizing_results_problem_2_proposal_2,
-                                                    'operational_results': save_operational_results_problem_2_proposal_2},
-                           'problem_2_proposal_3': {'model': get_model_2_3, 'plot': plot_results_problem_2_proposal_3,
-                                                    'sizing_results': save_sizing_results_problem_2_proposal_3,
-                                                    'operational_results': save_operational_results_problem_2_proposal_3},
-                           'problem_2_proposal_4': {'model': get_model_2_4, 'plot': plot_results_problem_2_proposal_4,
-                                                    'sizing_results': save_sizing_results_problem_2_proposal_4,
-                                                    'operational_results': save_operational_results_problem_2_proposal_4}
-                           }
-    model = switch_case_problem[opts.problem]['model'](starting_day=starting_day,
-                                                       timesteps_number=timesteps_number,
-                                                       hours_per_timestep=hours_per_timestep,
-                                                       plot_input=False,
-                                                       data_folder=opts.data_folder,
-                                                       consumption_file=opts.consumption_file,
-                                                       wind_file=opts.wind_file,
-                                                       temperature_irradiance_file=opts.temperature_irradiance_file)
-    model, results = solve_model(model=model, verbose=opts.verbose)
-    # save results
-    switch_case_problem[opts.problem]['plot'](model=model,
-                                              starting_hour=starting_day.date())
+    # Get the model
+    model = get_model(starting_day=starting_day,
+                      timesteps_number=timesteps_number,
+                      hours_per_timestep=hours_per_timestep,
+                      population_density=opts["population_density"],
+                      plot_input=opts["plot_input"],
+                      oversizing_percentage=opts["oversizing_percentage"],
+                      onshore_flag=opts["onshore_flag"],
+                      onshore_parameters=opts["onshore_parameters"],
+                      offshore_floating_flag=opts["offshore_floating_flag"],
+                      offshore_floating_parameters=opts["offshore_floating_parameters"],
+                      offshore_foundation_flag=opts["offshore_foundation_flag"],
+                      offshore_foundation_parameters=opts["offshore_foundation_parameters"],
+                      solar_park_flag=opts["solar_park_flag"],
+                      solar_park_parameters=opts["solar_park_parameters"],
+                      prosumer_flag=opts["prosumer_flag"],
+                      prosumer_parameters=opts["prosumer_parameters"],
+                      battery_flag=opts["battery_flag"],
+                      battery_parameters=opts["battery_parameters"],
+                      hydrogen_flag=opts["hydrogen_flag"],
+                      hydrogen_parameters=opts["hydrogen_parameters"],
+                      existing_interconnection_flag=opts["existing_interconnection_flag"],
+                      existing_interconnection_parameters=opts["existing_interconnection_parameters"],
+                      new_interconnection_flag=opts["new_interconnection_flag"],
+                      new_interconnection_parameters=opts["new_interconnection_parameters"],
+                      ev_flag=opts['ev_flag'],
+                      ev_parameters=opts['ev_parameters'],
+                      data_folder=opts["data_folder"],
+                      consumption_file=opts["consumption_file"],
+                      wind_file=opts["wind_file"],
+                      irradiance_file=opts["irradiance_file"],
+                      panel_temperature_file=opts["panel_temperature_file"],
+                      transportation_percentages_file=opts['transportation_percentages_file']
+                      )
+    # Solve the model and obtain  the results
+    model, results = solve_model(model=model, solver=opts["solver"], verbose=opts["verbose"])
+    # Plot the results
+    plot_operational_results(model=model, starting_hour=starting_day.date())
+    plot_generation_results(model=model, starting_hour=starting_day.date())
+    plot_storage_results(model=model, starting_hour=starting_day.date())
 
-    switch_case_problem[opts.problem]['sizing_results'](model=model,
-                                                        hours_per_timestep=hours_per_timestep,
-                                                        starting_day=starting_day)
-    switch_case_problem[opts.problem]['operational_results'](model=model,
-                                                             hours_per_timestep=hours_per_timestep,
-                                                             starting_day=starting_day)
+    # Save the sizing solution
+    save_sizing_results_to_csv(model=model,
+                               starting_day=starting_day)
+    save_sizing_results_to_json(model=model,
+                                starting_day=starting_day)
+    # Save the operational solution
+    save_operational_results_to_csv(model=model,
+                                    starting_day=starting_day)
+    save_operational_results_to_json(model=model,
+                                     starting_day=starting_day)
+    end = time()
 
-    print('Finish!')
-
-    # plot_lithium_B(lithium_charging=model.lithium_charging, lithium_discharging=model.lithium_discharging,
-    #               filename="Lithium_v2_2_B_", starting_hour=starting_day.date())
-    #
-    # plot_hydrogen_B(hydrogen_charging=model.hydrogen_charging, hydrogen_discharging=model.hydrogen_discharging,
-    #                 filename="Hydrogen_v2_2_B_", starting_hour=starting_day.date())
-    #
-    # plot_lithium_E(
-    #     lithium_charging=[model.lithium_charging[i] * model.lithium_charging_efficiency for i in model.timesteps],
-    #     lithium_discharging=[model.lithium_discharging[i] * model.lithium_discharging_efficiency for i in model.timesteps],
-    #     filename="Lithium_v2_2_E_", starting_hour=starting_day.date())
-    #
-    # plot_hydrogen_E(
-    #     hydrogen_charging=[model.hydrogen_charging[i] * model.hydrogen_charging_efficiency for i in model.timesteps],
-    #     hydrogen_discharging=[model.hydrogen_discharging[i] * model.hydrogen_discharging_efficiency for i in
-    #                           model.timesteps],
-    #     filename="Hydrogen_v2_2_E_", starting_hour=starting_day.date())
+    elapsed_time = int(end - start)  # Seconds
+    print('Elapsed time', str(datetime.timedelta(seconds=elapsed_time)))
+    print('Characteristics of the model')
+    model.compute_statistics()
+    print('Variables of the model =', model.statistics.number_of_variables)
+    print('Constraints of the model =', model.statistics.number_of_constraints)
+    print('Objectives of the model =', model.statistics.number_of_objectives)
