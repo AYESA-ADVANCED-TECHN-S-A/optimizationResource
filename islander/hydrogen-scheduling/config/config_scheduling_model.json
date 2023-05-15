@@ -1,0 +1,41 @@
+{
+  "forecast_skip_hours": 0,
+  "charge/discharge_period": false,
+  "starting_day_charging": "2020-01-01 00:00:00.0",
+  "ending_day_charging": "2020-09-30 23:00:00.0",
+  "starting_day_discharging": "2020-06-30 00:00:00.0",
+  "ending_day_discharging": "2020-8-30 00:00:00.0",
+  "verbose": true,
+  "solver": "scip",
+  "plot_results": true,
+  "timesteps_number": 2000,
+  "hours_per_timestep": 1,
+  "data_folder": "./data",
+  "solution_folder": "./solution",
+  "EnergyCost_file": "energy_price_2018_completeYear.csv",
+  "consumption_file":"consumption_2019(18).csv",
+  "energy_cost_forecast":"./forecast/energy_cost_forecast_2019.csv",
+  "consumption_forecast":"./forecast/consumption_forecast_2019.csv",
+  "initial_charge": 50,
+  "use_end_charge": false,
+  "minimum_end_charge": 0.0,
+  "hydrogen_flag": true,
+  "hydrogen_parameters": {"hydrogen_discharging_efficiency": 1.53,
+                          "stored_hydrogen": 144.0,
+                          "pci_h2": 33.33,
+                          "max_power_fuel_cell":  15,
+                          "waiting_time_step_change": 0
+  },
+  "electrolyzers": [
+
+    {"max_power_electrolyzer": 25, "hydrogen_charging_efficiency": 0.47,
+      "EnergyCost_file": "energy_price_all_0_2020.csv", "EnergyCost_forecast": "energy_price_all_0_2020.csv",
+      "Generation_file":"renewable_energy_2019(18).csv","Generation_forecast":"./forecast/renewable_forecast_2019.csv"}
+
+  ]
+
+}
+
+
+
+
