@@ -13,7 +13,7 @@ nn = 33  # Number of nodes/prosumers
 Cop = 2 # ($/kWh) Operation cost of the battery
 
 # Choosing solver
-solver = po.SolverFactory('cplex') # 'glpk'
+solver = po.SolverFactory('glpk')
 
 # Choosing optimization mode
 mode = 'sim'
