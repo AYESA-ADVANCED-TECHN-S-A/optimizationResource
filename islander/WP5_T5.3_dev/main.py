@@ -1,7 +1,7 @@
 # Importing libraries
 import pyomo.opt as po
 from dashboard import plot_bids_and_prices, plot_soc_hourly, plot_node_resources, plot_battery_operation, \
-    plot_average_soc_hourly, settlements, open_settlements, settlements_vol
+    plot_average_soc_hourly, settlements, open_settlements, settlements_vol, count_nonzero_charging_discharging
 from islander.util.examples.pyomo.ConcreteKnapsack import opt
 from pymodel import optimal_da_model
 from pymodel_bin import optimal_da_model_bin
@@ -22,19 +22,22 @@ f_max = {i: C for i in range(nn)}
 
 
 # creating model
-# model = optimal_da_model(C, nt, nn, Cop, new_dicts, forecasted_data, f_max)
-model = optimal_da_model_bin(C, nt, nn, Cop, new_dicts, forecasted_data, f_max)
+model = optimal_da_model(C, nt, nn, Cop, new_dicts, forecasted_data, f_max)
+# model = optimal_da_model_bin(C, nt, nn, Cop, new_dicts, forecasted_data, f_max)
 
 # Solving the problem
 results = opt.solve(model, tee=True)
 
 # Analysis of results
 
+# checking if there are charging and discharging at the same time
+count_nonzero_charging_discharging(model, nt, nn)
+
 # Print the DA awards
 # model.day_ahead.pprint()
 
 # Plotting DA awards and prices
-plot_bids_and_prices(model, forecasted_data)
+# plot_bids_and_prices(model, forecasted_data)
 
 # Plotting average SOC over the prosumers
 # plot_average_soc_hourly(model, new_dicts, nn)

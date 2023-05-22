@@ -4,6 +4,17 @@ import os
 import pandas as pd
 
 
+def count_nonzero_charging_discharging(model, nt, nn):
+    count = 0
+    hours = range(nt)
+    nodes = range(nn)
+    for node in nodes:
+        for hour in hours:
+            if (model.battery_discharging[node, hour].value != 0) & (model.battery_charging[node, hour].value != 0):
+                count += 1
+    print("Number of chargings and dischargings happening at the same time:", count)
+
+
 def settlements(model, forecasted_data, nn, user):
     values = [model.net_energy[key].value for key in model.net_energy]
     matrix = np.array(values).reshape((nn, 24))
@@ -62,8 +73,8 @@ def settlements(model, forecasted_data, nn, user):
             'P2P ($) settlement': p2p,
             'Buying vol (kWh)': neg_node,
             'Selling vol (kWh)': pos_node,
-            'DA vol (kWh)': abs(share_da*abs(awards[t])),
-            'p2p vol (kWh)': abs(p2p)/forecasted_data['p2p'][0][t],
+            'DA vol (kWh)': abs(share_da * abs(awards[t])),
+            'p2p vol (kWh)': abs(p2p) / forecasted_data['p2p'][0][t],
             'Total Vol (kWh)': abs(share_da * abs(awards[t])) + abs(p2p) / forecasted_data['p2p'][0][t]
         }
 
