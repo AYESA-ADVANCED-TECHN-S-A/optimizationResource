@@ -1,16 +1,11 @@
 import pyomo.environ as pe
-from simulator_prosumers import create_prosumers_list
 
 
-def optimal_da_model(C, nt, nn, Cop, mode, solver):
+def optimal_da_model(C, nt, nn, Cop, new_dicts, forecasted_data, f_max):
+
     # sets
     hours = range(nt)
     nodes = range(nn)
-
-    # reading data
-    if mode == 'sim':
-        new_dicts, forecasted_data = create_prosumers_list(nn)
-    f_max = {i: C for i in range(nn)}
 
     # Initializing the model
     model = pe.ConcreteModel()
@@ -132,4 +127,5 @@ def optimal_da_model(C, nt, nn, Cop, mode, solver):
 
     model.battery_discharging_constraint = pe.Constraint(nodes, hours, rule=battery_discharging_pos)
 
-    return model, forecasted_data, new_dicts
+
+    return model

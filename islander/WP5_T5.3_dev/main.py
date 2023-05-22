@@ -4,22 +4,26 @@ from dashboard import plot_bids_and_prices, plot_soc_hourly, plot_node_resources
     plot_average_soc_hourly, settlements, open_settlements, settlements_vol
 from islander.util.examples.pyomo.ConcreteKnapsack import opt
 from pymodel import optimal_da_model
-
+from pymodel_bin import optimal_da_model_bin
+from simulator_prosumers import create_prosumers_list
 
 # Imput for the model
 C = 5   # max power flow (kW) between the nodes
 nt = 24 # Number of hours
 nn = 33  # Number of nodes/prosumers
-Cop = 2 # ($/kWh) Operation cost of the battery
+Cop = 0 # ($/kWh) Operation cost of the battery
 
 # Choosing solver
 solver = po.SolverFactory('glpk')
 
-# Choosing optimization mode
-mode = 'sim'
+# Reading data
+new_dicts, forecasted_data = create_prosumers_list(nn)
+f_max = {i: C for i in range(nn)}
+
 
 # creating model
-model, forecasted_data, new_dicts = optimal_da_model(C, nt, nn, Cop, mode, solver)
+# model = optimal_da_model(C, nt, nn, Cop, new_dicts, forecasted_data, f_max)
+model = optimal_da_model_bin(C, nt, nn, Cop, new_dicts, forecasted_data, f_max)
 
 # Solving the problem
 results = opt.solve(model, tee=True)
@@ -27,10 +31,10 @@ results = opt.solve(model, tee=True)
 # Analysis of results
 
 # Print the DA awards
-model.day_ahead.pprint()
+# model.day_ahead.pprint()
 
 # Plotting DA awards and prices
-# plot_bids_and_prices(model, forecasted_data)
+plot_bids_and_prices(model, forecasted_data)
 
 # Plotting average SOC over the prosumers
 # plot_average_soc_hourly(model, new_dicts, nn)
