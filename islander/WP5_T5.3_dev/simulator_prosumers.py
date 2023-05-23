@@ -44,7 +44,7 @@ def create_load():
 def create_price_forecast():
     forecasted_data = {'dam': np.random.randint(20, 50, (1, 24)),
                        'rtm': np.random.randint(20, 80, (1, 24)),
-                       'p2p': np.random.randint(20, 30, (1, 24)),}
+                       'p2p': np.random.randint(20, 30, (1, 24))}
     return forecasted_data
 
 
