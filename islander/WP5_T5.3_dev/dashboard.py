@@ -187,6 +187,46 @@ def plot_bids_and_prices(model, forecasted_data):
     # Show the plot
     fig.show()
 
+def plot_bids_and_prices_rt(model, forecasted_data, day_ahead):
+    x = list(range(1, 25))
+    y1 = list(model.real_time.get_values().values())
+    y1_da = day_ahead
+    y2_da = forecasted_data['rtm'][0]
+    y2_p2p = forecasted_data['p2p'][0]
+    y2_net = y2_da - y2_p2p
+
+    # Create the bar chart trace for real time bids
+    bar_trace_rt = go.Bar(x=x, y=y1, marker=dict(color='lightblue'), name='RealTime Bids', yaxis='y1')
+
+    # Create the bar chart trace for day-ahead bids
+    bar_trace_da = go.Bar(x=x, y=y1_da, marker=dict(color='lightpink'), name='Day-ahead Bids', yaxis='y1')
+
+    # Create the line chart trace for day-ahead prices
+    line_trace_da = go.Scatter(x=x, y=y2_da, mode='lines', line=dict(color='red'), name='RealTime Prices',
+                               yaxis='y2')
+
+    # Create the line chart trace for peer-to-peer prices
+    line_trace_p2p = go.Scatter(x=x, y=y2_p2p, mode='lines', line=dict(color='lightgreen'), name='P2P Prices',
+                                yaxis='y2')
+
+    # Create the line chart trace for net market prices
+    line_trace_net = go.Scatter(x=x, y=y2_net, mode='lines', line=dict(color='black', dash='dash'),
+                                name='Net Market Prices', yaxis='y2')
+
+    # Create the layout
+    layout = go.Layout(
+        title='Bids and Prices',
+        xaxis=dict(title='Hours', tickmode='linear', tick0=1, dtick=1),
+        yaxis=dict(title='kW', side='left', position=0),
+        yaxis2=dict(title='$/kW', overlaying='y', side='right', position=1)
+    )
+
+    # Create the figure
+    fig = go.Figure(data=[bar_trace_rt, bar_trace_da, line_trace_da, line_trace_p2p, line_trace_net], layout=layout)
+
+    # Show the plot
+    fig.show()
+
 
 def plot_soc_hourly(model, new_dicts, nn, user):
     values = [model.battery_operation[key].value for key in model.battery_operation]

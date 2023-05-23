@@ -2,7 +2,7 @@
 import pyomo.opt as po
 from dashboard import plot_bids_and_prices, plot_soc_hourly, plot_node_resources, plot_battery_operation, \
     plot_average_soc_hourly, settlements, open_settlements, settlements_vol, count_nonzero_charging_discharging, \
-    open_net_energy, print_net_energy
+    open_net_energy, print_net_energy, plot_bids_and_prices_rt
 from islander.util.examples.pyomo.ConcreteKnapsack import opt
 from pymodel import optimal_da_model
 from pymodel_stochastic import stochastic_da_model
@@ -30,33 +30,39 @@ f_max = {i: C for i in range(nn)}
 model2 = optimal_da_model_bin(C, nt, nn, Cop, new_dicts, forecasted_data, f_max, OF)
 
 # Solving the problem
-# results1 = opt.solve(model1, tee=True)
-results2 = opt.solve(model2, tee=True)
+results1 = opt.solve(model1, tee=True)
+# results2 = opt.solve(model2, tee=True)
+day_ahead = list(model1.day_ahead.get_values().values())
+
+model1_rt = optimal_rt_model(C, nt, nn, Cop, new_dicts, forecasted_data, f_max, day_ahead)
+results2 = opt.solve(model1_rt, tee=True)
 
 # Analysis of results
 
 # Value of objective function
-# print("LP Final value of the objective function:", round(model1.objective(),2))
+#print("LP Final value of the objective function:", round(model1_rt.objective(), 2))
 # print("MILP Final value of the objective function:", round(model2.objective(),2))
 
 # checking if there are charging and discharging at the same time
-count_nonzero_charging_discharging(model2, nt, nn)
+count_nonzero_charging_discharging(model1_rt, nt, nn)
 
 # Print the DA awards
-# model1.day_ahead.pprint()
+#model1.day_ahead.pprint()
 # model2.day_ahead.pprint()
 # model2.battery_operation.pprint()
 # model2.battery_discharging.pprint()
 # model2.battery_charging.pprint()
 
 #  Opening/printing net energy in a excel file
-# open_net_energy(model1, nn)
-# print_net_energy(model1, nn)
-# print_net_energy(model2, nn)
+#open_net_energy(model1, nn)
+#print_net_energy(model1, nn)
 
 # Plotting DA awards and prices
-# plot_bids_and_prices(model1, forecasted_data)
+#plot_bids_and_prices(model1, forecasted_data)
 # plot_bids_and_prices(model2, forecasted_data)
+
+# Plotting RT awards and prices
+plot_bids_and_prices_rt(model1_rt, forecasted_data,day_ahead)
 
 # Plotting average SOC over the prosumers
 # plot_average_soc_hourly(model1, new_dicts, nn)
