@@ -45,6 +45,9 @@ def create_price_forecast():
     forecasted_data = {'dam': np.random.randint(20, 50, (1, 24)),
                        'rtm': np.random.randint(20, 80, (1, 24)),
                        'p2p': np.random.randint(20, 30, (1, 24)),}
+
+    forecasted_data['delta_pos'] = forecasted_data['dam'] - 10
+    forecasted_data['delta_neg'] = forecasted_data['dam'] + 10
     return forecasted_data
 
 
