@@ -6,13 +6,23 @@ import pandas as pd
 
 def count_nonzero_charging_discharging(model, nt, nn):
     count = 0
+    count2 = 0
+    count3 = 0
     hours = range(nt)
     nodes = range(nn)
     for node in nodes:
         for hour in hours:
             if (model.battery_discharging[node, hour].value != 0) & (model.battery_charging[node, hour].value != 0):
                 count += 1
+            if model.battery_discharging[node, hour].value < 0:
+                print(model.battery_discharging[node, hour].value)
+                count2 +=1
+            if model.battery_charging[node, hour].value < 0:
+                print(model.battery_charging[node, hour].value)
+                count3 +=1
     print("Number of chargings and dischargings happening at the same time:", count)
+    print("Number of dischargings negatives:", count2)
+    print("Number of chargings negatives:", count3)
 
 def open_net_energy(model, nn):
     values = [model.net_energy[key].value for key in model.net_energy]
