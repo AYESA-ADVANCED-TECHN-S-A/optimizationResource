@@ -6,6 +6,7 @@ from dashboard import plot_bids_and_prices, plot_soc_hourly, plot_node_resources
 from islander.util.examples.pyomo.ConcreteKnapsack import opt
 from pymodel import optimal_da_model
 from pymodel_stochastic import stochastic_da_model
+from pymodel_RT import optimal_rt_model
 from pymodel_bin import optimal_da_model_bin
 from simulator_prosumers import create_prosumers_list
 
@@ -25,9 +26,9 @@ f_max = {i: C for i in range(nn)}
 
 
 # creating model
-# model1 = optimal_da_model(C, nt, nn, Cop, new_dicts, forecasted_data, f_max)
+model1 = optimal_da_model(C, nt, nn, Cop, new_dicts, forecasted_data, f_max)
 # model1 = stochastic_da_model(C, nt, nn, Cop, new_dicts, forecasted_data, f_max)
-model2 = optimal_da_model_bin(C, nt, nn, Cop, new_dicts, forecasted_data, f_max, OF)
+# model2 = optimal_da_model_bin(C, nt, nn, Cop, new_dicts, forecasted_data, f_max, OF)
 
 # Solving the problem
 results1 = opt.solve(model1, tee=True)
