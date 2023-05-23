@@ -28,9 +28,17 @@ def optimal_da_model_bin(C, nt, nn, Cop, new_dicts, forecasted_data, f_max):
     model.battery_mode = pe.Var(nodes, hours, within=pe.Binary)
 
     # Create the objective function
-    # Sum of the product between the day-ahead awards and day-ahead prices
-    model.objective = pe.Objective(expr=sum(model.day_ahead[h] * (-1) * forecasted_data['dam'][0, h] for h in hours),
+
+    model.objective = pe.Objective(expr=sum((-1) * model.day_ahead[h] *
+                                            (forecasted_data['dam'][0, h] - forecasted_data['p2p'][0, h]) for h in
+                                            hours) +
+                                        sum((model.battery_discharging[n, h] * Cop -
+                                             model.net_energy[n, h] * forecasted_data['p2p'][0, h]
+                                             ) for n in nodes for h in hours),
                                    sense=pe.minimize)
+
+    # model.objective = pe.Objective(expr=sum(model.day_ahead[h] * (-1) * forecasted_data['dam'][0, h] for h in hours),
+    #                                sense=pe.minimize)
     # Constraints of the model
 
     # Ensure that the day-ahead awards is always equal to the sum of the net energy in each node for all hours in the
