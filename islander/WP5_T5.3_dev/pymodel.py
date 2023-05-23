@@ -1,16 +1,10 @@
 import pyomo.environ as pe
-from simulator_prosumers import create_prosumers_list
 
 
-def optimal_da_model(C, nt, nn, Cop, mode, solver):
+def optimal_da_model(C, nt, nn, Cop, new_dicts, forecasted_data, f_max):
     # sets
     hours = range(nt)
     nodes = range(nn)
-
-    # reading data
-    if mode == 'sim':
-        new_dicts, forecasted_data = create_prosumers_list(nn)
-    f_max = {i: C for i in range(nn)}
 
     # Initializing the model
     model = pe.ConcreteModel()
@@ -42,13 +36,21 @@ def optimal_da_model(C, nt, nn, Cop, mode, solver):
                                              ) for n in nodes for h in hours),
                                    sense=pe.minimize)
 
+    # model.objective = pe.Objective(expr=sum(model.day_ahead[h] * (-1) * forecasted_data['dam'][0, h] for h in hours),
+    #                                sense=pe.minimize)
     # Constraints of the model
 
-    # Ensure that the day-ahead awards is always equal to the sum of the net energy in each node for all hours in the
-    # day
-    model.constraint = pe.Constraint(hours,
-                                     rule=lambda model, h: model.day_ahead[h] == sum(
-                                         model.net_energy[n, h] for n in nodes))
+    # Ensure that the day-ahead awards is always equal to the sum of the net energy in each node for all hours
+
+    def net_energy_da_constraint_rule(model, h):
+        # Sum the net_energy values for all nodes in the given hour
+        net_energy_sum = sum(model.net_energy[n, h] for n in nodes)
+
+        # Ensure the day_ahead value is equal to the net_energy sum
+        return model.day_ahead[h] == net_energy_sum
+
+    # Add the constraint to the model
+    model.net_energy_da_constraint = pe.Constraint(hours, rule=net_energy_da_constraint_rule)
 
     # Constraint ensuring net energy in each node is always photovoltaic generation + battery operation - load
     def net_energy_constraint(model, n, h):
@@ -132,4 +134,4 @@ def optimal_da_model(C, nt, nn, Cop, mode, solver):
 
     model.battery_discharging_constraint = pe.Constraint(nodes, hours, rule=battery_discharging_pos)
 
-    return model, forecasted_data, new_dicts
+    return model

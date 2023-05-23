@@ -4,10 +4,46 @@ import os
 import pandas as pd
 
 
+def count_nonzero_charging_discharging(model, nt, nn):
+    count = 0
+    hours = range(nt)
+    nodes = range(nn)
+    for node in nodes:
+        for hour in hours:
+            if (model.battery_discharging[node, hour].value != 0) & (model.battery_charging[node, hour].value != 0):
+                count += 1
+    print("Number of chargings and dischargings happening at the same time:", count)
+
+def open_net_energy(model, nn):
+    values = [model.net_energy[key].value for key in model.net_energy]
+    matrix = np.array(values).reshape((24, nn), order='F')
+    nodes = range(nn)
+
+    # Create a DataFrame from the matrix data
+    net_energy_df = pd.DataFrame(matrix, columns=nodes)
+
+    # Save DataFrame to an Excel file
+    net_energy_df.to_excel('net_energy.xlsx', index=False)
+
+    # Open the Excel file
+    import os
+    os.startfile('net_energy.xlsx')
+
+def print_net_energy(model, nn):
+    values = [model.net_energy[key].value for key in model.net_energy]
+    matrix = np.array(values).reshape((24, nn), order='F')
+    nodes = range(nn)
+
+    # Create a DataFrame from the matrix data
+    net_energy_df = pd.DataFrame(matrix, columns=nodes)
+    net_per_hour = net_energy_df.sum(axis=1)
+    print(net_per_hour)
+
+
 def settlements(model, forecasted_data, nn, user):
     values = [model.net_energy[key].value for key in model.net_energy]
-    matrix = np.array(values).reshape((nn, 24))
-    net_energy = matrix[user]
+    matrix = np.array(values).reshape((24, nn), order='F')
+    net_energy = matrix[:,user]
     awards = [model.day_ahead[key].value for key in model.day_ahead]
     settlements_data = []
 
@@ -62,8 +98,8 @@ def settlements(model, forecasted_data, nn, user):
             'P2P ($) settlement': p2p,
             'Buying vol (kWh)': neg_node,
             'Selling vol (kWh)': pos_node,
-            'DA vol (kWh)': abs(share_da*abs(awards[t])),
-            'p2p vol (kWh)': abs(p2p)/forecasted_data['p2p'][0][t],
+            'DA vol (kWh)': abs(share_da * abs(awards[t])),
+            'p2p vol (kWh)': abs(p2p) / forecasted_data['p2p'][0][t],
             'Total Vol (kWh)': abs(share_da * abs(awards[t])) + abs(p2p) / forecasted_data['p2p'][0][t]
         }
 
@@ -144,8 +180,8 @@ def plot_bids_and_prices(model, forecasted_data):
 
 def plot_soc_hourly(model, new_dicts, nn, user):
     values = [model.battery_operation[key].value for key in model.battery_operation]
-    matrix = np.array(values).reshape((nn, 24))
-    vector = matrix[user]
+    matrix = np.array(values).reshape((24, nn), order='F')
+    vector = matrix[:,user]
     soco = new_dicts['bat_soc_o'][user]
     soc = [0] * 24
     soc[0] = soco - vector[0]
@@ -198,7 +234,7 @@ def plot_node_resources(node, new_dicts, model, nn):
     load_values = new_dicts['il_kw'][node][0]
     pv_generation_values = new_dicts['pv_kw'][node]
     values = [model.battery_operation[key].value for key in model.battery_operation]
-    matrix = np.array(values).reshape((nn, 24))
+    matrix = np.array(values).reshape((24, nn), order='F')
     battery_operation_values = matrix[node]
 
     # Create x-axis labels for hours
@@ -281,16 +317,16 @@ def plot_node_resources(node, new_dicts, model, nn):
 def plot_battery_operation(model, user, nn):
     hours = range(24)
     values1 = [model.battery_operation[key].value for key in model.battery_operation]
-    matrix1 = np.array(values1).reshape((nn, 24))
-    battery_operation = matrix1[user]
+    matrix1 = np.array(values1).reshape((24, nn), order='F')
+    battery_operation = matrix1[:,user]
 
     values2 = [model.battery_charging[key].value for key in model.battery_charging]
-    matrix2 = np.array(values2).reshape((nn, 24))
-    battery_charging = matrix2[user]
+    matrix2 = np.array(values2).reshape((24, nn), order='F')
+    battery_charging = matrix2[:,user]
 
     values3 = [model.battery_discharging[key].value for key in model.battery_discharging]
-    matrix3 = np.array(values3).reshape((nn, 24))
-    battery_discharging = matrix3[user]
+    matrix3 = np.array(values3).reshape((24, nn), order='F')
+    battery_discharging = matrix3[:,user]
 
     # Create the figure
     fig = go.Figure()
@@ -328,11 +364,11 @@ def plot_battery_operation(model, user, nn):
 
 def plot_average_soc_hourly(model, new_dicts, nn):
     values = [model.battery_operation[key].value for key in model.battery_operation]
-    matrix = np.array(values).reshape((nn, 24))
+    matrix = np.array(values).reshape((24, nn), order='F')
     result = []
     # Calculate the average SOC for each hour across all users
     for user in range(nn):
-        vector = matrix[user]
+        vector = matrix[:,user]
         soco = new_dicts['bat_soc_o'][user]
         soc = [0] * 24
         soc[0] = soco - vector[0]
