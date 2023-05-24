@@ -12,17 +12,23 @@ def count_nonzero_charging_discharging(model, nt, nn):
     nodes = range(nn)
     for node in nodes:
         for hour in hours:
-            if (model.battery_discharging[node, hour].value != 0) & (model.battery_charging[node, hour].value != 0):
+            if (round(model.battery_discharging[node, hour].value, 2) != 0) & \
+                    (round(model.battery_charging[node, hour].value, 2) != 0):
+                print("Discharging in hour", hour, "node", node, ":",
+                      round(model.battery_discharging[node, hour].value, 2))
+                print("Charging in hour", hour, "node", node, ":",
+                      round(model.battery_charging[node, hour].value, 2))
                 count += 1
-            if model.battery_discharging[node, hour].value < 0:
+            if round(model.battery_discharging[node, hour].value, 2) < 0:
                 print(model.battery_discharging[node, hour].value)
-                count2 +=1
-            if model.battery_charging[node, hour].value < 0:
+                count2 += 1
+            if round(model.battery_charging[node, hour].value, 2) < 0:
                 print(model.battery_charging[node, hour].value)
-                count3 +=1
-    print("Number of chargings and dischargings happening at the same time:", count)
-    print("Number of dischargings negatives:", count2)
-    print("Number of chargings negatives:", count3)
+                count3 += 1
+    print("Number of charging and discharging happening at the same time:", count)
+    print("Number of discharging negatives:", count2)
+    print("Number of charging negatives:", count3)
+
 
 def open_net_energy(model, nn):
     values = [model.net_energy[key].value for key in model.net_energy]
@@ -39,6 +45,7 @@ def open_net_energy(model, nn):
     import os
     os.startfile('net_energy.xlsx')
 
+
 def print_net_energy(model, nn):
     values = [model.net_energy[key].value for key in model.net_energy]
     matrix = np.array(values).reshape((24, nn), order='F')
@@ -53,7 +60,7 @@ def print_net_energy(model, nn):
 def settlements(model, forecasted_data, nn, user):
     values = [model.net_energy[key].value for key in model.net_energy]
     matrix = np.array(values).reshape((24, nn), order='F')
-    net_energy = matrix[:,user]
+    net_energy = matrix[:, user]
     awards = [model.day_ahead[key].value for key in model.day_ahead]
     settlements_data = []
 
@@ -187,31 +194,28 @@ def plot_bids_and_prices(model, forecasted_data):
     # Show the plot
     fig.show()
 
+
 def plot_bids_and_prices_rt(model, forecasted_data, day_ahead):
     x = list(range(1, 25))
-    y1 = list(model.real_time.get_values().values())
+
+    y1_rt = list(model.real_time.get_values().values())
     y1_da = day_ahead
-    y2_da = forecasted_data['rtm'][0]
-    y2_p2p = forecasted_data['p2p'][0]
-    y2_net = y2_da - y2_p2p
+
+    y2_da = forecasted_data['dam'][0] - forecasted_data['p2p'][0]
+    y2_rt = forecasted_data['rtm'][0] - forecasted_data['p2p'][0]
 
     # Create the bar chart trace for real time bids
-    bar_trace_rt = go.Bar(x=x, y=y1, marker=dict(color='lightblue'), name='RealTime Bids', yaxis='y1')
+    bar_trace_rt = go.Bar(x=x, y=y1_rt, marker=dict(color='lightblue'), name='RealTime Bids', yaxis='y1')
 
     # Create the bar chart trace for day-ahead bids
     bar_trace_da = go.Bar(x=x, y=y1_da, marker=dict(color='lightpink'), name='Day-ahead Bids', yaxis='y1')
 
-    # Create the line chart trace for day-ahead prices
-    line_trace_da = go.Scatter(x=x, y=y2_da, mode='lines', line=dict(color='red'), name='RealTime Prices',
-                               yaxis='y2')
+    # Create the line chart trace for net market prices in DA
+    line_trace_net_da = go.Scatter(x=x, y=y2_da, mode='lines', line=dict(color='red', dash='dash'),
+                                   name='Net Market Prices DA', yaxis='y2')
 
-    # Create the line chart trace for peer-to-peer prices
-    line_trace_p2p = go.Scatter(x=x, y=y2_p2p, mode='lines', line=dict(color='lightgreen'), name='P2P Prices',
-                                yaxis='y2')
-
-    # Create the line chart trace for net market prices
-    line_trace_net = go.Scatter(x=x, y=y2_net, mode='lines', line=dict(color='black', dash='dash'),
-                                name='Net Market Prices', yaxis='y2')
+    line_trace_net_rt = go.Scatter(x=x, y=y2_rt, mode='lines', line=dict(color='blue', dash='dash'),
+                                   name='Net Market Prices RT', yaxis='y2')
 
     # Create the layout
     layout = go.Layout(
@@ -222,16 +226,36 @@ def plot_bids_and_prices_rt(model, forecasted_data, day_ahead):
     )
 
     # Create the figure
-    fig = go.Figure(data=[bar_trace_rt, bar_trace_da, line_trace_da, line_trace_p2p, line_trace_net], layout=layout)
+    fig = go.Figure(data=[bar_trace_rt, bar_trace_da, line_trace_net_da, line_trace_net_rt], layout=layout)
 
     # Show the plot
     fig.show()
 
 
+def structure_gain(forecasted_data, nt, nn, new_dicts, model1, model2):
+    hours = range(nt)
+    nodes = range(nn)
+    # impact of flexible appliances in DA
+    pay_da = sum(forecasted_data['dam'][0, h] * new_dicts['il_kw'][n][0][h] for h in hours for n in nodes)
+    print("Expected payments for the aggregator operating in DA without PV and battery:", round(pay_da, 2))
+    print("Expected payments for the aggregator operating in DA with PV and battery:", round(model1.objective(), 2))
+
+    # Net values for commitments in DA
+    net_da = -1 * sum(list(model1.day_ahead.get_values().values()) * forecasted_data['dam'][0])
+    net_rt = {}
+    for h in hours:
+        net_rt[h] = (list(model2.real_time.get_values().values())[h] -
+                     list(model1.day_ahead.get_values().values())[h]) \
+                    * forecasted_data['rtm'][0][h]
+    tot_rt = -1*sum(net_rt)
+    print("Payments due DA commitments", round(net_da, 2))
+    print("Payments due RT realizations", round(tot_rt, 2))
+
+
 def plot_soc_hourly(model, new_dicts, nn, user):
     values = [model.battery_operation[key].value for key in model.battery_operation]
     matrix = np.array(values).reshape((24, nn), order='F')
-    vector = matrix[:,user]
+    vector = matrix[:, user]
     soco = new_dicts['bat_soc_o'][user]
     soc = [0] * 24
     soc[0] = soco - vector[0]
@@ -368,15 +392,15 @@ def plot_battery_operation(model, user, nn):
     hours = range(24)
     values1 = [model.battery_operation[key].value for key in model.battery_operation]
     matrix1 = np.array(values1).reshape((24, nn), order='F')
-    battery_operation = matrix1[:,user]
+    battery_operation = matrix1[:, user]
 
     values2 = [model.battery_charging[key].value for key in model.battery_charging]
     matrix2 = np.array(values2).reshape((24, nn), order='F')
-    battery_charging = matrix2[:,user]
+    battery_charging = matrix2[:, user]
 
     values3 = [model.battery_discharging[key].value for key in model.battery_discharging]
     matrix3 = np.array(values3).reshape((24, nn), order='F')
-    battery_discharging = matrix3[:,user]
+    battery_discharging = matrix3[:, user]
 
     # Create the figure
     fig = go.Figure()
@@ -418,7 +442,7 @@ def plot_average_soc_hourly(model, new_dicts, nn):
     result = []
     # Calculate the average SOC for each hour across all users
     for user in range(nn):
-        vector = matrix[:,user]
+        vector = matrix[:, user]
         soco = new_dicts['bat_soc_o'][user]
         soc = [0] * 24
         soc[0] = soco - vector[0]
