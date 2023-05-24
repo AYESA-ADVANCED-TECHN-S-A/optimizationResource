@@ -29,7 +29,7 @@ def optimal_da_model(C, nt, nn, Cop, new_dicts, forecasted_data, f_max):
 
     # Objective Function
     model.objective = pe.Objective(expr=sum((-1) * model.day_ahead[h] *
-                                            (forecasted_data['dam'][0, h] - forecasted_data['p2p'][0, h]) for h in
+                                            (forecasted_data['dam'][0, h]) for h in
                                             hours) +
                                         sum((model.battery_discharging[n, h] * Cop -
                                              model.net_energy[n, h] * forecasted_data['p2p'][0, h]

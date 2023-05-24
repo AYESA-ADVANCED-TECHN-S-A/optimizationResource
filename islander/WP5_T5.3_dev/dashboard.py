@@ -201,8 +201,8 @@ def plot_bids_and_prices_rt(model, forecasted_data, day_ahead):
     y1_rt = list(model.real_time.get_values().values())
     y1_da = day_ahead
 
-    y2_da = forecasted_data['dam'][0] - forecasted_data['p2p'][0]
-    y2_rt = forecasted_data['rtm'][0] - forecasted_data['p2p'][0]
+    y2_da = forecasted_data['dam'][0]
+    y2_rt = forecasted_data['rtm'][0]
 
     # Create the bar chart trace for real time bids
     bar_trace_rt = go.Bar(x=x, y=y1_rt, marker=dict(color='lightblue'), name='RealTime Bids', yaxis='y1')
@@ -243,13 +243,15 @@ def structure_gain(forecasted_data, nt, nn, new_dicts, model1, model2):
     # Net values for commitments in DA
     net_da = -1 * sum(list(model1.day_ahead.get_values().values()) * forecasted_data['dam'][0])
     net_rt = {}
+    den = {}
     for h in hours:
-        net_rt[h] = (list(model2.real_time.get_values().values())[h] -
-                     list(model1.day_ahead.get_values().values())[h]) \
-                    * forecasted_data['rtm'][0][h]
+        den[h] = (list(model2.real_time.get_values().values())[h] -
+                     list(model1.day_ahead.get_values().values())[h])
+        net_rt[h] = den[h] * forecasted_data['rtm'][0][h]
     tot_rt = -1*sum(net_rt)
     print("Payments due DA commitments", round(net_da, 2))
     print("Payments due RT realizations", round(tot_rt, 2))
+    print("diferença horária:", den, "preço RT:", forecasted_data['rtm'][0])
 
 
 def plot_soc_hourly(model, new_dicts, nn, user):

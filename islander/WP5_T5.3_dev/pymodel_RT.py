@@ -47,7 +47,7 @@ def optimal_rt_model(C, nt, nn, Cop, new_dicts, forecasted_data, f_max, day_ahea
 
     """Objective Function"""
     model.objective = pe.Objective(expr=sum((-1) * (model.real_time[h] - day_ahead[h]) *
-                                            (forecasted_data['rtm'][0, h] - forecasted_data['p2p'][0, h])
+                                            (forecasted_data['rtm'][0, h])
                                             for h in hours) +
                                         sum((model.battery_discharging[n, h] * Cop -
                                              model.net_energy[n, h] * forecasted_data['p2p'][0, h]
@@ -55,6 +55,7 @@ def optimal_rt_model(C, nt, nn, Cop, new_dicts, forecasted_data, f_max, day_ahea
                                    sense=pe.minimize)
 
     """ Constraints of the model"""
+
     # Ensure that the day-ahead + real-time awards is always equal to the sum of the net energy in each node for all
     # hours
     def net_energy_rt_constraint_rule(model, h):
@@ -105,7 +106,7 @@ def optimal_rt_model(C, nt, nn, Cop, new_dicts, forecasted_data, f_max, day_ahea
             return (-1) * model.battery_operation[n, h] <= new_dicts['bat_soc_max'][n] - new_dicts['bat_soc_o'][n]
         else:
             return (-1) * model.battery_operation[n, h] <= new_dicts['bat_soc_max'][n] - new_dicts['bat_soc_o'][n] + \
-                   sum(model.battery_operation[n, t] for t in range(0, h))
+                sum(model.battery_operation[n, t] for t in range(0, h))
 
     model.soc_max_constraint = pe.Constraint(nodes, hours, rule=soc_max_constraint)
 
@@ -115,7 +116,7 @@ def optimal_rt_model(C, nt, nn, Cop, new_dicts, forecasted_data, f_max, day_ahea
             return model.battery_operation[n, h] <= new_dicts['bat_soc_o'][n] - new_dicts['bat_soc_min'][n]
         else:
             return model.battery_operation[n, h] <= new_dicts['bat_soc_o'][n] - new_dicts['bat_soc_min'][n] - \
-                   sum(model.battery_operation[n, t] for t in range(0, h))
+                sum(model.battery_operation[n, t] for t in range(0, h))
 
     model.soc_min_constraint = pe.Constraint(nodes, hours, rule=soc_min_constraint)
 
