@@ -2,15 +2,15 @@
 from pyomo.opt import SolverFactory
 from stochastic_simulator_prosumers import ProsumersData
 from stochastic_model import stochastic_da_model
-from analysis import pv_load_forecasts, plot_model_variables, plot_price_forecast
+from analysis import pv_load_forecasts, plot_price_forecast, count_nonzero_charging_discharging
 import pyomo.opt as po
 import time
 
 # ============================================= Input for the model ====================================================
 prosumers = ProsumersData()  # Obtaining the prosumers functions
-nsc = 1  # Number of scenarios for pv generation, prices and load.
-n_prosumers = 4  # Number of prosumers
-ndays = 1  # Number of days in the optimization
+nsc = 10  # Number of scenarios for pv generation, prices and load.
+n_prosumers = 10  # Number of prosumers
+ndays = 10  # Number of days in the optimization
 
 # =========================================== Creating data for prosumers ==============================================
 data_list = []
@@ -32,15 +32,18 @@ forecasted_data = prosumers.get_forecast(ndays)
 # prosumer_index = 1
 # scenario = 1
 # period = 24
-# data_to_get = data_list[prosumer_index][2]['load_data_1'][0]
+# data_to_get = data_list[prosumer_index][2]['load_data_1'][30]
 # print(data_to_get)
 
 # ====================================== Analysis of data before optimization ==========================================
+
+# 1) Visualization of scenarios (0-no show, 1-show)
 showing_forecasts = 0
 if showing_forecasts == 1:
     prosumer_index = 2
-    pv_load_forecasts(data_list, nsc, prosumer_index)
+    pv_load_forecasts(data_list, nsc, prosumer_index, ndays)
 
+# 2) Visualization of prices (0-no show, 1-show)
 showing_prices = 0
 if showing_prices == 1:
     plot_price_forecast(forecasted_data, ndays)
@@ -50,7 +53,8 @@ model = stochastic_da_model(ndays, n_prosumers, nsc, forecasted_data, data_list)
 
 # ========================================== Solving the problem with different solvers ================================
 
-testing_pull = 0
+# 1) Running the problem once (0), or testing a list of solvers (1), or not solving anything (2)
+testing_pull = 2
 
 if testing_pull == 0:
     # Testing results with only one solver
@@ -62,18 +66,6 @@ if testing_pull == 0:
     results = solver.solve(model, tee=True)
     end_time = time.time()
     solution_status = results.solver.termination_condition
-
-    if solution_status == po.TerminationCondition.optimal or \
-            solution_status == po.TerminationCondition.feasible:
-        # Solution is optimal or feasible
-        # Access the solution using model variables
-        model.day_ahead.pprint()
-
-    else:
-        # Solution is not optimal or feasible
-        # Handle the case where no solution is found
-        # Print the solver log for diagnostic information
-        print(results.solver.message)
 
 elif testing_pull == 1:
     # Create a list of solvers to test
@@ -106,10 +98,10 @@ elif testing_pull == 1:
 
             # Check solver termination status
             if results.solver.termination_condition != po.TerminationCondition.optimal:
-                print(f"Solver {solver_name} did not converge to an optimal solution in run {run+1}.")
+                print(f"Solver {solver_name} did not converge to an optimal solution in run {run + 1}.")
                 objective_values[solver_name].append(None)  # Store a placeholder value
             else:
-                # Store the solve time and objective value for the current run
+                # Store the solveR time and objective value for the current run
                 solve_time = end_time - start_time
                 solve_times[solver_name].append(solve_time)
                 objective_values[solver_name].append(model.objective())
@@ -123,41 +115,55 @@ elif testing_pull == 1:
         print(f"  Average solve time: {avg_solve_time:.2f} seconds")
         print(f"  Average objective value: {avg_objective_value:.2f}")
 
+# ================================================== Analysis of results ===============================================
+if testing_pull == 0 or testing_pull == 1:
+    if results.solver.termination_condition == po.TerminationCondition.optimal:
+        # 1) Checking for charging and discharging at the same time (1)
+        check_battery = 0
+        if check_battery == 1:
+            count_nonzero_charging_discharging(model, ndays, n_prosumers, nsc)
 
-# ========================================= Decomposition and analysis of results ======================================
-if results.solver.termination_condition == po.TerminationCondition.optimal:
-    # Day-ahead bids and AS
-    # model.day_ahead.pprint()
-    # model.regdown_da.pprint()
-    # model.regup_da.pprint()
-    # model.delta_regdown.pprint()
-    model.ev.pprint()
+        # 2) Checking for day-ahead decisions over the periods [Pablo T1 TODO]
+        check_day_ahead = 0
+        # To create a function in analysis.py with the following characteristics:
+        # a. display model.day_ahead as bars (+ demand bids, - generation bids) - Always starting from the x axis
+        # b. display mode.regup_da as bars - Always below the x axis
+        # c. display mode.regdown_da as bars - Always above the x axis
+        # d. display day_ahead prices as lines e. display bands prices as lines
 
-# if results.solver.termination_condition == po.TerminationCondition.optimal:
-    # plot_model_variables(model, ndays, forecasted_data)
+        # 3) Checking for energy imbalances over the periods [Pablo T2 TODO]
+        check_imbalances = 0
+        # To create a function in analysis.py with the following characteristics:
+        # scenario in the analysis is an input
+        # model.imb_pos as positive bars (left y)
+        # model.imb_neg as negative bars (left y)
+        # forecasted_data['imb_pos'][0, t] as line (right y)
+        # forecasted_data['imb_neg'][0, t] as line (right y)
 
-# model.real_time.pprint()
-# model.thermos_temp_rd.pprint()
+        # 4) Checking for AS imbalances over the periods [Pablo T3 TODO]
+        check_as_imbalances = 0
+        # To create a function in analysis.py with the following characteristics:
+        # scenario in the analysis is an input
+        # model.delta_regup + model.delta_regdown as positive bars (left y)
+        # forecasted_data['bns'][0, t] as line (right y)
 
+        # 5) Checking for real-time realizations over the periods [Pablo T4 TODO]
+        check_real_time = 0
+        # To create a function in analysis.py with the following characteristics:
+        # a. display model.real_time as bars (+ grid to agg, - agg to grid) - Always starting from the x axis
+        # b. display model.regup_rt as bars - Always below the x axis
+        # c. display model.regdown_rt as bars - Always above the x axis
 
-# data_to_get = data_list[p][1]['pv_data_' + str(s)][t]
-# print(data_to_get)
-# aux1 = int(data_list[p][3]['ev_t_de'].split(':')[0])
-# aux1 = int(data_list[p][3]['ev_t_de'].split(':')[0])
-# print(aux1)
+        # 6) Decomposition of RegDown realizations over the periods for each appliance [Pablo T5 TODO]
+        check_real_time_dec = 0
+        # To create a function in analysis.py with the following characteristics:
+        # a. display model.regdown_rt as lines with markers
+        # b. display in each period one bar (brake down it in different colors for:
+        # model.ev_regdown
+        # model.battery_regdown
+        # model.pv_regdown
+        # model.thermos_regdown
 
+        # 7) As 6, but now for RegUp [Pablo T6 TODO]
 
-# # data_to_get = data_list[prosumer_index][1]['pv_data_' + str(s)][h]
-# data_to_get = data_list[p][1]['pv_data_' + str(s)][t]
-# print(data_to_get)
-# print(forecasted_data)
-# print(forecasted_data['band'][0, 2])
-
-# print(data_list)
-
-
-
-# data_to_get = data_list[prosumer_index][4]['TH_tout']
-# print(data_to_get)
-
-# load_forecasts(data_list, nsc, prosumer_index)
+# ======================================== Decomposition of prosumers settlements ======================================

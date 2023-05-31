@@ -32,9 +32,9 @@ class ProsumersData:
             'bat_soc_o_p': random.uniform(5, 6) / 10,
             'bat_soc_max_p': 0.85,
             'bat_soc_min_p': 0.25,
-            'bat_c_eff_p': 0.95,
-            'bat_d_eff_p': 0.97,
-            'bat_kw_max': random.uniform(3, 5)
+            'bat_c_eff_p': 0.90,
+            'bat_d_eff_p': 0.93,
+            'bat_kw_max': random.uniform(4, 8)
         }
         self.battery_data = self.battery_input(battery_data)
         return self.battery_data
@@ -63,20 +63,19 @@ class ProsumersData:
     def create_load(self, nsc, ndays):
         mv = [0.35, 0.30, 0.28, 0.27, 0.28, 0.28, 0.31, 0.35, 0.37, 0.40, 0.38, 0.38, 0.38, 0.40, 0.38, 0.40, 0.43,
               0.45, 0.50, 0.45, 0.43, 0.40, 0.38, 0.35]
-
         load_data_dict = {}
-
         for i in range(1, nsc + 1):
             load_data = []
-            for j in range(24):
-                medium_value = mv[j % len(mv)]  # Select the medium value based on the index
-                load_data.append(np.random.normal(medium_value, 0.04))   # Generate load with uncertainty
+            for d in range(ndays):
+                for j in range(24):
+                    medium_value = mv[j % len(mv)]
+                    load_data.extend([np.random.normal(medium_value, 0.04)])
             load_data_dict[f'load_data_{i}'] = load_data
         self.load_data = load_data_dict
         return self.load_data
 
     def create_ev(self, ndays):
-        ev_data = {'ev_soc_o_p': random.uniform(5, 6) / 10,
+        ev_data = {'ev_soc_o_p': random.uniform(3, 5) / 10,
                    'ev_soc_max_p': 0.9,
                    'ev_soc_min_p': 0.1,
                    'ev_eff': 0.97,

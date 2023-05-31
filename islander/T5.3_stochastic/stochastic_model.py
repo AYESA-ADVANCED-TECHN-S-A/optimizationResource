@@ -12,7 +12,7 @@ def stochastic_da_model(nd, np, nsc, forecasted_data, data_list):
     # Initializing the model
     model = pe.ConcreteModel()
 
-    # ========== Decision variables ==========
+    # ============================================= Decision variables =================================================
 
     # First stage decision variables
     model.day_ahead = pe.Var(period, within=pe.Reals)
@@ -59,7 +59,7 @@ def stochastic_da_model(nd, np, nsc, forecasted_data, data_list):
     model.thermos_regup = pe.Var(scenarios, prosumers, period, within=pe.Reals)
     model.thermos_regdown = pe.Var(scenarios, prosumers, period, within=pe.Reals)
 
-    # ========== Objective Function ==========
+    # ========================================= Objective Function =====================================================
     model.objective = pe.Objective(
         expr=sum(
             model.day_ahead[t] * forecasted_data['dam'][0, t] -
@@ -73,76 +73,64 @@ def stochastic_da_model(nd, np, nsc, forecasted_data, data_list):
             for t in period),
         sense=pe.minimize)
 
-    # ========== Market trading and energy balance constraints ==========
+    # ================================= Market trading and energy balance constraints ==================================
 
-    # Energy balance between RT and DA
+    # C1 - Energy balance between RT and DA
     def market_balance_rule(model, s, t):
         return model.imb_neg[s, t] - model.imb_pos[s, t] + model.regdown_rt[s, t] - model.regup_rt[s, t] == \
             model.real_time[s, t] - model.day_ahead[t]
 
     model.market_balance_constraint = pe.Constraint(scenarios, period, rule=market_balance_rule)
 
-    # Downward band not supplied
-    def downward_not_supplied_rule(model, s, t):
-        return model.delta_regdown[s, t] == model.regdown_da[t] - model.regdown_rt[s, t]
-
-    model.downward_not_supplied_constraint = pe.Constraint(scenarios, period, rule=downward_not_supplied_rule)
-
-    # Upward band not supplied
-    def upward_not_supplied_rule(model, s, t):
-        return model.delta_regup[s, t] == model.regup_da[t] - model.regup_rt[s, t]
-
-    model.upward_not_supplied_constraint = pe.Constraint(scenarios, period, rule=upward_not_supplied_rule)
-
-    # Breakdown rt bands
-    def split_rt_bands_rule(model, s, t):
-        return model.regup_rt[s, t] == 2 * model.regdown_rt[s, t]
-
-    model.split_rt_bands_constraint = pe.Constraint(scenarios, period, rule=split_rt_bands_rule)
-
-    # Breakdown da bands
-    def split_da_bands_rule(model, t):
-        return model.regup_da[t] == 2 * model.regdown_da[t]
-
-    model.split_da_bands_constraint = pe.Constraint(period, rule=split_da_bands_rule)
-
-    # Positive values for delta reg up
-    def positive_regup_rule(model, s, t):
-        return model.delta_regup[s, t] >= 0
-
-    model.positive_regup_constraint = pe.Constraint(scenarios, period, rule=positive_regup_rule)
-
-    # Positive values for delta reg down
-    def positive_regdown_rule(model, s, t):
-        return model.delta_regdown[s, t] >= 0
-
-    model.positive_regdown_constraint = pe.Constraint(scenarios, period, rule=positive_regdown_rule)
-
-    # Positive values for negative imbalance
+    # C2 - Positive values for negative imbalance
     def positive_imb_neg_rule(model, s, t):
         return model.imb_neg[s, t] >= 0
 
     model.positive_imb_neg_constraint = pe.Constraint(scenarios, period, rule=positive_imb_neg_rule)
 
-    # Positive values for positive imbalance
+    # C3 - Positive values for positive imbalance
     def positive_imb_pos_rule(model, s, t):
         return model.imb_pos[s, t] >= 0
 
     model.positive_imb_pos_constraint = pe.Constraint(scenarios, period, rule=positive_imb_pos_rule)
 
-    # Positive values for reg up rt
+    # C4 - Positive values for reg up rt
     def positive_regup_rt_rule(model, s, t):
         return model.regup_rt[s, t] >= 0
 
     model.positive_regup_rt_constraint = pe.Constraint(scenarios, period, rule=positive_regup_rt_rule)
 
-    # Positive values for reg down rt
+    # C5 - Positive values for reg down rt
     def positive_regdown_rt_rule(model, s, t):
         return model.regdown_rt[s, t] >= 0
 
     model.positive_regdown_rt_constraint = pe.Constraint(scenarios, period, rule=positive_regdown_rt_rule)
 
-    # RT is the sum energy appliances (positive for load and negative for gen)
+    # C6 - Downward band not supplied
+    def downward_not_supplied_rule(model, s, t):
+        return model.delta_regdown[s, t] == model.regdown_da[t] - model.regdown_rt[s, t]
+
+    model.downward_not_supplied_constraint = pe.Constraint(scenarios, period, rule=downward_not_supplied_rule)
+
+    # C7 - Upward band not supplied
+    def upward_not_supplied_rule(model, s, t):
+        return model.delta_regup[s, t] == model.regup_da[t] - model.regup_rt[s, t]
+
+    model.upward_not_supplied_constraint = pe.Constraint(scenarios, period, rule=upward_not_supplied_rule)
+
+    # C8 - Positive values for delta reg up
+    def positive_regup_rule(model, s, t):
+        return model.delta_regup[s, t] >= 0
+
+    model.positive_regup_constraint = pe.Constraint(scenarios, period, rule=positive_regup_rule)
+
+    # C9 - Positive values for delta reg down
+    def positive_regdown_rule(model, s, t):
+        return model.delta_regdown[s, t] >= 0
+
+    model.positive_regdown_constraint = pe.Constraint(scenarios, period, rule=positive_regdown_rule)
+
+    # C10 - RT is the sum energy appliances (positive for load and negative for gen)
     def net_energy_rt_rule(model, s, t):
         return model.real_time[s, t] == \
             sum(model.ev[s, p, t] for p in prosumers) + \
@@ -154,7 +142,7 @@ def stochastic_da_model(nd, np, nsc, forecasted_data, data_list):
 
     model.net_energy_rt_constraint = pe.Constraint(scenarios, period, rule=net_energy_rt_rule)
 
-    # Upward band defining the flexibility of appliances to increase generation or decrease load
+    # C11 - Upward band defining the flexibility of appliances to increase generation or decrease load
     def net_regup_rt_rule(model, s, t):
         return model.regup_rt[s, t] == \
             sum(model.ev_regup[s, p, t] for p in prosumers) + \
@@ -164,7 +152,7 @@ def stochastic_da_model(nd, np, nsc, forecasted_data, data_list):
 
     model.net_regup_rt_constraint = pe.Constraint(scenarios, period, rule=net_regup_rt_rule)
 
-    # Downward band defining the flexibility of appliances to increase load or decrease generation
+    # C12 - Downward band defining the flexibility of appliances to increase load or decrease generation
     def net_regdown_rt_rule(model, s, t):
         return model.regdown_rt[s, t] == \
             sum(model.ev_regdown[s, p, t] for p in prosumers) + \
@@ -174,9 +162,9 @@ def stochastic_da_model(nd, np, nsc, forecasted_data, data_list):
 
     model.net_regdown_rt_constraint = pe.Constraint(scenarios, period, rule=net_regdown_rt_rule)
 
-    # ========== Electric vehicles constraints (V2G not allowed) ==========
+    # ================================ Electric vehicles constraints (V2G not allowed) =================================
 
-    # ev charging max regarding Nominal Power
+    # C13 - ev charging max regarding Nominal Power
     def nominal_ev_rule(model, s, p, t):
         if t in data_list[p][3]['ev_T']:
             return model.ev[s, p, t] <= data_list[p][3]['ev_kw_max']
