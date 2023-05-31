@@ -247,7 +247,7 @@ def stochastic_da_model(nd, np, nsc, forecasted_data, data_list):
 
     model.nominal_regup_ev_constraint2 = pe.Constraint(scenarios, prosumers, period, rule=nominal_regup_ev_rule2)
 
-    # ========== Battery constraints ==========
+    # ========================================== Battery constraints ===================================================
 
     # Splitting battery
     def bat_splitting_rule(model, s, p, t):

@@ -34,7 +34,7 @@ class ProsumersData:
             'bat_soc_min_p': 0.25,
             'bat_c_eff_p': 0.90,
             'bat_d_eff_p': 0.93,
-            'bat_kw_max': random.uniform(4, 8)
+            'bat_kw_max': random.uniform(3, 5)
         }
         self.battery_data = self.battery_input(battery_data)
         return self.battery_data
@@ -54,7 +54,7 @@ class ProsumersData:
                     uncertainty = random.uniform(0.25, 1)
                     # Calculate the solar output for the current hour
                     output[hour] = prob_density * uncertainty
-                out = output.copy() * (random.uniform(6, 8) / 10) / max(output) * random.uniform(0.8, 1)
+                out = 1.5*output.copy() * (random.uniform(6, 8) / 10) / max(output) * random.uniform(0.8, 1)
                 pv_period.extend(out)
             pv_data_dict[f'pv_data_{i}'] = pv_period
         self.pv_data = pv_data_dict
@@ -75,14 +75,14 @@ class ProsumersData:
         return self.load_data
 
     def create_ev(self, ndays):
-        ev_data = {'ev_soc_o_p': random.uniform(3, 5) / 10,
-                   'ev_soc_max_p': 0.9,
-                   'ev_soc_min_p': 0.1,
+        ev_data = {'ev_soc_o_p': random.uniform(2, 5) / 10,
+                   'ev_soc_max_p': 0.8,
+                   'ev_soc_min_p': 0.2,
                    'ev_eff': 0.97,
                    'ev_t_de': '09:00:00',
                    'ev_t_ar': '18:00:00',
                    'ev_kw_max': 4, }
-        ev_data['ev_soc_usage'] = 0.20 * ev_data['ev_kw_max']
+        ev_data['ev_soc_usage'] = 0.30 * ev_data['ev_kw_max']
         ev_data['ev_soc_de'] = 0.30 * ev_data['ev_kw_max']
         self.ev_data = self.ev_input(ev_data)
         self.ev_data['ev_T'], self.ev_data['T_out'], self.ev_data['ev_t_de'] = self.hour_vector(self.ev_data, ndays)

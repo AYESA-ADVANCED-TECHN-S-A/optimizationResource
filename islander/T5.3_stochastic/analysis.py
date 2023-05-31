@@ -1,5 +1,60 @@
 import matplotlib.pyplot as plt
 import numpy as np
+import pandas as pd
+
+
+def first_stage_to_excel(model, ndays):
+    # Create an empty DataFrame
+    df = pd.DataFrame()
+    # Loop through each decision variable
+    for decision_var in [model.day_ahead, model.regdown_da, model.regup_da]:
+        # Extract decision variable values
+        values = [decision_var[key].value for key in decision_var]
+        # Create a column in the DataFrame with the decision variable name
+        col_name = decision_var.name
+        df[col_name] = values
+    # Set the index of the DataFrame
+    df.index = range(24 * ndays)
+    # Save DataFrame to Excel file
+    df.to_excel('first_stage_decision_variables.xlsx')
+
+
+def second_stage_to_excel(model):
+    # Create an empty DataFrame
+    df = pd.DataFrame()
+
+    # Loop through each second-stage decision variable
+    for decision_var in [model.real_time, model.regdown_rt, model.regup_rt,
+                         model.imb_pos, model.imb_neg, model.delta_regup,
+                         model.delta_regdown]:
+        # Extract decision variable values
+        values = [decision_var[key].value for key in decision_var]
+        # Create a column in the DataFrame with the decision variable name
+        col_name = decision_var.name
+        df[col_name] = values
+
+    # Save DataFrame to Excel file
+    df.to_excel('second_stage_decision_variables.xlsx')
+
+
+def appliances_to_excel(model):
+    # Create an empty DataFrame
+    df = pd.DataFrame()
+
+    # Loop through each second-stage decision variable
+    for decision_var in [model.ev, model.ev_regup, model.ev_regdown, model.ev_soc, model.battery_operation,
+                         model.battery_discharging, model.battery_charging, model.battery_regup, model.battery_regdown,
+                         model.battery_soc, model.pv, model.pv_curt, model.pv_regup, model.pv_regdown, model.thermos,
+                         model.thermos_temp_ru, model.thermos_temp_rd, model.thermos_regup, model.thermos_regdown]:
+        # Extract decision variable values
+        values = [decision_var[key].value for key in decision_var]
+        # Create a column in the DataFrame with the decision variable name
+        col_name = decision_var.name
+        df[col_name] = values
+
+    # Save DataFrame to Excel file
+    df.to_excel('appliances_variables.xlsx')
+
 
 def pv_load_forecasts(data_list, nsc, prosumer_index, ndays):
     pv = data_list[prosumer_index][1]
@@ -64,6 +119,7 @@ def pv_load_forecasts(data_list, nsc, prosumer_index, ndays):
 
     # Display the plot
     plt.show()
+
 
 def plot_price_forecast(forecasted_data, ndays):
     hours_per_day = 24

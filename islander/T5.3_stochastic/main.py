@@ -2,25 +2,39 @@
 from pyomo.opt import SolverFactory
 from stochastic_simulator_prosumers import ProsumersData
 from stochastic_model import stochastic_da_model
-from analysis import pv_load_forecasts, plot_price_forecast, count_nonzero_charging_discharging
+import pandas as pd
+from analysis import pv_load_forecasts, plot_price_forecast, count_nonzero_charging_discharging, first_stage_to_excel, \
+    second_stage_to_excel, appliances_to_excel
 import pyomo.opt as po
 import time
+import pickle
 
 # ============================================= Input for the model ====================================================
 prosumers = ProsumersData()  # Obtaining the prosumers functions
-nsc = 10  # Number of scenarios for pv generation, prices and load.
-n_prosumers = 10  # Number of prosumers
-ndays = 10  # Number of days in the optimization
+nsc = 1  # Number of scenarios for pv generation, prices and load.
+n_prosumers = 2  # Number of prosumers
+ndays = 1  # Number of days in the optimization
 
 # =========================================== Creating data for prosumers ==============================================
-data_list = []
-for _ in range(n_prosumers):
-    data = prosumers.get_prosumers_data(nsc, ndays)
-    data_list.append(data)
-forecasted_data = prosumers.get_forecast(ndays)
+saved_scen = 1
+if saved_scen == 0:
+    data_list = []
+    for _ in range(n_prosumers):
+        data = prosumers.get_prosumers_data(nsc, ndays)
+        data_list.append(data)
+    forecasted_data = prosumers.get_forecast(ndays)
+elif saved_scen == 1:
+    # Saving data_list and forecasted_data
+    # with open('data.pkl', 'wb') as file:
+    # pickle.dump(data_list, file)
+    # pickle.dump(forecasted_data, file)
+    # Loading data_list and forecasted_data
+    with open('data.pkl', 'rb') as file:
+        data_list = pickle.load(file)
+        forecasted_data = pickle.load(file)
 
 # ================================== Accessing data for a specific prosumer and scenario ===============================
-# data_to_get = data_list[prosumer_index][number_1_to_4][parameter]
+# data_to_get = data_list[prosumer_index][number_0_to_4][parameter]
 # # [0] battery_data: 'bat_c_eff_p', 'bat_d_eff_p', 'bat_kw_max', 'bat_soc_o', 'bat_soc_f', 'bat_soc_max', 'bat_soc_min'
 # # [1] pv_data: 'pv_data_1', ..., 'pv_data_nsc'
 # # [2] load_data: 'load_data_1', ..., 'load_data_nsc'
@@ -29,11 +43,11 @@ forecasted_data = prosumers.get_forecast(ndays)
 # # [4] thermos_data: 'TH_kw_max', 'TH_t_res', 'TH_t_const', 'TH_t_perf', 'TH_tout', 'TH_conf_min', 'TH_conf_max'
 
 # Testing some calls
-# prosumer_index = 1
-# scenario = 1
-# period = 24
-# data_to_get = data_list[prosumer_index][2]['load_data_1'][30]
-# print(data_to_get)
+prosumer_index = 0
+scenario = 0
+period = 0
+data_to_get = data_list[prosumer_index][0]
+print(data_to_get)
 
 # ====================================== Analysis of data before optimization ==========================================
 
@@ -47,6 +61,7 @@ if showing_forecasts == 1:
 showing_prices = 0
 if showing_prices == 1:
     plot_price_forecast(forecasted_data, ndays)
+
 
 # ========================================= Two-Stage Stochastic Programming model  ====================================
 model = stochastic_da_model(ndays, n_prosumers, nsc, forecasted_data, data_list)
@@ -114,6 +129,16 @@ elif testing_pull == 1:
         print(f"Solver {solver_name}:")
         print(f"  Average solve time: {avg_solve_time:.2f} seconds")
         print(f"  Average objective value: {avg_objective_value:.2f}")
+
+# ================================================== Phillipe Analysis =================================================
+if testing_pull == 0 or testing_pull == 1:
+    if results.solver.termination_condition == po.TerminationCondition.optimal:
+        first_stage_to_excel(model, ndays)
+        second_stage_to_excel(model)
+        appliances_to_excel(model)
+
+
+
 
 # ================================================== Analysis of results ===============================================
 if testing_pull == 0 or testing_pull == 1:
