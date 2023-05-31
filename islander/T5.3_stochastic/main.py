@@ -149,12 +149,14 @@ if testing_pull == 0 or testing_pull == 1:
             count_nonzero_charging_discharging(model, ndays, n_prosumers, nsc)
 
         # 2) Checking for day-ahead decisions over the periods [Pablo T1 TODO]
-        check_day_ahead = 0
+        check_day_ahead = 1
         # To create a function in analysis.py with the following characteristics:
         # a. display model.day_ahead as bars (+ demand bids, - generation bids) - Always starting from the x axis
         # b. display mode.regup_da as bars - Always below the x axis
         # c. display mode.regdown_da as bars - Always above the x axis
         # d. display day_ahead prices as lines e. display bands prices as lines
+        if check_day_ahead == 1:
+            plot_bids_and_prices(model, forecasted_data, ndays)
 
         # 3) Checking for energy imbalances over the periods [Pablo T2 TODO]
         check_imbalances = 0
