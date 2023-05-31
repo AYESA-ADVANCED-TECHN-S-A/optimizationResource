@@ -1,0 +1,120 @@
+import matplotlib.pyplot as plt
+import numpy as np
+
+def pv_load_forecasts(data_list, nsc, prosumer_index, ndays):
+    pv = data_list[prosumer_index][1]
+    load = data_list[prosumer_index][2]
+
+    # Create a new figure and axis with a subplot structure
+    fig, axs = plt.subplots(1, 2, figsize=(12, 4))
+
+    # PV Forecasts subplot
+    pv_ax = axs[0]
+
+    # Create an array to store the PV data for each scenario
+    pv_data_array = np.zeros((nsc, len(pv['pv_data_1'])))  # Initialize array
+
+    # Iterate over the scenario keys and store the PV data in the array
+    for i in range(1, nsc + 1):
+        pv_data = pv[f'pv_data_{i}']
+        pv_data_array[i - 1] = pv_data
+        x = range(len(pv_data))
+        pv_ax.plot(x, pv_data, color='gray', label=f'Scenario {i}')
+
+    # Calculate the average PV generation for each hour
+    average_pv = np.mean(pv_data_array, axis=0)
+
+    # Plot the average PV generation as a black line
+    pv_ax.plot(x, average_pv, color='black', label='Average')
+
+    # Customize the PV Forecasts subplot
+    pv_ax.set_xlabel('Time Period')
+    pv_ax.set_ylabel('kW')
+    pv_ax.set_title(f'Forecasted PV generation for prosumer #{prosumer_index}')
+    pv_ax.grid(True)  # Add a grid to the plot
+
+    # Load Forecasts subplot
+    load_ax = axs[1]
+
+    # Iterate over the scenario keys and plot the load data
+    load_values = []  # List to store load values for each hour
+
+    for i in range(1, nsc + 1):
+        load_data = load[f'load_data_{i}']
+        x = range(len(load_data))
+        load_ax.plot(x, load_data, color=f'0.{i}', alpha=0.5, label=f'Scenario {i}')  # Plot scenarios in gray colors
+        load_values.append(load_data)
+
+    # Calculate the average load values for each hour
+    average_load = np.mean(load_values, axis=0)
+
+    # Plot the average load as a black line
+    load_ax.plot(x, average_load, color='black', linewidth=2, label='Average Load')
+
+    # Customize the Load Forecasts subplot
+    load_ax.set_xlabel('Time Period')
+    load_ax.set_ylabel('kW')
+    load_ax.set_ylim((0.1, 0.6))
+    load_ax.set_title(f'Forecasted inflexible load for prosumer #{prosumer_index}')
+    # load_ax.legend()
+    load_ax.grid(True)  # Add a grid to the plot
+
+    # Adjust the spacing between subplots
+    plt.tight_layout()
+
+    # Display the plot
+    plt.show()
+
+def plot_price_forecast(forecasted_data, ndays):
+    hours_per_day = 24
+
+    fig, ax = plt.subplots()
+
+    # Plotting the prices
+    for key, values in forecasted_data.items():
+        if key not in ['imb_pos', 'imb_neg']:
+            prices = values.squeeze()
+            ax.plot(prices, label=key)
+
+    # Adding legend to the right side of the figure
+    ax.legend(loc='center left', bbox_to_anchor=(1, 0.5))
+
+    # Displaying grid
+    ax.grid(True)
+
+    # Adding labels and title
+    ax.set_xlabel('Hours')
+    ax.set_ylabel('$/kWh')
+    ax.set_title('Price Forecast')
+
+    # Show the plot
+    plt.show()
+
+
+def count_nonzero_charging_discharging(model, ndays, n_prosumers, nscen):
+    count = 0
+    count2 = 0
+    count3 = 0
+    periods = range(24 * ndays)
+    prosumers = range(n_prosumers)
+    scenarios = range(nscen)
+
+    for s in scenarios:
+        for p in prosumers:
+            for t in periods:
+                if (round(model.battery_discharging[s, p, t].value, 2) != 0) & \
+                        (round(model.battery_charging[s, p, t].value, 2) != 0):
+                    print("Discharging in scenario", s, ",period", t, ",prosumer", p, ":",
+                          round(model.battery_discharging[s, p, t].value, 2))
+                    print("Charging in scenario", s, ",period", t, "prosumer", p, ":",
+                          round(model.battery_charging[s, p, t].value, 2))
+                    count += 1
+                if round(model.battery_discharging[s, p, t].value, 2) < 0:
+                    print(model.battery_discharging[s, p, t].value)
+                    count2 += 1
+                if round(model.battery_charging[s, p, t].value, 2) < 0:
+                    print(model.battery_charging[s, p, t].value)
+                    count3 += 1
+    print("Number of charging and discharging happening at the same time:", count)
+    print("Number of discharging negatives:", count2)
+    print("Number of charging negatives:", count3)
