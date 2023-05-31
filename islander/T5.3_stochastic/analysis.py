@@ -1,5 +1,6 @@
 import matplotlib.pyplot as plt
 import numpy as np
+import plotly.graph_objects as go
 
 def pv_load_forecasts(data_list, nsc, prosumer_index, ndays):
     pv = data_list[prosumer_index][1]
@@ -118,3 +119,45 @@ def count_nonzero_charging_discharging(model, ndays, n_prosumers, nscen):
     print("Number of charging and discharging happening at the same time:", count)
     print("Number of discharging negatives:", count2)
     print("Number of charging negatives:", count3)
+
+
+def plot_bids_and_prices(model, forecasted_data, ndays):
+    x = np.arange(1, 24*ndays+1).tolist()
+    y1 = list(model.day_ahead.get_values().values())
+    y1_up = list(model.regup_da.get_values().values())
+    for key in range(len(y1_up)):
+        y1_up[key] *= -1
+    y1_down = list(model.regdown_da.get_values().values())
+
+    # Create the bar chart trace for day-ahead bids
+    bar_trace_da = go.Bar(x=x, y=y1, marker=dict(color='lightblue'), name='Day-Ahead Bids',
+                          yaxis='y1')
+
+    # Create the bar chart trace for day-ahead regup
+    bar_regup_da = go.Bar(x=x, y=y1_up, marker=dict(color='lightgreen'), name='Day-Ahead Regulation Up',
+                          yaxis='y1')
+
+    # Create the bar chart trace for day-ahead regdown
+    bar_regdown_da = go.Bar(x=x, y=y1_down, marker=dict(color='lightpink'), name='Day-Ahead Regulation Down',
+                            yaxis='y1')
+
+    # Create the layout
+    layout = go.Layout(
+        title='Bids and Prices',
+        xaxis=dict(title='Hours', tickmode='linear', tick0=1, dtick=1),
+        yaxis=dict(title='kW', side='left', position=0),
+        yaxis2=dict(title='$/kW', overlaying='y', side='right', position=1)
+    )
+
+    # Create the figure
+    fig = go.Figure(data=[bar_trace_da, bar_regup_da, bar_regdown_da], layout=layout)
+
+    # Plotting the prices
+    colors = {"dam": "blue", "band": "gold", "regup": "pink", "regdown": "green", "bns": "lightgray"}
+    for key, values in forecasted_data.items():
+        if key not in ['imb_pos', 'imb_neg']:
+            prices = values.squeeze()
+            fig.add_trace(go.Scatter(x=x, y=prices, marker=dict(color=colors[key]), name=key, yaxis="y2"))
+
+    # Show the plot
+    fig.show()
