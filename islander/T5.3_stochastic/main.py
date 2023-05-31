@@ -69,7 +69,7 @@ model = stochastic_da_model(ndays, n_prosumers, nsc, forecasted_data, data_list)
 # ========================================== Solving the problem with different solvers ================================
 
 # 1) Running the problem once (0), or testing a list of solvers (1), or not solving anything (2)
-testing_pull = 2
+testing_pull = 0
 
 if testing_pull == 0:
     # Testing results with only one solver

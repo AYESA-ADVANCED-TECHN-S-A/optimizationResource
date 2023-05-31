@@ -162,6 +162,13 @@ def stochastic_da_model(nd, np, nsc, forecasted_data, data_list):
 
     model.net_regdown_rt_constraint = pe.Constraint(scenarios, period, rule=net_regdown_rt_rule)
 
+    # C extra - Reducing risk of reserve shortage
+    def risk_reserve_rule(model, s):
+        return sum(model.regdown_rt[s, t] + model.regdown_rt[s, t] for t in period) <= \
+            0.4*sum(data_list[p][0]['bat_kw_max'] for p in prosumers)
+
+    model.risk_reserve_constraint = pe.Constraint(scenarios, rule=risk_reserve_rule)
+
     # ================================ Electric vehicles constraints (V2G not allowed) =================================
 
     # C13 - ev charging max regarding Nominal Power
@@ -264,7 +271,8 @@ def stochastic_da_model(nd, np, nsc, forecasted_data, data_list):
     def nominal_bat_charging_rule2(model, s, p, t):
         return model.battery_charging[s, p, t] >= 0
 
-    model.nominal_bat_charging_constraint2 = pe.Constraint(scenarios, prosumers, period, rule=nominal_bat_charging_rule2)
+    model.nominal_bat_charging_constraint2 = pe.Constraint(scenarios, prosumers, period,
+                                                           rule=nominal_bat_charging_rule2)
 
     # Range of discharging power
     def nominal_bat_discharging_rule(model, s, p, t):
@@ -309,7 +317,6 @@ def stochastic_da_model(nd, np, nsc, forecasted_data, data_list):
 
     model.regdown_inc_charging_battery_constraint = \
         pe.Constraint(scenarios, prosumers, period, rule=nominal_regdown_inc_charg_battery_rule)
-
 
     def nominal_regdown_inc_charg_battery_rule2(model, s, p, t):
         return model.battery_regdown[s, p, t] >= 0
@@ -362,17 +369,17 @@ def stochastic_da_model(nd, np, nsc, forecasted_data, data_list):
     model.regup_battery_socmin_constraint = pe.Constraint \
         (scenarios, prosumers, period, rule=regup_battery_socmin_rule)
 
-    # ========== PV constraints ==========
+    # ================================================== PV constraints ================================================
 
     # Maximum generation
     def pv_gen_rule(model, s, p, t):
-        return model.pv[s, p, t] == model.pv_curt[s, p, t] - data_list[p][1]['pv_data_' + str(s+1)][t]
+        return model.pv[s, p, t] == data_list[p][1]['pv_data_' + str(s + 1)][t] - model.pv_curt[s, p, t]
 
     model.pv_gen_constraint = pe.Constraint(scenarios, prosumers, period, rule=pv_gen_rule)
 
     # maximum curtailment
     def pv_curt_rule(model, s, p, t):
-        return model.pv_curt[s, p, t] <= data_list[p][1]['pv_data_' + str(s+1)][t]
+        return model.pv_curt[s, p, t] <= data_list[p][1]['pv_data_' + str(s + 1)][t]
 
     model.pv_curt_constraint = pe.Constraint(scenarios, prosumers, period, rule=pv_curt_rule)
 
@@ -383,7 +390,7 @@ def stochastic_da_model(nd, np, nsc, forecasted_data, data_list):
 
     # Regdown (decrease generation)
     def pv_regdown_rule(model, s, p, t):
-        return model.pv_regdown[s, p, t] <= model.pv_curt[s, p, t]
+        return model.pv_regdown[s, p, t] <= data_list[p][1]['pv_data_' + str(s + 1)][t] - model.pv_curt[s, p, t]
 
     model.pv_regdown_constraint = pe.Constraint(scenarios, prosumers, period, rule=pv_regdown_rule)
 
@@ -394,7 +401,7 @@ def stochastic_da_model(nd, np, nsc, forecasted_data, data_list):
 
     # Regup (increase generation)
     def pv_regup_rule(model, s, p, t):
-        return model.pv_regup[s, p, t] <= data_list[p][1]['pv_data_' + str(s+1)][t] - model.pv_curt[s, p, t]
+        return model.pv_regup[s, p, t] <= model.pv_curt[s, p, t]
 
     model.pv_regup_constraint = pe.Constraint(scenarios, prosumers, period, rule=pv_regup_rule)
 
