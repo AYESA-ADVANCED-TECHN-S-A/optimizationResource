@@ -11,12 +11,12 @@ import pickle
 
 # ============================================= Input for the model ====================================================
 prosumers = ProsumersData()  # Obtaining the prosumers functions
-nsc = 2  # Number of scenarios for pv generation, prices and load.
-n_prosumers = 10  # Number of prosumers
-ndays = 7  # Number of days in the optimization
+nsc = 1  # Number of scenarios for pv generation, prices and load.
+n_prosumers = 1  # Number of prosumers
+ndays = 1  # Number of days in the optimization
 
 # =========================================== Creating data for prosumers ==============================================
-saved_scen = 0
+saved_scen = 1
 if saved_scen == 0:
     data_list = []
     for _ in range(n_prosumers):
@@ -131,6 +131,13 @@ elif testing_pull == 1:
 
 # ================================================== Phillipe Analysis =================================================
 if testing_pull == 0 or testing_pull == 1:
+
+    save_scenario = 0
+    if save_scenario == 1:
+        with open('data.pkl', 'wb') as file:
+            pickle.dump(data_list, file)
+            pickle.dump(forecasted_data, file)
+
     create_excel_files = 0
     if create_excel_files == 1:
         if results.solver.termination_condition == po.TerminationCondition.optimal:
