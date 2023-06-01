@@ -164,7 +164,7 @@ def stochastic_da_model(nd, np, nsc, forecasted_data, data_list):
 
     # C extra - Reducing risk of reserve shortage
     def risk_reserve_rule(model, s):
-        return sum(model.regdown_rt[s, t] + model.regdown_rt[s, t] for t in period) <= \
+        return sum(model.regup_rt[s, t] + model.regdown_rt[s, t] for t in period) <= \
             0.4*sum(data_list[p][0]['bat_kw_max'] for p in prosumers)
 
     model.risk_reserve_constraint = pe.Constraint(scenarios, rule=risk_reserve_rule)
