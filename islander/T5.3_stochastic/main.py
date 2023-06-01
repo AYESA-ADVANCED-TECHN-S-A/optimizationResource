@@ -11,9 +11,9 @@ import pickle
 
 # ============================================= Input for the model ====================================================
 prosumers = ProsumersData()  # Obtaining the prosumers functions
-nsc = 1  # Number of scenarios for pv generation, prices and load.
-n_prosumers = 1  # Number of prosumers
-ndays = 1  # Number of days in the optimization
+nsc = 5  # Number of scenarios for pv generation, prices and load.
+n_prosumers = 3  # Number of prosumers
+ndays = 2  # Number of days in the optimization
 
 # =========================================== Creating data for prosumers ==============================================
 saved_scen = 1
@@ -83,7 +83,7 @@ if testing_pull == 0:
 
 elif testing_pull == 1:
     # Create a list of solvers to test
-    solvers = ['glpk', 'cbc', 'gurobi', 'ipopt']
+    solvers = ['glpk', 'cbc', 'gurobi', 'ipopt'] # add solver based on quantum computing
 
     # Define the number of times to solve the problem with each solver
     num_runs = 5
@@ -131,12 +131,12 @@ elif testing_pull == 1:
 
 # ================================================== Phillipe Analysis =================================================
 if testing_pull == 0 or testing_pull == 1:
-
-    save_scenario = 0
-    if save_scenario == 1:
-        with open('data.pkl', 'wb') as file:
-            pickle.dump(data_list, file)
-            pickle.dump(forecasted_data, file)
+    if results.solver.termination_condition == po.TerminationCondition.optimal:
+        save_scenario = 0
+        if save_scenario == 1:
+            with open('data.pkl', 'wb') as file:
+                pickle.dump(data_list, file)
+                pickle.dump(forecasted_data, file)
 
     create_excel_files = 0
     if create_excel_files == 1:
@@ -153,13 +153,8 @@ if testing_pull == 0 or testing_pull == 1:
         if check_battery == 1:
             count_nonzero_charging_discharging(model, ndays, n_prosumers, nsc)
 
-        # 2) Checking for day-ahead decisions over the periods [Pablo T1 TODO]
+        # 2) Checking for day-ahead decisions over the periods [Pablo T1]
         check_day_ahead = 1
-        # To create a function in analysis.py with the following characteristics:
-        # a. display model.day_ahead as bars (+ demand bids, - generation bids) - Always starting from the x axis
-        # b. display mode.regup_da as bars - Always below the x axis
-        # c. display mode.regdown_da as bars - Always above the x axis
-        # d. display day_ahead prices as lines e. display bands prices as lines
         if check_day_ahead == 0:
             plot_bids_and_prices(model, forecasted_data, ndays)
 
