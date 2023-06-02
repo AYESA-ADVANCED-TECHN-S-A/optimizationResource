@@ -297,3 +297,37 @@ def plot_total_imbalances(model, forecasted_data, ndays, scenario):
 
     # Show the plot
     fig.show()
+
+
+def plot_real_time_bids(model, forecasted_data, ndays):
+    x = np.arange(1, 24*ndays+1).tolist()
+    y1 = list(model.real_time.get_values().values())
+    y1_up = list(model.regup_rt.get_values().values())
+    for key in range(len(y1_up)):
+        y1_up[key] *= -1
+    y1_down = list(model.regdown_rt.get_values().values())
+
+    # Create the bar chart trace for day-ahead bids
+    bar_trace_rt = go.Bar(x=x, y=y1, marker=dict(color='lightblue'), name='Real Time Bids',
+                          yaxis='y1')
+
+    # Create the bar chart trace for day-ahead regup
+    bar_regup_rt = go.Bar(x=x, y=y1_up, marker=dict(color='lightgreen'), name='Real Time Regulation Up',
+                          yaxis='y1')
+
+    # Create the bar chart trace for day-ahead regdown
+    bar_regdown_rt = go.Bar(x=x, y=y1_down, marker=dict(color='lightpink'), name='real Time Regulation Down',
+                            yaxis='y1')
+
+    # Create the layout
+    layout = go.Layout(
+        title='Bids and Prices',
+        xaxis=dict(title='Hours', tickmode='linear', tick0=1, dtick=1),
+        yaxis=dict(title='kW', side='left', position=0),
+    )
+
+    # Create the figure
+    fig = go.Figure(data=[bar_trace_rt, bar_regup_rt, bar_regdown_rt], layout=layout)
+
+    # Show the plot
+    fig.show()
