@@ -253,7 +253,7 @@ def plot_imbalances(model, forecasted_data, ndays, scenario):
 
     # Create the layout
     layout = go.Layout(
-        title='Bids and Prices',
+        title='Imbalances',
         xaxis=dict(title='Hours', tickmode='linear', tick0=1, dtick=1),
         yaxis=dict(title='kW', side='left', position=0),
         yaxis2=dict(title='$/kW', overlaying='y', side='right', position=1)
@@ -286,7 +286,7 @@ def plot_total_imbalances(model, forecasted_data, ndays, scenario):
 
     # Create the layout
     layout = go.Layout(
-        title='Bids and Prices',
+        title='Total Imbalances',
         xaxis=dict(title='Hours', tickmode='linear', tick0=1, dtick=1),
         yaxis=dict(title='kW', side='left', position=0),
         yaxis2=dict(title='$/kW', overlaying='y', side='right', position=1)
@@ -321,13 +321,90 @@ def plot_real_time_bids(model, forecasted_data, ndays):
 
     # Create the layout
     layout = go.Layout(
-        title='Bids and Prices',
+        title='Real Time Bids',
         xaxis=dict(title='Hours', tickmode='linear', tick0=1, dtick=1),
         yaxis=dict(title='kW', side='left', position=0),
     )
 
     # Create the figure
     fig = go.Figure(data=[bar_trace_rt, bar_regup_rt, bar_regdown_rt], layout=layout)
+
+    # Show the plot
+    fig.show()
+
+
+def plot_real_time_regdown(model, forecasted_data, ndays):
+    x = np.arange(1, 24 * ndays + 1).tolist()
+    y1 = list(model.regdown_rt.get_values().values())
+    y1_ev = list(model.ev_regdown.get_values().values())
+    y1_bat = list(model.battery_regdown.get_values().values())
+    y1_pv = list(model.pv_regdown.get_values().values())
+    y1_th = list(model.thermos_regdown.get_values().values())
+
+    # Create the line chart trace for Real Time regulation down
+    line_regdown = go.Scatter(x=x, y=y1, marker=dict(color='gold'), name='Regulation Down')
+
+    # Create the bar chart trace for ev_regdown
+    bar_ev_rt = go.Bar(x=x, y=y1_ev, marker=dict(color='red'), name='EV Regulation Down')
+
+    # Create the bar chart trace for battery regdown
+    bar_bat_rt = go.Bar(x=x, y=y1_bat, marker=dict(color='blue'), name='Battery Regulation Down')
+
+    # Create the bar chart trace for pv regdown
+    bar_pv_rt = go.Bar(x=x, y=y1_pv, marker=dict(color='yellow'), name='PV Regulation Down')
+
+    # Create the bar chart trace for pv regdown
+    bar_th_rt = go.Bar(x=x, y=y1_th, marker=dict(color='cyan'), name='Thermos Regulation Down')
+
+    # Create the layout
+    layout = go.Layout(
+        title='Real Time Regulation Down',
+        xaxis=dict(title='Hours', tickmode='linear', tick0=1, dtick=1),
+        yaxis=dict(title='kW', side='left', position=0)
+    )
+
+    # Create the figure
+    fig = go.Figure(data=[line_regdown, bar_ev_rt, bar_bat_rt, bar_pv_rt, bar_th_rt], layout=layout)
+    fig.update_layout(barmode='stack')
+
+    # Show the plot
+    fig.show()
+
+
+
+def plot_real_time_regup(model, forecasted_data, ndays):
+    x = np.arange(1, 24 * ndays + 1).tolist()
+    y1 = list(model.regup_rt.get_values().values())
+    y1_ev = list(model.ev_regup.get_values().values())
+    y1_bat = list(model.battery_regup.get_values().values())
+    y1_pv = list(model.pv_regup.get_values().values())
+    y1_th = list(model.thermos_regup.get_values().values())
+
+    # Create the line chart trace for Real Time regulation down
+    line_regup = go.Scatter(x=x, y=y1, marker=dict(color='gold'), name='Regulation Down')
+
+    # Create the bar chart trace for ev_regdown
+    bar_ev_rt = go.Bar(x=x, y=y1_ev, marker=dict(color='red'), name='EV Regulation Down')
+
+    # Create the bar chart trace for battery regdown
+    bar_bat_rt = go.Bar(x=x, y=y1_bat, marker=dict(color='blue'), name='Battery Regulation Down')
+
+    # Create the bar chart trace for pv regdown
+    bar_pv_rt = go.Bar(x=x, y=y1_pv, marker=dict(color='yellow'), name='PV Regulation Down')
+
+    # Create the bar chart trace for pv regdown
+    bar_th_rt = go.Bar(x=x, y=y1_th, marker=dict(color='cyan'), name='Thermos Regulation Down')
+
+    # Create the layout
+    layout = go.Layout(
+        title='Real Time Regulation Up',
+        xaxis=dict(title='Hours', tickmode='linear', tick0=1, dtick=1),
+        yaxis=dict(title='kW', side='left', position=0)
+    )
+
+    # Create the figure
+    fig = go.Figure(data=[line_regup, bar_ev_rt, bar_bat_rt, bar_pv_rt, bar_th_rt], layout=layout)
+    fig.update_layout(barmode='stack')
 
     # Show the plot
     fig.show()
