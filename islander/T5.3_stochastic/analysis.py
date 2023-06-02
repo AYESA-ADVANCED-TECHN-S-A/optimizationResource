@@ -264,3 +264,36 @@ def plot_imbalances(model, forecasted_data, ndays, scenario):
 
     # Show the plot
     fig.show()
+
+def plot_total_imbalances(model, forecasted_data, ndays, scenario):
+    x = np.arange(1, 24 * ndays + 1).tolist()
+
+    y1 = {}
+    for (key_neg, value_neg), (k, value_pos) in\
+            zip(model.imb_neg.get_values().items(), model.imb_pos.get_values().items()):
+        if key_neg[0] == scenario:
+            y1[key_neg[1]] = value_pos - value_neg
+    y1 = list(y1.values())
+
+    # Create the bar chart trace for total Imbalances
+    bar_im = go.Bar(x=x, y=y1, marker=dict(color='lightblue'), name='Total Imbalances',
+                        yaxis='y1')
+
+    # Create the line chart trace for Positive Imbalance
+    y2 = forecasted_data['bns'][0]
+    line_bns = go.Scatter(x=x, y=y2, marker=dict(color='blue'), name='bns',
+                             yaxis='y2')
+
+    # Create the layout
+    layout = go.Layout(
+        title='Bids and Prices',
+        xaxis=dict(title='Hours', tickmode='linear', tick0=1, dtick=1),
+        yaxis=dict(title='kW', side='left', position=0),
+        yaxis2=dict(title='$/kW', overlaying='y', side='right', position=1)
+    )
+
+    # Create the figure
+    fig = go.Figure(data=[bar_im, line_bns], layout=layout)
+
+    # Show the plot
+    fig.show()

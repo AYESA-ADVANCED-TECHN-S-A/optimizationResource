@@ -4,7 +4,7 @@ from stochastic_simulator_prosumers import ProsumersData
 from stochastic_model import stochastic_da_model
 import pandas as pd
 from analysis import pv_load_forecasts, plot_price_forecast, count_nonzero_charging_discharging, first_stage_to_excel, \
-    second_stage_to_excel, appliances_to_excel, plot_bids_and_prices, plot_imbalances
+    second_stage_to_excel, appliances_to_excel, plot_bids_and_prices, plot_imbalances, plot_total_imbalances
 import pyomo.opt as po
 import time
 import pickle
@@ -190,11 +190,13 @@ if testing_pull == 0 or testing_pull == 1 or testing_pull == 2:
             plot_imbalances(model, forecasted_data, ndays, 3)
 
         # 4) Checking for AS imbalances over the periods [Pablo T3 TODO]
-        check_as_imbalances = 0
+        check_as_imbalances = 1
         # To create a function in analysis.py with the following characteristics:
         # scenario in the analysis is an input
         # model.delta_regup + model.delta_regdown as positive bars (left y)
         # forecasted_data['bns'][0, t] as line (right y)
+        if check_as_imbalances == 1:
+            plot_total_imbalances(model, forecasted_data, ndays, 3)
 
         # 5) Checking for real-time realizations over the periods [Pablo T4 TODO]
         check_real_time = 0
