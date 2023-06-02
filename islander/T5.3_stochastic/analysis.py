@@ -216,3 +216,51 @@ def plot_bids_and_prices(model, forecasted_data, ndays):
 
     # Show the plot
     fig.show()
+
+
+def plot_imbalances(model, forecasted_data, ndays, scenario):
+    x = np.arange(1, 24*ndays+1).tolist()
+
+    y1_neg = {}
+    for key, value in model.imb_neg.get_values().items():
+        if key[0] == scenario:
+            y1_neg[key[1]] = value * (-1)
+    y1_neg = list(y1_neg.values())
+    y1_pos = {}
+    for key, value in model.imb_pos.get_values().items():
+        if key[0] == scenario:
+            y1_pos[key[1]] = value
+    y1_pos = list(y1_pos.values())
+
+
+    # Create the bar chart trace for Positive Imbalances
+    bar_pos_im = go.Bar(x=x, y=y1_pos, marker=dict(color='lightgreen'), name='Positive Imbalances',
+                          yaxis='y1')
+
+    # Create the bar chart trace for Negative Imbalance
+    bar_neg_im = go.Bar(x=x, y=y1_neg, marker=dict(color='lightpink'), name='Negative Imbalance',
+                            yaxis='y1')
+
+    # Create the line chart trace for Positive Imbalance
+    y2_pos = forecasted_data['imb_pos'][0]
+    line_pos_im = go.Scatter(x=x, y=y2_pos, marker=dict(color='lightgreen'), name='Positive Imbalances Price',
+                            yaxis='y2')
+
+    # Create the line chart trace for Negative Imbalance
+    y2_neg = forecasted_data['imb_neg'][0]
+    line_neg_im = go.Scatter(x=x, y=y2_neg, marker=dict(color='lightpink'), name='Negative Imbalances Price',
+                             yaxis='y2')
+
+    # Create the layout
+    layout = go.Layout(
+        title='Bids and Prices',
+        xaxis=dict(title='Hours', tickmode='linear', tick0=1, dtick=1),
+        yaxis=dict(title='kW', side='left', position=0),
+        yaxis2=dict(title='$/kW', overlaying='y', side='right', position=1)
+    )
+
+    # Create the figure
+    fig = go.Figure(data=[bar_neg_im, bar_pos_im, line_pos_im, line_neg_im], layout=layout)
+
+    # Show the plot
+    fig.show()

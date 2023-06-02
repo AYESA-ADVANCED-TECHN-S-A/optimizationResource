@@ -4,10 +4,11 @@ from stochastic_simulator_prosumers import ProsumersData
 from stochastic_model import stochastic_da_model
 import pandas as pd
 from analysis import pv_load_forecasts, plot_price_forecast, count_nonzero_charging_discharging, first_stage_to_excel, \
-    second_stage_to_excel, appliances_to_excel, plot_bids_and_prices
+    second_stage_to_excel, appliances_to_excel, plot_bids_and_prices, plot_imbalances
 import pyomo.opt as po
 import time
 import pickle
+
 
 # ============================================= Input for the model ====================================================
 prosumers = ProsumersData()  # Obtaining the prosumers functions
@@ -67,13 +68,13 @@ model = stochastic_da_model(ndays, n_prosumers, nsc, forecasted_data, data_list)
 
 # ========================================== Solving the problem with different solvers ================================
 
-# 1) Running the problem once (0), or testing a list of solvers (1), or not solving anything (2)
+# 1) Running the problem once (0), or running the problem with different solvers to find one solution(1),
+# or testing a list of solvers (2), or not solving anything (3)
 testing_pull = 0
 
 if testing_pull == 0:
     # Testing results with only one solver
-    solver = SolverFactory('glpk')
-
+    solver = SolverFactory('cbc')
     # Set solver options to find a feasible solution
 
     start_time = time.time()
@@ -81,7 +82,26 @@ if testing_pull == 0:
     end_time = time.time()
     solution_status = results.solver.termination_condition
 
-elif testing_pull == 1:
+
+if testing_pull == 1:
+    # Testing results with only one solver
+    solvers = ['glpk', 'cbc', 'scip']
+    # Some solvers don´t find a solution in some situations. Different solvers are tested in this situation
+    for s in solvers:
+
+        solver = SolverFactory(s)
+
+        # Set solver options to find a feasible solution
+        start_time = time.time()
+        results = solver.solve(model, tee=True)
+        end_time = time.time()
+        solution_status = results.solver.termination_condition
+
+        # exit condition
+        if not results.solver.termination_condition == po.TerminationCondition.optimal:
+            break
+
+elif testing_pull == 2:
     # Create a list of solvers to test
     solvers = ['glpk', 'cbc', 'gurobi', 'ipopt'] # add solver based on quantum computing
 
@@ -146,26 +166,28 @@ if testing_pull == 0 or testing_pull == 1:
             appliances_to_excel(model)
 
 # ================================================== Analysis of results ===============================================
-if testing_pull == 0 or testing_pull == 1:
+if testing_pull == 0 or testing_pull == 1 or testing_pull == 2:
     if results.solver.termination_condition == po.TerminationCondition.optimal:
         # 1) Checking for charging and discharging at the same time (1)
-        check_battery = 0
+        check_battery = 1
         if check_battery == 1:
             count_nonzero_charging_discharging(model, ndays, n_prosumers, nsc)
 
         # 2) Checking for day-ahead decisions over the periods [Pablo T1]
-        check_day_ahead = 1
-        if check_day_ahead == 0:
+        check_day_ahead = 0
+        if check_day_ahead == 1:
             plot_bids_and_prices(model, forecasted_data, ndays)
 
-        # 3) Checking for energy imbalances over the periods [Pablo T2 TODO]
-        check_imbalances = 0
+        # 3) Checking for energy imbalances over the periods [Pablo T2]
+        check_imbalances = 1
         # To create a function in analysis.py with the following characteristics:
         # scenario in the analysis is an input
         # model.imb_pos as positive bars (left y)
         # model.imb_neg as negative bars (left y)
         # forecasted_data['imb_pos'][0, t] as line (right y)
         # forecasted_data['imb_neg'][0, t] as line (right y)
+        if check_imbalances == 1:
+            plot_imbalances(model, forecasted_data, ndays, 3)
 
         # 4) Checking for AS imbalances over the periods [Pablo T3 TODO]
         check_as_imbalances = 0
