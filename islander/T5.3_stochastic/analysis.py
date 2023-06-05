@@ -333,28 +333,59 @@ def plot_real_time_bids(model, forecasted_data, ndays):
     fig.show()
 
 
-def plot_real_time_regdown(model, forecasted_data, ndays):
+def plot_real_time_regdown(model, forecasted_data, ndays, scenario):
     x = np.arange(1, 24 * ndays + 1).tolist()
-    y1 = list(model.regdown_rt.get_values().values())
-    y1_ev = list(model.ev_regdown.get_values().values())
-    y1_bat = list(model.battery_regdown.get_values().values())
-    y1_pv = list(model.pv_regdown.get_values().values())
-    y1_th = list(model.thermos_regdown.get_values().values())
+    y1 = {}
+    for (key, value) in model.regdown_rt.get_values().items():
+        if key[0] == scenario:
+            y1[key[1]] = value
+
+    y1_ev = {}
+    for (key, value) in model.ev_regdown.get_values().items():
+        if key[0] == scenario:
+            if key[2] in y1_ev:
+                y1_ev[key[2]] += value
+            else:
+                y1_ev[key[2]] = value
+
+    y1_bat = {}
+    for (key, value) in model.battery_regdown.get_values().items():
+        if key[0] == scenario:
+            if key[2] in y1_bat:
+                y1_bat[key[2]] += value
+            else:
+                y1_bat[key[2]] = value
+
+    y1_pv = {}
+    for (key, value) in model.pv_regdown.get_values().items():
+        if key[0] == scenario:
+            if key[2] in y1_pv:
+                y1_pv[key[2]] += value
+            else:
+                y1_pv[key[2]] = value
+
+    y1_th = {}
+    for (key, value) in model.thermos_regdown.get_values().items():
+        if key[0] == scenario:
+            if key[2] in y1_th:
+                y1_th[key[2]] += value
+            else:
+                y1_th[key[2]] = value
 
     # Create the line chart trace for Real Time regulation down
-    line_regdown = go.Scatter(x=x, y=y1, marker=dict(color='gold'), name='Regulation Down')
+    line_regdown = go.Scatter(x=x, y=list(y1.values()), marker=dict(color='gold'), name='Regulation Down')
 
     # Create the bar chart trace for ev_regdown
-    bar_ev_rt = go.Bar(x=x, y=y1_ev, marker=dict(color='red'), name='EV Regulation Down')
+    bar_ev_rt = go.Bar(x=x, y=list(y1_ev.values()), marker=dict(color='red'), name='EV Regulation Down')
 
     # Create the bar chart trace for battery regdown
-    bar_bat_rt = go.Bar(x=x, y=y1_bat, marker=dict(color='blue'), name='Battery Regulation Down')
+    bar_bat_rt = go.Bar(x=x, y=list(y1_bat.values()), marker=dict(color='blue'), name='Battery Regulation Down')
 
     # Create the bar chart trace for pv regdown
-    bar_pv_rt = go.Bar(x=x, y=y1_pv, marker=dict(color='yellow'), name='PV Regulation Down')
+    bar_pv_rt = go.Bar(x=x, y=list(y1_pv.values()), marker=dict(color='yellow'), name='PV Regulation Down')
 
     # Create the bar chart trace for pv regdown
-    bar_th_rt = go.Bar(x=x, y=y1_th, marker=dict(color='cyan'), name='Thermos Regulation Down')
+    bar_th_rt = go.Bar(x=x, y=list(y1_th.values()), marker=dict(color='cyan'), name='Thermos Regulation Down')
 
     # Create the layout
     layout = go.Layout(
@@ -372,28 +403,59 @@ def plot_real_time_regdown(model, forecasted_data, ndays):
 
 
 
-def plot_real_time_regup(model, forecasted_data, ndays):
+def plot_real_time_regup(model, forecasted_data, ndays, scenario):
     x = np.arange(1, 24 * ndays + 1).tolist()
-    y1 = list(model.regup_rt.get_values().values())
-    y1_ev = list(model.ev_regup.get_values().values())
-    y1_bat = list(model.battery_regup.get_values().values())
-    y1_pv = list(model.pv_regup.get_values().values())
-    y1_th = list(model.thermos_regup.get_values().values())
+    y1 = {}
+    for (key, value) in model.regup_rt.get_values().items():
+        if key[0] == scenario:
+            y1[key[1]] = value
+
+    y1_ev = {}
+    for (key, value) in model.ev_regup.get_values().items():
+        if key[0] == scenario:
+            if key[2] in y1_ev:
+                y1_ev[key[2]] += value
+            else:
+                y1_ev[key[2]] = value
+
+    y1_bat = {}
+    for (key, value) in model.battery_regup.get_values().items():
+        if key[0] == scenario:
+            if key[2] in y1_bat:
+                y1_bat[key[2]] += value
+            else:
+                y1_bat[key[2]] = value
+
+    y1_pv = {}
+    for (key, value) in model.pv_regup.get_values().items():
+        if key[0] == scenario:
+            if key[2] in y1_pv:
+                y1_pv[key[2]] += value
+            else:
+                y1_pv[key[2]] = value
+
+    y1_th = {}
+    for (key, value) in model.thermos_regup.get_values().items():
+        if key[0] == scenario:
+            if key[2] in y1_th:
+                y1_th[key[2]] += value
+            else:
+                y1_th[key[2]] = value
 
     # Create the line chart trace for Real Time regulation down
-    line_regup = go.Scatter(x=x, y=y1, marker=dict(color='gold'), name='Regulation Down')
+    line_regup = go.Scatter(x=x, y=list(y1.values()), marker=dict(color='gold'), name='Regulation Down')
 
     # Create the bar chart trace for ev_regdown
-    bar_ev_rt = go.Bar(x=x, y=y1_ev, marker=dict(color='red'), name='EV Regulation Down')
+    bar_ev_rt = go.Bar(x=x, y=list(y1_ev.values()), marker=dict(color='red'), name='EV Regulation Down')
 
     # Create the bar chart trace for battery regdown
-    bar_bat_rt = go.Bar(x=x, y=y1_bat, marker=dict(color='blue'), name='Battery Regulation Down')
+    bar_bat_rt = go.Bar(x=x, y=list(y1_bat.values()), marker=dict(color='blue'), name='Battery Regulation Down')
 
     # Create the bar chart trace for pv regdown
-    bar_pv_rt = go.Bar(x=x, y=y1_pv, marker=dict(color='yellow'), name='PV Regulation Down')
+    bar_pv_rt = go.Bar(x=x, y=list(y1_pv.values()), marker=dict(color='yellow'), name='PV Regulation Down')
 
     # Create the bar chart trace for pv regdown
-    bar_th_rt = go.Bar(x=x, y=y1_th, marker=dict(color='cyan'), name='Thermos Regulation Down')
+    bar_th_rt = go.Bar(x=x, y=list(y1_th.values()), marker=dict(color='cyan'), name='Thermos Regulation Down')
 
     # Create the layout
     layout = go.Layout(

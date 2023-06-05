@@ -201,12 +201,12 @@ if testing_pull == 0 or testing_pull == 1 or testing_pull == 2:
         check_real_time_regdown = 0
 
         if check_real_time_regdown == 1:
-            plot_real_time_regdown(model, forecasted_data, ndays)
+            plot_real_time_regdown(model, forecasted_data, ndays, 0)
 
         # 7) As 6, but now for RegUp [Pablo T6]
         check_real_time_regup = 1
 
         if check_real_time_regup == 1:
-            plot_real_time_regup(model, forecasted_data, ndays)
+            plot_real_time_regup(model, forecasted_data, ndays, 0)
 
 # ======================================== Decomposition of prosumers settlements ======================================
