@@ -65,8 +65,8 @@ def settlements(model, forecasted_data, nn, user):
     settlements_data = []
 
     for t in range(24):
-        neg_node = sum(matrix[:, t][matrix[:, t] < 0])
-        pos_node = sum(matrix[:, t][matrix[:, t] > 0])
+        neg_node = sum(matrix[t, :][matrix[t, :] < 0])
+        pos_node = sum(matrix[t, :][matrix[t, :] > 0])
         if awards[t] < 0:
             if net_energy[t] < 0:
                 share_da = net_energy[t] / neg_node

@@ -470,3 +470,116 @@ def plot_real_time_regup(model, forecasted_data, ndays, scenario):
 
     # Show the plot
     fig.show()
+
+
+def settlements(model, forecasted_data, data_list, nn, user, time):
+    #values = [model.net_energy[key].value for key in model.net_energy]
+    ev = model.ev.get_values()
+    th = model.thermos.get_values()
+    pv = model.pv.get_values()
+    b_charg = model.battery_charging.get_values()
+    b_discharg = model.battery_discharging.get_values()
+
+    list_values = list()
+    for u in range(nn):
+        values = [ev[0, user, h] + th[0, user, h] - data_list[user][2]['load_data_1'][h] +
+                  (b_charg[0, user, h] * data_list[user][0]['bat_c_eff_p']) -
+                  (b_discharg[0, user, h] * data_list[user][0]['bat_d_eff_p']) - pv[0, user, h]
+                  for h in range(time)]
+        list_values.append(values)
+
+    matrix = np.transpose(np.array(list_values))
+    net_energy = matrix[:, user]
+    awards = [model.day_ahead[key].value for key in model.day_ahead]
+    settlements_data = []
+
+    for t in range(time):
+        neg_node = sum(matrix[t, :][matrix[t, :] < 0])
+        pos_node = sum(matrix[t, :][matrix[t, :] > 0])
+        if awards[t] < 0:
+            if net_energy[t] < 0:
+                share_da = net_energy[t] / neg_node
+                p_da = share_da * forecasted_data['dam'][0][t] * awards[t]
+                #p2p = -share_da * pos_node * forecasted_data['p2p'][0][t]
+            elif net_energy[t] > 0:
+                share_da = 0
+                p_da = 0
+                #p2p = net_energy[t] * forecasted_data['p2p'][0][t]
+            else:
+                share_da = 0
+                p_da = 0
+                #p2p = 0
+        elif awards[t] > 0:
+            if net_energy[t] > 0:
+                share_da = net_energy[t] / pos_node
+                p_da = share_da * forecasted_data['dam'][0][t] * awards[t]
+                #p2p = -1 * share_da * neg_node * forecasted_data['p2p'][0][t]
+            elif net_energy[t] < 0:
+                share_da = 0
+                p_da = 0
+                #p2p = net_energy[t] * forecasted_data['p2p'][0][t]
+            else:
+                share_da = 0
+                p_da = 0
+               #p2p = 0
+        else:
+            if net_energy[t] == 0:
+                share_da = 0
+                p_da = 0
+                #p2p = 0
+            else:
+                share_da = 0
+                p_da = 0
+                #p2p = net_energy[t] * forecasted_data['p2p'][0][t]
+
+        settlement = {
+            'Hour': t,
+            'Day-Ahead award (kWh)': awards[t],
+            'DA price ($/kWh)': forecasted_data['dam'][0][t],
+            'Total DA ($)': awards[t] * forecasted_data['dam'][0][t],
+            'Net energy (kW)': net_energy[t],
+            'Share DA (%)': share_da,
+            #'p2p price ($/kWh)': forecasted_data['p2p'][0][t],
+            'DA ($) settlement': p_da,
+            #'P2P ($) settlement': p2p,
+            'Buying vol (kWh)': neg_node,
+            'Selling vol (kWh)': pos_node,
+            'DA vol (kWh)': abs(share_da * abs(awards[t])),
+            'DA (kWh)': share_da * awards[t],
+            #'p2p vol (kWh)': abs(p2p) / forecasted_data['p2p'][0][t],
+            'Total Vol (kWh)': abs(share_da * abs(awards[t])), #+ abs(p2p) / forecasted_data['p2p'][0][t]
+            'Final Payment($)': share_da * awards[t] * forecasted_data['dam'][0][t]
+        }
+
+        settlements_data.append(settlement)
+
+        # Create DataFrame from settlements data
+        settlements_df = pd.DataFrame(settlements_data)
+    return settlements_df
+
+
+def structure_gain_da(forecasted_data, nt, nn, new_dicts, model1):
+    hours = range(nt * 24)
+    nodes = range(nn)
+    # impact of flexible appliances in DA
+    pay_da = sum(forecasted_data['dam'][0, h] * new_dicts[n][2]["load_data_1"][h] for h in hours for n in nodes)
+    print("Expected payment for the aggregator without PV and battery:", round(pay_da, 2))
+    print("expected payment for the aggregator with PV, battery and smart system", round(model1.objective(), 2))
+
+    # Net values for commitments in DA and AS
+    net_da = sum(list(model1.day_ahead.get_values().values()) * forecasted_data['dam'][0])
+    regup = list(model1.regup_da.get_values().values())
+    regdown = list(model1.regdown_da.get_values().values())
+    net_as = (-1) * sum((regup[t] + regdown[t]) * forecasted_data['band'][0, t] for t in hours)
+    print("Payments due DA commitments", round(net_da, 2))
+    print("Payments due AS realizations", round(net_as, 2))
+    print()
+
+
+def prosumer_comparison_settlements(model, forecasted_data, data_list, nn, user, time):
+    settlement = settlements(model, forecasted_data, data_list, nn, user, time)
+    pay_da = sum(forecasted_data['dam'][0, h] * data_list[user][2]["load_data_1"][h] for h in range(time))
+    print("Expected payment for the prosumer {} without PV and battery:".format(user), round(pay_da, 2))
+    print("Expected payment for the prosumer {} with PV, battery and smart system".format(user), round(sum(settlement['Final Payment($)']), 2))
+
+    print()
