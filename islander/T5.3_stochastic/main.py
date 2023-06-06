@@ -2,6 +2,7 @@
 from pyomo.opt import SolverFactory
 from stochastic_simulator_prosumers import ProsumersData
 from stochastic_model import stochastic_da_model
+from stochastic_model_rt import stochastic_rt_model
 import pandas as pd
 from analysis import pv_load_forecasts, plot_price_forecast, count_nonzero_charging_discharging, first_stage_to_excel, \
     second_stage_to_excel, appliances_to_excel, plot_bids_and_prices, plot_imbalances, plot_total_imbalances, \
@@ -168,6 +169,7 @@ if testing_pull == 0 or testing_pull == 1:
             appliances_to_excel(model)
 
 # ================================================== Analysis of results ===============================================
+all_chart = 1
 if testing_pull == 0 or testing_pull == 1 or testing_pull == 2:
     if results.solver.termination_condition == po.TerminationCondition.optimal:
         # 1) Checking for charging and discharging at the same time (1)
@@ -175,43 +177,93 @@ if testing_pull == 0 or testing_pull == 1 or testing_pull == 2:
         if check_battery == 1:
             count_nonzero_charging_discharging(model, ndays, n_prosumers, nsc)
 
-        # 2) Checking for day-ahead decisions over the periods [Pablo T1]
+        # 2) Checking for day-ahead decisions over the periods
         check_day_ahead = 0
-        if check_day_ahead == 1:
+        if check_day_ahead == 1 or all_chart == 1:
             plot_bids_and_prices(model, forecasted_data, ndays)
 
-        # 3) Checking for energy imbalances over the periods [Pablo T2]
+        # 3) Checking for energy imbalances over the periods
         check_imbalances = 0
 
-        if check_imbalances == 1:
+        if check_imbalances == 1 or all_chart == 1:
             plot_imbalances(model, forecasted_data, ndays, 3)
 
-        # 4) Checking for AS imbalances over the periods [Pablo T3]
+        # 4) Checking for AS imbalances over the periods
         check_as_imbalances = 0
 
-        if check_as_imbalances == 1:
+        if check_as_imbalances == 1 or all_chart == 1:
             plot_total_imbalances(model, forecasted_data, ndays, 3)
 
-        # 5) Checking for real-time realizations over the periods [Pablo T4]
+        # 5) Checking for real-time realizations over the periods
         check_real_time = 0
 
-        if check_real_time == 1:
+        if check_real_time == 1 or all_chart == 1:
             plot_real_time_bids(model, forecasted_data, ndays)
 
-        # 6) Decomposition of RegDown realizations over the periods for each appliance [Pablo T5]
+        # 6) Decomposition of RegDown realizations over the periods for each appliance
         check_real_time_regdown = 0
 
-        if check_real_time_regdown == 1:
+        if check_real_time_regdown == 1 or all_chart == 1:
             plot_real_time_regdown(model, forecasted_data, ndays, 0)
 
-        # 7) As 6, but now for RegUp [Pablo T6]
+        # 7)  Decomposition of RegUp realizations over the periods for each appliance
         check_real_time_regup = 0
 
-        if check_real_time_regup == 1:
+        if check_real_time_regup == 1 or all_chart == 1:
             plot_real_time_regup(model, forecasted_data, ndays, 0)
 
 # ======================================== Decomposition of prosumers settlements ======================================
+        check_comparison = 0
 
-        structure_gain_da(forecasted_data, ndays, n_prosumers, data_list, model)
+        if check_comparison == 1:
+            structure_gain_da(forecasted_data, ndays, n_prosumers, data_list, model)
 
-        prosumer_comparison_settlements(model, forecasted_data, data_list, n_prosumers, 1, ndays*24)
+            prosumer_comparison_settlements(model, forecasted_data, data_list, n_prosumers, 1, ndays*24)
+
+# ====================================== Real time =====================================================================
+if results.solver.termination_condition == po.TerminationCondition.optimal:
+
+    day_ahead = list(model.day_ahead.get_values().values())
+    regdown_da = list(model.regdown_da.get_values().values())
+    regup_da = list(model.regup_da.get_values().values())
+
+    model2 = stochastic_rt_model(ndays, n_prosumers, forecasted_data, data_list, day_ahead, regdown_da, regup_da)
+    results2 = solver.solve(model2, tee=True)
+
+    # ================================== Analysis of Real Time results ============================================
+    all_chart = 1
+
+    # Checking for energy imbalances over the periods
+    check_imbalances = 0
+
+    if check_imbalances == 1 or all_chart == 1:
+        plot_imbalances(model2, forecasted_data, ndays, 0)
+
+    # Checking for AS imbalances over the periods
+    check_as_imbalances = 0
+
+    if check_as_imbalances == 1 or all_chart == 1:
+        plot_total_imbalances(model2, forecasted_data, ndays, 0)
+
+    # Checking for real-time realizations over the periods
+    check_real_time = 0
+
+    if check_real_time == 1 or all_chart == 1:
+        plot_real_time_bids(model2, forecasted_data, ndays)
+
+    # Decomposition of RegDown realizations over the periods for each appliance
+    check_real_time_regdown = 0
+
+    if check_real_time_regdown == 1 or all_chart == 1:
+        plot_real_time_regdown(model2, forecasted_data, ndays, 0)
+
+    # Decomposition of RegUp realizations over the periods for each appliance
+    check_real_time_regup = 0
+
+    if check_real_time_regup == 1 or all_chart == 1:
+        plot_real_time_regup(model2, forecasted_data, ndays, 0)
+
+
+
+
+
