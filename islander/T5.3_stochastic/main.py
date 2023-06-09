@@ -8,12 +8,13 @@ from analysis import pv_load_forecasts, plot_price_forecast, count_nonzero_charg
 import pyomo.opt as po
 import time
 import pickle
+import pyomo.environ as pe
 
 # ============================================= Input for the model ====================================================
 prosumers = ProsumersData()  # Obtaining the prosumers functions
 nsc = 5  # Number of scenarios for pv generation, prices and load.
 n_prosumers = 3  # Number of prosumers
-ndays = 2  # Number of days in the optimization
+ndays = 1  # Number of days in the optimization
 
 # =========================================== Creating data for prosumers ==============================================
 saved_scen = 1
@@ -46,7 +47,7 @@ elif saved_scen == 1:
 # prosumer_index = 0
 # scenario = 0
 # period = 0
-# data_to_get = data_list[prosumer_index][0]
+# data_to_get = data_list[0][2]
 # print(data_to_get)
 
 # ====================================== Analysis of data before optimization ==========================================
@@ -132,7 +133,7 @@ elif testing_pull == 1:
 # ================================================== Phillipe Analysis =================================================
 if testing_pull == 0 or testing_pull == 1:
     if results.solver.termination_condition == po.TerminationCondition.optimal:
-        save_scenario = 0
+        save_scenario = 1
         if save_scenario == 1:
             with open('data.pkl', 'wb') as file:
                 pickle.dump(data_list, file)
