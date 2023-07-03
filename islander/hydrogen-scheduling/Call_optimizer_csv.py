@@ -103,7 +103,7 @@ def fusion_file_forecast(file_data, forecast, forecast_date):
 
     return np.array(final_data)
 
-#################################################MAIN###################################################################
+################################################ MAIN ##################################################################
 
 # Read JSON file
 opts = open(os.path.join('./config', 'config_scheduling_model.json'))

@@ -5,7 +5,7 @@ from pyomo.opt import SolverFactory, SolverStatus
 import pandas as pd
 import os
 import json
-from load import *
+from load_json import *
 import matplotlib.pyplot as plt
 import datetime
 from modules import *

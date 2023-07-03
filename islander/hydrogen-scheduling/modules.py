@@ -2,7 +2,7 @@ import pandas as pd
 import pyomo.environ
 from pyomo.environ import *
 import pyomo.environ as pyo
-from load import *
+from load_json import *
 from constraints import *
 import datetime
 import matplotlib.pyplot as plt
