@@ -54,7 +54,7 @@ class ProsumersData:
                     uncertainty = random.uniform(0.25, 1)
                     # Calculate the solar output for the current hour
                     output[hour] = prob_density * uncertainty
-                out = 1.5*output.copy() * (random.uniform(6, 8) / 10) / max(output) * random.uniform(0.8, 1)
+                out = 5*output.copy() * (random.uniform(6, 8) / 10) / max(output) * random.uniform(0.8, 1)
                 pv_period.extend(out)
             pv_data_dict[f'pv_data_{i}'] = pv_period
         self.pv_data = pv_data_dict

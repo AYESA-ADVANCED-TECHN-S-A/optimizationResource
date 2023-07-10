@@ -2,21 +2,24 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
+import os
+from stochastic_simulator_prosumers import ProsumersData
 
-def first_stage_to_excel(model, ndays):
-    # Create an empty DataFrame
-    df = pd.DataFrame()
-    # Loop through each decision variable
-    for decision_var in [model.day_ahead, model.regdown_da, model.regup_da]:
-        # Extract decision variable values
-        values = [decision_var[key].value for key in decision_var]
-        # Create a column in the DataFrame with the decision variable name
-        col_name = decision_var.name
-        df[col_name] = values
-    # Set the index of the DataFrame
-    df.index = range(24 * ndays)
-    # Save DataFrame to Excel file
-    df.to_excel('first_stage_decision_variables.xlsx')
+
+# def first_stage_to_excel(model, ndays):
+#     # Create an empty DataFrame
+#     df = pd.DataFrame()
+#     # Loop through each decision variable
+#     for decision_var in [model.day_ahead, model.regdown_da, model.regup_da]:
+#         # Extract decision variable values
+#         values = [decision_var[key].value for key in decision_var]
+#         # Create a column in the DataFrame with the decision variable name
+#         col_name = decision_var.name
+#         df[col_name] = values
+#     # Set the index of the DataFrame
+#     df.index = range(24 * ndays)
+#     # Save DataFrame to Excel file
+#     df.to_excel('first_stage_decision_variables.xlsx')
 
 
 def second_stage_to_excel(model):
@@ -121,7 +124,7 @@ def pv_load_forecasts(data_list, nsc, prosumer_index, ndays):
     plt.show()
 
 
-def plot_price_forecast(forecasted_data, ndays):
+def plot_price_forecast(forecasted_data):
     hours_per_day = 24
 
     fig, ax = plt.subplots()
@@ -130,10 +133,22 @@ def plot_price_forecast(forecasted_data, ndays):
     for key, values in forecasted_data.items():
         if key not in ['imb_pos', 'imb_neg']:
             prices = values.squeeze()
-            ax.plot(prices, label=key)
+            if key == 'dam':
+                label = 'Energy'
+            elif key == 'band':
+                label = 'AS'
+            elif key == 'regup':
+                label = 'AS deployment up'
+            elif key == 'regdown':
+                label = 'AS deployment down'
+            elif key == 'bns':
+                label = 'AS not supplied'
+            else:
+                label = key
+            ax.plot(prices, label=label)
 
     # Adding legend to the right side of the figure
-    ax.legend(loc='center left', bbox_to_anchor=(1, 0.5))
+    ax.legend()
 
     # Displaying grid
     ax.grid(True)
@@ -143,7 +158,26 @@ def plot_price_forecast(forecasted_data, ndays):
     ax.set_ylabel('$/kWh')
     ax.set_title('Price Forecast')
 
-    # Show the plot
+    # Set the desired file size in kilobytes (1000kb = 1MB)
+    desired_file_size = 1000
+
+    # Calculate the dpi value to achieve the desired file size
+    dpi = int(desired_file_size * 1024 / (plt.gcf().get_size_inches().prod() * 8))
+
+    # Get the current working directory
+    current_path = os.getcwd()
+
+    # Set the file name and path to save the figure
+    file_name = 'figure_prices.png'
+    save_path = os.path.join(current_path, file_name)
+
+    # Save the figure with the desired file size and dpi
+    plt.savefig(save_path, dpi=dpi)
+
+    # Display a message indicating the successful saving of the figure
+    print(f"Figure saved successfully with a file size of {desired_file_size}kb in the current directory.")
+
+    # Display the plot
     plt.show()
 
 
@@ -177,7 +211,7 @@ def count_nonzero_charging_discharging(model, ndays, n_prosumers, nscen):
 
 
 def plot_bids_and_prices(model, forecasted_data, ndays):
-    x = np.arange(1, 24*ndays+1).tolist()
+    x = np.arange(1, 24 * ndays + 1).tolist()
     y1 = list(model.day_ahead.get_values().values())
     y1_up = list(model.regup_da.get_values().values())
     for key in range(len(y1_up)):
@@ -214,5 +248,315 @@ def plot_bids_and_prices(model, forecasted_data, ndays):
             prices = values.squeeze()
             fig.add_trace(go.Scatter(x=x, y=prices, marker=dict(color=colors[key]), name=key, yaxis="y2"))
 
-    # Show the plot
-    fig.show()
+
+def create_data(load_scen, data_to_read, nsc=None, n_prosumers=None, ndays=None):
+    if load_scen == 0:
+        prosumers = ProsumersData()
+        data_list = []
+        for _ in range(n_prosumers):
+            data = prosumers.get_prosumers_data(nsc, ndays)
+            data_list.append(data)
+        forecasted_data = prosumers.get_forecast(ndays)
+    else:
+        with open(data_to_read, 'rb') as file:
+            data_list = pickle.load(file)
+            forecasted_data = pickle.load(file)
+        # Extracting the values from the loaded data
+        nsc = len(data_list[0][1])
+        n_prosumers = len(data_list)
+        ndays = len(forecasted_data)
+    return nsc, n_prosumers, ndays, forecasted_data, data_list
+
+
+def plot_day_ahead_awards(model, ndays):
+    x = np.arange(1, 24 * ndays + 1).tolist()
+    y1 = list(model.day_ahead.get_values().values())
+    y1_up = list(model.regup_da.get_values().values())
+    for key in range(len(y1_up)):
+        y1_up[key] *= -1
+    y1_down = list(model.regdown_da.get_values().values())
+
+    # Create the bar chart for day-ahead bids
+    plt.bar(x, y1, color='lightblue', label='Energy')
+    # Create the bar chart for day-ahead regup
+    plt.bar(x, y1_up, color='lightgreen', label='Secondary reserve - up')
+    # Create the bar chart for day-ahead regdown
+    plt.bar(x, y1_down, color='lightpink', label='Secondary reserve - down')
+
+    # Set plot title and labels
+    plt.title('Day-Ahead Awards')
+    plt.xlabel('Hour')
+    plt.ylabel('kWh')
+
+    # Add a legend
+    plt.legend()
+
+    # Adjust the spacing between subplots
+    plt.tight_layout()
+
+    # Set the desired file size in kilobytes (1000kb = 1MB)
+    desired_file_size = 1000
+
+    # Calculate the dpi value to achieve the desired file size
+    dpi = int(desired_file_size * 1024 / (plt.gcf().get_size_inches().prod() * 8))
+
+    # Get the current working directory
+    current_path = os.getcwd()
+
+    # Set the file name and path to save the figure
+    file_name = 'figure_bids_awards.png'
+    save_path = os.path.join(current_path, file_name)
+
+    # Save the figure with the desired file size and dpi
+    plt.savefig(save_path, dpi=dpi)
+
+    # Display a message indicating the successful saving of the figure
+    print(f"Figure saved successfully with a file size of {desired_file_size}kb in the current directory.")
+
+    # Display the plot
+    plt.show()
+
+
+def plot_battery_operation(model, prosumer, scenario, nd):
+    period = range(24 * nd)
+    battery_operation = [model.battery_operation[scenario, prosumer, t].value for t in period]
+
+    # Create the bar plot
+    plt.bar(period, battery_operation)
+
+    # Add labels and title
+    plt.xlabel('Hour')
+    plt.ylabel('Battery Operation (kWh)')
+    plt.title(f'Battery Operation - Prosumer {prosumer} - Scenario {scenario}')
+
+    # Add grid
+    plt.grid(True)
+
+    # Set the desired file size in kilobytes (1000kb = 1MB)
+    desired_file_size = 1000
+
+    # Calculate the dpi value to achieve the desired file size
+    dpi = int(desired_file_size * 1024 / (plt.gcf().get_size_inches().prod() * 8))
+
+    # Get the current working directory
+    current_path = os.getcwd()
+
+    # Set the file name and path to save the figure
+    file_name = f'figure_battery_scenario_{scenario}.png'
+    save_path = os.path.join(current_path, file_name)
+
+    # Save the figure with the desired file size and dpi
+    plt.savefig(save_path, dpi=dpi)
+
+    # Display a message indicating the successful saving of the figure
+    print(f"Figure saved successfully with a file size of {desired_file_size}kb in the current directory.")
+
+    # Display the plot
+    plt.show()
+
+
+
+def plot_battery_soc(prosumer, model, data_list, scenario, nd):
+    period = range(24*nd)
+    soc_variation = [model.battery_soc[scenario, prosumer, t].value for t in period]
+    soc_max = data_list[prosumer][0]['bat_soc_max']
+    soc_min = data_list[prosumer][0]['bat_soc_min']
+
+    # Create the line plot for SOC variation
+    plt.plot(period, soc_variation, color='blue')
+
+    # Add dashed lines for maximum and minimum SOC
+    plt.axhline(y=soc_max, color='red', linestyle='--', label='Max SOC')
+    plt.axhline(y=soc_min, color='black', linestyle='--', label='Min SOC')
+
+    # Add labels and title
+    plt.xlabel('Hour')
+    plt.ylabel('SOC (kWh)')
+    plt.title(f'Battery SOC Variation - Prosumer {prosumer} - Scenario {scenario}')
+
+    # Add legend
+    plt.legend()
+
+    # Set the desired file size in kilobytes (1000kb = 1MB)
+    desired_file_size = 1000
+
+    # Calculate the dpi value to achieve the desired file size
+    dpi = int(desired_file_size * 1024 / (plt.gcf().get_size_inches().prod() * 8))
+
+    # Get the current working directory
+    current_path = os.getcwd()
+
+    # Set the file name and path to save the figure
+    file_name = 'figure_batterySOC.png'
+    save_path = os.path.join(current_path, file_name)
+
+    # Save the figure with the desired file size and dpi
+    plt.savefig(save_path, dpi=dpi)
+
+    # Display a message indicating the successful saving of the figure
+    print(f"Figure saved successfully with a file size of {desired_file_size}kb in the current directory.")
+
+    # Display the plot
+    plt.show()
+
+
+
+def plot_ev_soc(prosumer, model, data_list, scenario, nd):
+    period = range(24 * nd)
+    soc_variation = [model.ev_soc[scenario, prosumer, t].value for t in period]
+    ev_soc_min = data_list[prosumer][3]['ev_soc_min']
+    ev_soc_max = data_list[prosumer][3]['ev_soc_max']
+
+    # Create the line plot for SOC variation
+    plt.plot(period, soc_variation, color='blue', label='SOC (kWh)')
+
+    # Add dashed lines for minimum and maximum SOC allowed
+    plt.axhline(y=ev_soc_min, color='black', linestyle='--', label='Min SOC Allowed')
+    plt.axhline(y=ev_soc_max, color='red', linestyle='--', label='Max SOC Allowed')
+
+    # Add green asterisks for departure times
+    for i in range(nd):
+        departure_hour = (24*i) + 8
+        if departure_hour < 24 * nd:
+            if i == 0:
+                plt.scatter(departure_hour, soc_variation[departure_hour], color='green', marker='*', label='Departure')
+            else:
+                plt.scatter(departure_hour, soc_variation[departure_hour], color='green', marker='*')
+
+    # Add red asterisks for arrival times
+    for i in range(nd + 1):
+        arrival_hour = 17 + 24 * i
+        if arrival_hour < 24 * nd:
+            if i == 0:
+                plt.scatter(arrival_hour, soc_variation[arrival_hour], color='red', marker='*', label='Arrival')
+            else:
+                plt.scatter(arrival_hour, soc_variation[arrival_hour], color='red', marker='*')
+
+    # Add labels and title
+    plt.xlabel('Hour')
+    plt.ylabel('SOC (kWh)')
+    plt.title(f'EV SOC Variation - Prosumer {prosumer} - Scenario {scenario}')
+
+    # Displaying grid
+    plt.grid(True)
+
+    # Add legend
+    plt.legend()
+
+    # Set the desired file size in kilobytes (1000kb = 1MB)
+    desired_file_size = 1000
+
+    # Calculate the dpi value to achieve the desired file size
+    dpi = int(desired_file_size * 1024 / (plt.gcf().get_size_inches().prod() * 8))
+
+    # Get the current working directory
+    current_path = os.getcwd()
+
+    # Set the file name and path to save the figure
+    file_name = f'figure_EV_SOC_scenario_{scenario}.png'
+    save_path = os.path.join(current_path, file_name)
+
+    # Save the figure with the desired file size and dpi
+    plt.savefig(save_path, dpi=dpi)
+
+    # Display a message indicating the successful saving of the figure
+    print(f"Figure saved successfully with a file size of {desired_file_size}kb in the current directory.")
+
+    # Display the plot
+    plt.show()
+
+
+def plot_temperature(prosumer, model, data_list, scenario, nd):
+    period = range(24 * nd)
+    temp_ru = [model.thermos_temp_ru[scenario, prosumer, t].value for t in period]
+    temp_conf_min = data_list[prosumer][4]['TH_conf_min']
+    temp_conf_max = data_list[prosumer][4]['TH_conf_max']
+
+    # Create the line plots for temperature variation
+    plt.plot(period, temp_ru, color='blue', label='Temperature (ºC)')
+
+    # Add dashed lines for minimum and maximum temperature
+    plt.plot(temp_conf_min, color='black', linestyle='--', label='Min Temperature (ºC)')
+    plt.plot(temp_conf_max, color='red', linestyle='--', label='Max Temperature (ºC)')
+
+    # Add labels and title
+    plt.xlabel('Hour')
+    plt.ylabel('Temperature (°C)')
+    plt.title(f'Home Temperature Variation - Prosumer {prosumer} - Scenario {scenario}')
+
+    # Add legend
+    plt.legend()
+
+    # Set the desired file size in kilobytes (1000kb = 1MB)
+    desired_file_size = 1000
+
+    # Calculate the dpi value to achieve the desired file size
+    dpi = int(desired_file_size * 1024 / (plt.gcf().get_size_inches().prod() * 8))
+
+    # Get the current working directory
+    current_path = os.getcwd()
+
+    # Set the file name and path to save the figure
+    file_name = f'figure_temp_scenario_{scenario}.png'
+    save_path = os.path.join(current_path, file_name)
+
+    # Save the figure with the desired file size and dpi
+    plt.savefig(save_path, dpi=dpi)
+
+    # Display a message indicating the successful saving of the figure
+    print(f"Figure saved successfully with a file size of {desired_file_size}kb in the current directory.")
+
+    # Display the plot
+    plt.show()
+
+
+import pandas as pd
+
+
+def calculate_day_ahead_settlements(model, forecasted_data):
+    day_ahead_settlements = (model.day_ahead * forecasted_data['dam'] +
+                             model.regup_da + model.regdown_da) * forecasted_data['band']
+
+    # Create a DataFrame to store the table
+    data = {
+        'day_ahead': model.day_ahead,
+        'regup_da': model.regup_da,
+        'regdown_da': model.regdown_da,
+        'dam': forecasted_data['dam'],
+        'band': forecasted_data['band'],
+    }
+    df = pd.DataFrame(data)
+
+    # Save the DataFrame as a CSV file
+    df.to_csv('day_ahead_settlements.csv', index=False)
+
+    # Print the day-ahead settlements
+    print("Day-ahead settlements:")
+    print(day_ahead_settlements)
+
+    # Return the day-ahead settlements
+    return day_ahead_settlements
+
+def first_stage_to_excel(model, ndays, forecasted_data):
+    # Create an empty DataFrame
+    df = pd.DataFrame()
+    # Loop through each decision variable
+    for decision_var_name, decision_var in forecasted_data.items():
+        # Extract decision variable values
+        values = decision_var.flatten()
+        # Create a column in the DataFrame with the decision variable name
+        df[decision_var_name] = values
+
+    # Add the decision variables from the model
+    df['day_ahead'] = [model.day_ahead[t].value for t in model.day_ahead]
+    df['regup_da'] = [model.regup_da[t].value for t in model.regup_da]
+    df['regdown_da'] = [model.regdown_da[t].value for t in model.regdown_da]
+    df['ev'] = [model.ev[t].value for t in model.ev]
+
+    # Set the index of the DataFrame
+    df.index = range(24 * ndays)
+    # Save DataFrame to Excel file
+    df.to_excel('first_stage_decision_variables.xlsx')
+
+
+
