@@ -1,10 +1,6 @@
-import json
-import os
-from optimization import optimizer, save_solution, save_solution_forecast, break_time_test
-import pandas as pd
+from optimization import optimizer, save_solution
 from load_json import *
 import datetime
-from statistics import mean
 
 
 def calculate_SOC(model, subperiod_timesteps):
@@ -90,7 +86,7 @@ def fusion_file_forecast(file_data, forecast, forecast_date):
 
 
 # Read JSON file
-opts = read_input_json(config_json='config_scheduling_model.json', data_json='input_data.json')
+opts = read_input_json(config_json='config.json', data_json='input_data.json')
 
 # Read the files of data and forecast and generate the new files
 data_dict = merge_dataFiles_forecast(opts)
