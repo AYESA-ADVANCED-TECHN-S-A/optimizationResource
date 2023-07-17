@@ -3,7 +3,7 @@
   "verbose": true,
   "solver": "scip",
   "plot_input": false,
-  "timesteps_number": 4380,
+  "timesteps_number": 1000,
   "hours_per_timestep": 2,
   "data_folder": "data",
   "consumption_file": "consumption_restaurant_22.csv",
