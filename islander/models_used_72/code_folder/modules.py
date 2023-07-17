@@ -1,5 +1,5 @@
-from islander.models_used_72.code_folder.constraint import *
-from islander.models_used_72.code_folder.load import cluster_hours_array
+from code_folder.constraint import *
+from code_folder.load import cluster_hours_array
 import numpy as np
 import pyomo.environ as pyo
 
@@ -81,7 +81,7 @@ def add_battery(model, battery_parameters):
     model.battery_size = pyo.Var(within=pyo.NonNegativeReals)
     model.temp_lithium_net = pyo.Var(model.timesteps_range, within=pyo.Reals)
     model.lithium_net = [model.temp_lithium_net[t] for t in model.timesteps_range]
-    model.temp_lithium_auxiliary = pyo.Var(model.timesteps_range, within=pyo.NonNegativeReals)
+    model.temp_lithium_auxiliary = pyo.Var(model.timesteps_range, within=pyo.NonPositiveReals)
     model.lithium_auxiliary = [model.temp_lithium_auxiliary[t] for t in model.timesteps_range]
 
     # Constraints
@@ -98,7 +98,7 @@ def add_battery(model, battery_parameters):
     model.consumption_expr = [model.consumption_expr[t] - model.lithium_net[t]
                               for t in model.timesteps_range]
     # The 2 is because we suppose the total amount of charge and discharge will be the same
-    obj_expr = model.battery_installation_cost * model.battery_size + \
+    obj_expr = model.battery_installation_cost * model.battery_size - \
                model.battery_maintenance_cost * 2 * sum(model.lithium_auxiliary)
 
     if hasattr(model, 'obj_fun'):
@@ -140,23 +140,10 @@ def add_existing_interconnection(model, existing_interconnection_parameters):
     model.existing_interconnection_auxiliary_constraint_sell = pyo.Constraint(model.timesteps_range,
                                                                          rule=existing_interconnection_auxiliary_2_rule)
 
-    # model.existing_interconnection_auxiliary_1_constraint = pyo.Constraint(model.timesteps_range,
-    #                                                                        rule=existing_interconnection_auxiliary_1_rule)
-    # model.existing_interconnection_auxiliary_2_constraint = pyo.Constraint(model.timesteps_range,
-    #                                                                        rule=existing_interconnection_auxiliary_2_rule)
-    # model.existing_interconnection_auxiliary_3_constraint = pyo.Constraint(model.timesteps_range,
-    #                                                                        rule=existing_interconnection_auxiliary_3_rule)
-    # model.existing_interconnection_auxiliary_4_constraint = pyo.Constraint(model.timesteps_range,
-    #                                                                        rule=existing_interconnection_auxiliary_4_rule)
-    # model.existing_interconnection_auxiliary_5_constraint = pyo.Constraint(model.timesteps_range,
-    #                                                                        rule=existing_interconnection_auxiliary_5_rule)
-    # model.existing_interconnection_auxiliary_6_constraint = pyo.Constraint(model.timesteps_range,
-    #                                                                        rule=existing_interconnection_auxiliary_6_rule)
-    # Addition to objective and consumption rule
     model.consumption_expr = [model.consumption_expr[t] - model.existing_interconnection_net[t]
                               for t in model.timesteps_range]
     obj_expr = model.existing_interconnection_net_cost * \
-               sum(model.existing_interconnection_auxiliary) - \
+               sum(model.existing_interconnection_auxiliary) + \
                model.existing_interconnection_net_profit \
                * sum(model.existing_interconnection_auxiliary_sell)
 

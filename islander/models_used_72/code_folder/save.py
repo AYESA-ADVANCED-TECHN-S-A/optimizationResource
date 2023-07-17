@@ -1,11 +1,10 @@
 import json
 import math
 import os
-import numpy as np
 import pandas as pd
 import pyomo.environ as pyo
 import datetime as dt
-from islander.models_used_72.code_folder.load import disaggregate_hours
+from code_folder.load import disaggregate_hours
 
 
 def get_table_results(model):

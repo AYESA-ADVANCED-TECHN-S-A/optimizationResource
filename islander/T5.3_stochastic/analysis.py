@@ -583,3 +583,7 @@ def prosumer_comparison_settlements(model, forecasted_data, data_list, nn, user,
     print("Expected payment for the prosumer {} with PV, battery and smart system".format(user), round(sum(settlement['Final Payment($)']), 2))
 
     print()
+
+
+
+
