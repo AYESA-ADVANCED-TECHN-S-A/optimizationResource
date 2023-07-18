@@ -72,7 +72,7 @@ for trial in range(ntrials):
         end_time = time.time()
 
         if results.solver.termination_condition == po.TerminationCondition.optimal:
-            # plot_day_ahead_awards(model, ndays)
+            plot_day_ahead_awards(model, ndays)
             # plot_price_forecast(forecasted_data)
             # plot_battery_operation(model, 1, 0, ndays)
             # plot_battery_soc(0, model, data_list, 0, ndays)

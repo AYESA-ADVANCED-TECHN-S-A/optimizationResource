@@ -99,8 +99,8 @@ class ProsumersData:
         conf_max_period = []
         for j in range(ndays):
             t_out = np.random.randint(4, 10, (1, 24))
-            conf_min = np.random.randint(17, 20, (1, 24))
-            conf_max = np.random.randint(21, 24, (1, 24))
+            conf_min = np.random.randint(17, 18, (1, 24))
+            conf_max = np.random.randint(23, 24, (1, 24))
 
             t_out_period.extend(t_out[0])
             conf_min_period.extend(conf_min[0])
