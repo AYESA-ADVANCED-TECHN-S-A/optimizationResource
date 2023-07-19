@@ -112,14 +112,14 @@ class ProsumersData:
         return self.thermos_data
 
     def create_price_forecast(self, ndays):
-        self.forecasted_data = {'dam': np.random.randint(40, 60, (1, 24*ndays)),
-                                'band': np.random.randint(15, 20, (1, 24*ndays)),
-                                'regup': random.uniform(0.25, 0.45) * np.random.randint(60, 80, (1, 24*ndays)),
-                                'regdown': random.uniform(0, 0.1) * np.random.randint(30, 40, (1, 24*ndays)),
-                                'bns': np.random.randint(35, 40, (1, 24*ndays))}
+        self.forecasted_data = {'dam': np.random.randint(40, 60, (1, 24*ndays))/1000,
+                                'band': np.random.randint(15, 20, (1, 24*ndays))/1000,
+                                'regup': random.uniform(0.25, 0.45) * np.random.randint(60, 80, (1, 24*ndays))/1000,
+                                'regdown': random.uniform(0, 0.1) * np.random.randint(30, 40, (1, 24*ndays))/1000,
+                                'bns': np.random.randint(35, 40, (1, 24*ndays))/1000}
 
-        self.forecasted_data['imb_pos'] = self.forecasted_data['dam'] - 10
-        self.forecasted_data['imb_neg'] = self.forecasted_data['dam'] + 10
+        self.forecasted_data['imb_pos'] = self.forecasted_data['dam'] - 0.01
+        self.forecasted_data['imb_neg'] = self.forecasted_data['dam'] + 0.01
 
         return self.forecasted_data
 
