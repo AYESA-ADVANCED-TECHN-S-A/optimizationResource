@@ -77,7 +77,7 @@ testing_pull = 0
 
 if testing_pull == 0:
     # Testing results with only one solver
-    solver = SolverFactory('cbc')
+    solver = SolverFactory('scip')
     # Set solver options to find a feasible solution
 
     start_time = time.time()
