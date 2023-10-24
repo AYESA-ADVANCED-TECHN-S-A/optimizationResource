@@ -40,12 +40,31 @@ ntrials = 50  # Number of maximum attempts to find solutions
 testing_pull = 1  # 0 to skip or 1 to calculate
 create_excel = 1  # To create excel files with the results
 
+# Choosing solver
 solver = SolverFactory('glpk')  # choosing solver
 
+# Setting tolerance (gap) for terminating the search
+solver.options['mipgap'] = 0.05
+
+# Time limit in seconds
+solver.options['tmlim'] = 3600  # 1 hour as an example.
+
+# Branching method (this is a heuristic; different methods can have different outcomes)
+solver.options['drtom'] = ''  # using heuristic by Driebeck and Tomlin which is the default.
+
+# Applying feasibility pump heuristic. This heuristic can help find feasible solutions to difficult problems.
+solver.options['fpump'] = ''
+
+# Applying proximity search heuristic. This heuristic can help improve solutions to difficult problems.
+solver.options['proxy'] = 60  # default is 60 seconds.
+
+# Generate various types of cuts. This can help improve the quality of solutions.
+# solver.options['cuts'] = ''
+
 # Data for create scenarios (only used when load_scen=1)
-nsc = 3  # Number of scenarios
-n_prosumers = 5  # Number of prosumers
-ndays = 1  # Number of days
+nsc = 5  # Number of scenarios
+n_prosumers = 3  # Number of prosumers
+ndays = 2  # Number of days
 
 showing_forecasts = 0
 showing_prices = 0
@@ -68,16 +87,16 @@ for trial in range(ntrials):
     if testing_pull == 1:
         model = stochastic_da_model(ndays, n_prosumers, nsc, forecasted_data, data_list)
         start_time = time.time()
-        results = solver.solve(model, tee=True)
+        results = solver.solve(model, tee=False)
         end_time = time.time()
 
         if results.solver.termination_condition == po.TerminationCondition.optimal:
             plot_day_ahead_awards(model, ndays)
-            # plot_price_forecast(forecasted_data)
-            # plot_battery_operation(model, 1, 0, ndays)
-            # plot_battery_soc(0, model, data_list, 0, ndays)
-            # plot_ev_soc(0, model, data_list, 0, ndays)
-            # plot_temperature(0, model, data_list, 0, ndays)
+            plot_price_forecast(forecasted_data)
+            plot_battery_operation(model, 1, 0, ndays)
+            plot_battery_soc(0, model, data_list, 0, ndays)
+            plot_ev_soc(0, model, data_list, 0, ndays)
+            plot_temperature(0, model, data_list, 0, ndays)
             # calculate_day_ahead_settlements(model, forecasted_data)
 
             if save_scen == 1:

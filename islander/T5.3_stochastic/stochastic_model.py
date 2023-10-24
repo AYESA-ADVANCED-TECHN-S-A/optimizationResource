@@ -1,6 +1,6 @@
 from math import exp
-
 import pyomo.environ as pe
+from analysis import cvar_objective
 
 
 def stochastic_da_model(nd, np, nsc, forecasted_data, data_list):
@@ -72,6 +72,8 @@ def stochastic_da_model(nd, np, nsc, forecasted_data, data_list):
                 for s in scenarios)
             for t in period),
         sense=pe.minimize)
+
+    # model.objective = cvar_objective(0.95, 5, model, nsc, forecasted_data, scenarios, period)
 
     # ================================= Market trading and energy balance constraints ==================================
 

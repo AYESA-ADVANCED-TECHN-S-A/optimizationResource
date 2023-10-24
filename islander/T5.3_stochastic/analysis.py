@@ -4,6 +4,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import os
 from stochastic_simulator_prosumers import ProsumersData
+import pyomo.environ as pe
 
 
 # def first_stage_to_excel(model, ndays):
@@ -355,9 +356,8 @@ def plot_battery_operation(model, prosumer, scenario, nd):
     plt.show()
 
 
-
 def plot_battery_soc(prosumer, model, data_list, scenario, nd):
-    period = range(24*nd)
+    period = range(24 * nd)
     soc_variation = [model.battery_soc[scenario, prosumer, t].value for t in period]
     soc_max = data_list[prosumer][0]['bat_soc_max']
     soc_min = data_list[prosumer][0]['bat_soc_min']
@@ -400,7 +400,6 @@ def plot_battery_soc(prosumer, model, data_list, scenario, nd):
     plt.show()
 
 
-
 def plot_ev_soc(prosumer, model, data_list, scenario, nd):
     period = range(24 * nd)
     soc_variation = [model.ev_soc[scenario, prosumer, t].value for t in period]
@@ -416,7 +415,7 @@ def plot_ev_soc(prosumer, model, data_list, scenario, nd):
 
     # Add green asterisks for departure times
     for i in range(nd):
-        departure_hour = (24*i) + 8
+        departure_hour = (24 * i) + 8
         if departure_hour < 24 * nd:
             if i == 0:
                 plt.scatter(departure_hour, soc_variation[departure_hour], color='green', marker='*', label='Departure')
@@ -537,6 +536,7 @@ def calculate_day_ahead_settlements(model, forecasted_data):
     # Return the day-ahead settlements
     return day_ahead_settlements
 
+
 def first_stage_to_excel(model, ndays, forecasted_data):
     # Create an empty DataFrame
     df = pd.DataFrame()
@@ -559,4 +559,43 @@ def first_stage_to_excel(model, ndays, forecasted_data):
     df.to_excel('first_stage_decision_variables.xlsx')
 
 
+def cvar_objective(alpha, beta, model, nsc, forecasted_data, scenarios, period):
+    # Define alpha (confidence level) and beta (penalty weight)
+    # 95% confidence level, for example
+    # Choose an appropriate value for beta based on risk aversion
 
+    # Expected cost
+    expected_cost_expr = sum(model.day_ahead[t] * forecasted_data['dam'][0, t]
+                             - (model.regup_da[t] + model.regdown_da[t]) * forecasted_data['band'][0, t]
+                             + sum((1 / nsc) * (model.imb_neg[s, t] * forecasted_data['imb_neg'][0, t]
+                                                - model.imb_pos[s, t] * forecasted_data['imb_pos'][0, t]
+                                                + model.regdown_rt[s, t] * forecasted_data['regdown'][0, t]
+                                                - model.regup_rt[s, t] * forecasted_data['regup'][0, t]
+                                                + (model.delta_regup[s, t] + model.delta_regdown[s, t]) *
+                                                forecasted_data['bns'][0, t])
+                                   for s in scenarios)
+                             for t in period)
+
+    # CVaR calculation
+    num_scenarios = len(scenarios)
+    CVaR_index = int(num_scenarios * alpha)
+    sorted_costs = sorted((model.day_ahead[t] * forecasted_data['dam'][0, t]
+                           - (model.regup_da[t] + model.regdown_da[t]) * forecasted_data['band'][0, t]
+                           + sum((1 / nsc) * (model.imb_neg[s, t] * forecasted_data['imb_neg'][0, t]
+                                              - model.imb_pos[s, t] * forecasted_data['imb_pos'][0, t]
+                                              + model.regdown_rt[s, t] * forecasted_data['regdown'][0, t]
+                                              - model.regup_rt[s, t] * forecasted_data['regup'][0, t]
+                                              + (model.delta_regup[s, t] + model.delta_regdown[s, t]) *
+                                              forecasted_data['bns'][0, t])
+                                 for s in scenarios))
+                          for t in period)
+
+    CVaR_expr = sum(sorted_costs[i] for i in range(CVaR_index, num_scenarios)) / (num_scenarios * (1 - alpha))
+
+    # Combine expected cost and CVaR with the penalty weight beta
+    total_cost_expr = expected_cost_expr + beta * CVaR_expr
+
+    # Set the objective function
+    model.objective = pe.Objective(expr=total_cost_expr, sense=pe.minimize)
+
+    return model.objective
