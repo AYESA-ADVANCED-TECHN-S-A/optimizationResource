@@ -59,9 +59,10 @@ def lithium_energy_flow_rule(model, t):
     return model.lithium_efficiency * model.lithium_net[
         t] <= model.lithium_initial_stored_energy - model.lithium_efficiency * sum(model.lithium_net[:t])
 
+
 def lithium_energy_flow_auxiliary_rule(model, t):
     """Constraint to get positive values in battery energy flow"""
-    return model.lithium_auxiliary[t] >= model.lithium_efficiency * model.lithium_net[t]
+    return model.lithium_auxiliary[t] <= model.lithium_efficiency * model.lithium_net[t]######Probar a cambiar y coger los valore negativo
 
 
 def hydrogen_energy_flow_rule(model, t):

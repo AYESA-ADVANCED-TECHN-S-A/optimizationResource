@@ -1,0 +1,13 @@
+#Dockerfile to edit files of 1 images
+
+FROM #imagen
+
+WORKDIR /usr/src/app/
+
+RUN rm -rf ./T5.3_stochastic
+COPY ./ ./T5.3_stochastic
+
+RUN mkdir -p ./T5.3_stochastic/var/log/T5.3_stochastic
+WORKDIR /usr/src/app/T5.3_stochastic
+
+ENTRYPOINT ["python3", "-u", "pyomo-opt_multiple_executions.py"]

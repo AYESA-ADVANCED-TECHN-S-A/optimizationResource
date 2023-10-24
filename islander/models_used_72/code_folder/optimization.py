@@ -1,10 +1,9 @@
-
-from islander.models_used_72.code_folder.load import load_data, apply_oversizing
-from islander.models_used_72.code_folder.modules import *
-from islander.models_used_72.code_folder.optimization_plot import plot_input_data
+from code_folder.load import load_data, apply_oversizing
+from code_folder.modules import *
+from code_folder.optimization_plot import plot_input_data
 import pandas as pd
 import pyomo.environ as pyo
-from islander.models_used_72.code_folder.save import get_table_results
+from code_folder.save import get_table_results
 
 
 

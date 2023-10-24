@@ -1,10 +1,6 @@
-import json
-import os
-from optimization import optimizer, save_solution, save_solution_forecast, break_time_test
-import pandas as pd
-from load import *
+from optimization import optimizer, save_solution
+from load_json import *
 import datetime
-from statistics import mean
 
 
 def calculate_SOC(model, subperiod_timesteps):
@@ -20,38 +16,21 @@ def calculate_SOC(model, subperiod_timesteps):
 
 def merge_dataFiles_forecast(opts):
     """Get all the files (historical and forecast) and merge them one by one"""
-    # Read needed data of config file
-    forecast_skip_hours = opts["forecast_skip_hours"]
-    data_folder = opts["data_folder"]
-    energy_cost_file = opts["EnergyCost_file"]
-    consumption_file = opts["consumption_file"]
-    energy_forecast = opts["energy_cost_forecast"]
-    consumption_forecast = opts["consumption_forecast"]
+
     # Read different electrolyzers
     electrolizadores = []
     for l in opts["electrolyzers"]:
         electrolizadores.append(l)
-    ################################################### TODO: Comprobar que las fechas de los forecast coinciden
+
     # TODO: Comprobar que todo los ficheros tienen el mismo tamaño
 
     # Read the files and save it in a dictionary
-    data_dict = load_scheduling_data_forecast(
-                                              consumption_file=consumption_file,
-                                              data_folder=data_folder,
-                                              energy_cost_file=energy_cost_file,
-                                              consumption_forecast=consumption_forecast,
-                                              energy_cost_forecast=energy_forecast,
-                                              forecast_skip_hours=forecast_skip_hours
-                                              )
+    data_dict = load_scheduling_data(opts)
+
+    forecast_date = pd.to_datetime(data_dict["forecast_date"])
     electrolyzer_dicts = []
     for e in electrolizadores:
-        data_dict_e = load_scheduling_data_electrolyzer(data_folder=data_folder,
-                                                        renewable_energy_file=e["Generation_file"],
-                                                        energy_cost_file=e["EnergyCost_file"],
-                                                        renewable_energy_forecast=e["Generation_forecast"],
-                                                        energy_cost_forecast=e["EnergyCost_forecast"],
-                                                        forecast_date=data_dict["forecast_date"]
-                                                        )
+        data_dict_e = load_scheduling_data_electrolyzer(electrolyzer=e, f_date=forecast_date)
         electrolyzer_dicts.append(data_dict_e)
 
 
@@ -103,11 +82,11 @@ def fusion_file_forecast(file_data, forecast, forecast_date):
 
     return np.array(final_data)
 
-#################################################MAIN###################################################################
+################################################ MAIN ##################################################################
+
 
 # Read JSON file
-opts = open(os.path.join('./config', 'config_scheduling_model.json'))
-opts = json.load(opts)
+opts = read_input_json(config_json='config.json', data_json='input_data.json')
 
 # Read the files of data and forecast and generate the new files
 data_dict = merge_dataFiles_forecast(opts)

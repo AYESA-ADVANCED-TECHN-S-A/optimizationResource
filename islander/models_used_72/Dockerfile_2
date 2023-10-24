@@ -1,0 +1,13 @@
+#Dockerfile to edit files of 1 images
+
+FROM #imagen
+
+WORKDIR /usr/src/app/
+
+RUN rm -rf ./models_used_72
+COPY ./ ./models_used_72
+
+RUN mkdir -p ./models_used_72/var/log/models_used_72
+WORKDIR /usr/src/app/models_used_72
+
+ENTRYPOINT ["python3", "-u", "pyomo-opt_multiple_executions.py"]

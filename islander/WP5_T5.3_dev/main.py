@@ -81,19 +81,19 @@ model1_rt.objective.pprint()
 plot_bids_and_prices_rt(model1_rt, forecasted_data,day_ahead)
 
 # Plotting average SOC over the prosumers
-# plot_average_soc_hourly(model1, new_dicts, nn)
+plot_average_soc_hourly(model1, new_dicts, nn)
 
 # Plotting hourly SOC and limits for a specific prosumer
-# plot_soc_hourly(model1, new_dicts, nn, 2)
+plot_soc_hourly(model1, new_dicts, nn, 2)
 
 # Plotting the battery operation for a specific prosumer
-# plot_battery_operation(model1, 2, nn)
+plot_battery_operation(model1, 2, nn)
 
 # Plotting node resources per hour for a specific prosumer
-# plot_node_resources(2, new_dicts, model1, nn)
+plot_node_resources(2, new_dicts, model1, nn)
 
 # Decoupling market settlements over the prosumers and returning a specific prosumer settlement
-# df = settlements(model1, forecasted_data, nn, 1)
+#df = settlements(model1, forecasted_data, nn, 1)
 # open_settlements(model1, forecasted_data, nn, 1)
 
 # Volume of energy in the markets

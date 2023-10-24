@@ -134,7 +134,7 @@ def stochastic_da_model(nd, np, nsc, forecasted_data, data_list):
     def net_energy_rt_rule(model, s, t):
         return model.real_time[s, t] == \
             sum(model.ev[s, p, t] for p in prosumers) + \
-            sum(model.thermos[s, p, t] for p in prosumers) + \
+            sum(model.thermos[s, p, t] for p in prosumers) - \
             sum(data_list[p][2]['load_data_' + str(s + 1)][t] for p in prosumers) + \
             sum(model.battery_charging[s, p, t] / data_list[p][0]['bat_c_eff_p'] for p in prosumers) - \
             sum(model.pv[s, p, t] for p in prosumers) - \
