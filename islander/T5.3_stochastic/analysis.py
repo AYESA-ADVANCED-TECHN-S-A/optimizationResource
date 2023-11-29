@@ -599,3 +599,28 @@ def cvar_objective(alpha, beta, model, nsc, forecasted_data, scenarios, period):
     model.objective = pe.Objective(expr=total_cost_expr, sense=pe.minimize)
 
     return model.objective
+
+
+def plot_dayahead_and_realtime(rt_res, da_res, ylabel):
+    # Convertendo os valores em DataFrames
+    df_rt = pd.DataFrame(rt_res, columns=["Real-time"])
+    df_da = pd.DataFrame(da_res, columns=["Day-ahead"])
+
+    barWidth = 0.3
+    r1 = range(len(df_da))
+    r2 = [x + barWidth for x in r1]
+
+    plt.figure(figsize=(12, 7))
+
+    # Criando as barras
+    plt.bar(r1, df_da["Day-ahead"], color='b', width=barWidth, label='Day-ahead')
+    plt.bar(r2, df_rt["Real-time"], color='y', width=barWidth, edgecolor='grey', label='Real-time', alpha=0.7)
+
+    plt.xlabel('Hour', fontweight='bold')
+    plt.xticks([r + barWidth for r in range(len(df_da))], range(1, 25))
+    plt.ylabel(ylabel, fontweight='bold')  # Você pode alterar o rótulo para refletir a unidade de energia que está utilizando
+    plt.legend()
+    plt.title("Comparison between Day-ahead and Real-time energy")
+
+    plt.show()
+

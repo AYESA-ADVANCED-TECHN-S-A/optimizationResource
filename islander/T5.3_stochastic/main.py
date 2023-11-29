@@ -2,10 +2,13 @@
 from pyomo.opt import SolverFactory
 
 from stochastic_model import stochastic_da_model
+from stochastic_model_rt import stochastic_rt_model
+
 import pandas as pd
 from analysis import pv_load_forecasts, plot_price_forecast, count_nonzero_charging_discharging, first_stage_to_excel, \
     second_stage_to_excel, appliances_to_excel, plot_bids_and_prices, create_data, plot_day_ahead_awards, \
-    plot_battery_operation, plot_battery_soc, plot_ev_soc, plot_temperature, calculate_day_ahead_settlements
+    plot_battery_operation, plot_battery_soc, plot_ev_soc, plot_temperature, calculate_day_ahead_settlements, \
+    plot_dayahead_and_realtime
 
 import pyomo.opt as po
 import time
@@ -38,7 +41,7 @@ data_to_save = 'data_res.pkl'  # name in which the variables are saved
 
 ntrials = 50  # Number of maximum attempts to find solutions
 testing_pull = 1  # 0 to skip or 1 to calculate
-create_excel = 1  # To create excel files with the results
+create_excel = 0  # To create excel files with the results
 
 # Choosing solver
 solver = SolverFactory('glpk')  # choosing solver
@@ -62,9 +65,10 @@ solver.options['proxy'] = 60  # default is 60 seconds.
 # solver.options['cuts'] = ''
 
 # Data for create scenarios (only used when load_scen=1)
-nsc = 5  # Number of scenarios
-n_prosumers = 3  # Number of prosumers
-ndays = 2  # Number of days
+nsc = 3      # Number of scenarios for day ahead market
+nsc_rt = 1   # Number of scenarios for intra day market
+n_prosumers = 5  # Number of prosumers
+ndays = 1  # Number of days
 
 showing_forecasts = 0
 showing_prices = 0
@@ -91,12 +95,12 @@ for trial in range(ntrials):
         end_time = time.time()
 
         if results.solver.termination_condition == po.TerminationCondition.optimal:
-            plot_day_ahead_awards(model, ndays)
-            plot_price_forecast(forecasted_data)
-            plot_battery_operation(model, 1, 0, ndays)
-            plot_battery_soc(0, model, data_list, 0, ndays)
-            plot_ev_soc(0, model, data_list, 0, ndays)
-            plot_temperature(0, model, data_list, 0, ndays)
+            # plot_day_ahead_awards(model, ndays)
+            # plot_price_forecast(forecasted_data)
+            # plot_battery_operation(model, 1, 0, ndays)
+            # plot_battery_soc(0, model, data_list, 0, ndays)
+            # plot_ev_soc(0, model, data_list, 0, ndays)
+            # plot_temperature(0, model, data_list, 0, ndays)
             # calculate_day_ahead_settlements(model, forecasted_data)
 
             if save_scen == 1:
@@ -110,7 +114,42 @@ for trial in range(ntrials):
                     appliances_to_excel(model)
                 except:
                     print("The Excel file is open and cannot be overwritten.")
+
+            # Real Time
+
+            # New scenario for the real time (close to the real time)
+            nsc_rt, n_prosumers, ndays, forecasted_data_rt, data_list_rt = \
+                create_data(load_scen=load_scen, data_to_read=data_to_read, nsc=nsc_rt, n_prosumers=n_prosumers,
+                            ndays=ndays)
+
+            day_ahead = list(model.day_ahead.get_values().values())
+            regdown_da = list(model.regdown_da.get_values().values())
+            regup_da = list(model.regup_da.get_values().values())
+
+            model_rt = stochastic_rt_model(ndays, n_prosumers, nsc_rt, forecasted_data_rt, data_list_rt, day_ahead,
+                                           regup_da, regdown_da)
+            results_rt = solver.solve(model_rt, tee=False)
+
+
+            rt_res1 = model_rt.regup_rt.get_values().values()
+            da_res1 = model.regup_da.get_values().values()
+            ylabel1 = 'Secondary Reserve Up (kWh)'
+            plot_dayahead_and_realtime(rt_res1, da_res1, ylabel1)
+
+            rt_res2 = model_rt.regdown_rt.get_values().values()
+            da_res2 = model.regdown_da.get_values().values()
+            ylabel2 = 'Secondary Reserve Down (kWh)'
+            plot_dayahead_and_realtime(rt_res2, da_res2, ylabel2)
+
+            rt_res3 = model_rt.real_time.get_values().values()
+            da_res3 = model.day_ahead.get_values().values()
+            ylabel3 = 'Energy (kWh)'
+            plot_dayahead_and_realtime(rt_res3, da_res3, ylabel3)
+
             break
+
+
+
 
 
 

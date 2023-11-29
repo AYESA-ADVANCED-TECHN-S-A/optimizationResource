@@ -1,19 +1,20 @@
 from math import exp
-
 import pyomo.environ as pe
 
 
-def stochastic_rt_model(nd, np, forecasted_data, data_list, day_ahead, regdown_da, regup_da):
+def stochastic_rt_model(nd, np, nsc, forecasted_data, data_list, day_ahead, regup_da, regdown_da):
     # sets
     period = range(24 * nd)
     prosumers = range(np)
-    nsc = 1
     scenarios = range(nsc)
 
     # Initializing the model
     model = pe.ConcreteModel()
 
     # ============================================= Decision variables =================================================
+
+    # First stage decision variables
+    model.intra_day = pe.Var(period, within=pe.Reals)
 
     # Second stage decision variables
     model.real_time = pe.Var(scenarios, period, within=pe.Reals)
@@ -57,14 +58,17 @@ def stochastic_rt_model(nd, np, forecasted_data, data_list, day_ahead, regdown_d
 
     # ========================================= Objective Function =====================================================
     model.objective = pe.Objective(
-        expr=sum(sum(model.imb_neg[s, t] * forecasted_data['imb_neg'][0, t] -
+        expr=sum(
+            sum((1 / nsc) * (model.imb_neg[s, t] * forecasted_data['imb_neg'][0, t] -
                              model.imb_pos[s, t] * forecasted_data['imb_pos'][0, t] +
                              model.regdown_rt[s, t] * forecasted_data['regdown'][0, t] -
                              model.regup_rt[s, t] * forecasted_data['regup'][0, t] +
-                             (model.delta_regup[s, t] + model.delta_regdown[s, t]) * forecasted_data['bns'][0, t]
+                             (model.delta_regup[s, t] + model.delta_regdown[s, t]) * forecasted_data['bns'][0, t])
                 for s in scenarios)
             for t in period),
         sense=pe.minimize)
+
+    # model.objective = cvar_objective(0.95, 5, model, nsc, forecasted_data, scenarios, period)
 
     # ================================= Market trading and energy balance constraints ==================================
 
@@ -157,8 +161,8 @@ def stochastic_rt_model(nd, np, forecasted_data, data_list, day_ahead, regdown_d
 
     # C extra - Reducing risk of reserve shortage
     def risk_reserve_rule(model, s):
-        return sum(model.regup_rt[s, t] + model.regdown_rt[s, t] for t in period) <= \
-            0.4*sum(data_list[p][0]['bat_kw_max'] for p in prosumers)
+        return sum(model.regdown_rt[s, t] for t in period) <= \
+            1 * sum(data_list[p][0]['bat_kw_max'] for p in prosumers)
 
     model.risk_reserve_constraint = pe.Constraint(scenarios, rule=risk_reserve_rule)
 
