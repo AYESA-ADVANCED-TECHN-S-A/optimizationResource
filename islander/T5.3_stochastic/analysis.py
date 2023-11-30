@@ -522,9 +522,9 @@ def calculate_day_ahead_settlements(model, forecasted_data):
 
     # Create a DataFrame to store the table
     data = {
-        'day_ahead': model.day_ahead,
-        'regup_da': model.regup_da,
-        'regdown_da': model.regdown_da,
+        'day_ahead': day_ahead,
+        'regup_da': regup_da,
+        'regdown_da': regdown_da,
         'dam': forecasted_data['dam'],
         'band': forecasted_data['band'],
     }
