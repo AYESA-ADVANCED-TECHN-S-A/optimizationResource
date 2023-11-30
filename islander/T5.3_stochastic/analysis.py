@@ -513,8 +513,12 @@ import pandas as pd
 
 
 def calculate_day_ahead_settlements(model, forecasted_data):
-    day_ahead_settlements = (model.day_ahead * forecasted_data['dam'] +
-                             model.regup_da + model.regdown_da) * forecasted_data['band']
+    day_ahead = list(model.day_ahead.get_values().values())
+    regup_da = list(model.regup_da .get_values().values())
+    regdown_da = list(model.regdown_da.get_values().values())
+
+    day_ahead_settlements = (day_ahead * forecasted_data['dam'] +
+                             regup_da + regdown_da) * forecasted_data['band']
 
     # Create a DataFrame to store the table
     data = {

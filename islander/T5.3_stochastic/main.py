@@ -101,7 +101,7 @@ for trial in range(ntrials):
             # plot_battery_soc(0, model, data_list, 0, ndays)
             # plot_ev_soc(0, model, data_list, 0, ndays)
             # plot_temperature(0, model, data_list, 0, ndays)
-            # calculate_day_ahead_settlements(model, forecasted_data)
+            calculate_day_ahead_settlements(model, forecasted_data)
 
             if save_scen == 1:
                 with open(data_to_save, 'wb') as file:
