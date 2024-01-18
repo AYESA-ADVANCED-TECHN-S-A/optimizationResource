@@ -9,7 +9,7 @@ def load_data(starting_day,
               consumption_file='consumption_hour.csv',
               wind_file='wind_50_hour.csv',
               irradiance_file='irradiance_hour.csv',
-              panel_temperature_file='panel_temperature_file.csv',
+              panel_temperature_file='panel_temperature_hour.csv',
               ):
     """Load data and filter by starting day and number of hours. Timestep time is expected to be hours multiples"""
 
@@ -33,7 +33,47 @@ def load_data(starting_day,
     return {'consumption': consumption,
             'wind_speed': wind_speed,
             'irradiance': irradiance,
+            'temperature': temperature
+            }
+
+
+def load_scheduling_data(starting_day,
+                         hours: int,
+                         data_folder='data',
+                         consumption_file='consumption_hour.csv',
+                         wind_file='wind_50_hour.csv',
+                         irradiance_file='irradiance_hour.csv',
+                         panel_temperature_file='panel_temperature_hour.csv',
+                         energy_cost_file='energy_cost.csv'
+                         ):
+    """Load data and filter by starting day and number of hours. Timestep time is expected to be hours multiples"""
+
+    if not os.path.isfile(os.path.join(data_folder, irradiance_file)):
+        raise ValueError("Irradiance file missing")
+    if not os.path.isfile(os.path.join(data_folder, panel_temperature_file)):
+        raise ValueError("Panel temperature file missing")
+    if not os.path.isfile(os.path.join(data_folder, wind_file)):
+        raise ValueError("Wind speed file missing")
+    if not os.path.isfile(os.path.join(data_folder, consumption_file)):
+        raise ValueError("Consumption file missing")
+    if not os.path.isfile(os.path.join(data_folder, energy_cost_file)):
+        raise ValueError("Energy cost file missing")
+    consumption = load_consumption(folder=data_folder,
+                                   file=consumption_file).loc[starting_day:].values[:hours]
+    wind_speed = load_wind(folder=data_folder,
+                           file=wind_file).loc[starting_day:].values[:hours]
+    irradiance = load_irradiance(folder=data_folder,
+                                 file=irradiance_file).loc[starting_day:].values[:hours]
+    temperature = load_temperature(folder=data_folder,
+                                   file=panel_temperature_file).loc[starting_day:].values[:hours]
+    energy_cost = load_energy_cost(folder=data_folder,
+                                   file=energy_cost_file).loc[starting_day:].values[:hours]
+
+    return {'consumption': consumption,
+            'wind_speed': wind_speed,
+            'irradiance': irradiance,
             'temperature': temperature,
+            'energy_cost': energy_cost
             }
 
 
@@ -42,7 +82,6 @@ def load_ev_data(starting_day,
                  data_folder='data',
                  transportation_percentages_file='transportation_percentages.csv',
                  number_of_vehicles_file='number_of_vehicles.csv'):
-
     """Load EV data and filter by starting day and number of hours. Timestep time is expected to be hours multiples"""
 
     if not os.path.isfile(os.path.join(data_folder, transportation_percentages_file)):
@@ -81,7 +120,26 @@ def load_ev_data(starting_day,
 
 
 def apply_oversizing(array, oversizing_percentage=0.0):
+    if oversizing_percentage > 1.0:
+        raise ValueError("oversizing_percentage must be a float between 0 and 1.")
     return array * (1.0 + oversizing_percentage)
+
+
+def apply_dr_peak_reduction(array, peak_reduction_percentage=0.0):
+    """
+    Simulates the effect of Demande Response. To be revised:
+    - is it ok to apply it to ALL local max?
+    - is it ok to also effect minimums?
+    """
+    if peak_reduction_percentage > 1.0:
+        raise ValueError("peak_reduction_percentage must be a float between 0 and 1.")
+    percentages_array = np.ones(len(array))
+    for i in range(1, len(array) - 1):
+        if array[i] >= array[i - 1] and array[i] >= array[i + 1]:
+            percentages_array[i] = 1 - peak_reduction_percentage
+        if array[i] <= array[i - 1] and array[i] <= array[i + 1]:
+            percentages_array[i] = 1 + peak_reduction_percentage
+    return array * percentages_array
 
 
 def cluster_hours_array(array, hours_per_timestep):
@@ -107,6 +165,12 @@ def load_consumption(folder='data', file='consumption_hour.csv'):
     df = pd.read_csv(os.path.join(folder, file),
                      sep=';', index_col='date', parse_dates=True)
     return df['cons']
+
+
+def load_energy_cost(folder='data', file='energy_cost.csv'):
+    df = pd.read_csv(os.path.join(folder, file),
+                     sep=';', index_col='date', parse_dates=True)
+    return df['cost']
 
 
 def load_temperature(folder='data', file='panel_temperature_hour.csv'):

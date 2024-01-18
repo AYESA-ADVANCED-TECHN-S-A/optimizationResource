@@ -3,9 +3,9 @@ import math
 import numpy as np
 import pyomo.environ as pyo
 
-from islander.optimization.pyomo.constraint import ev_charging_stations_rule, ev_slow_charge_stations_rule, \
+from islander.optimization.pyomo.sizing.constraint import ev_charging_stations_rule, ev_slow_charge_stations_rule, \
     ev_fast_charge_stations_rule
-from islander.optimization.pyomo.load import load_ev_data, cluster_hours_array, disaggregate_hours
+from islander.optimization.pyomo.load import load_ev_data, cluster_hours_array
 from islander.plot.optimization import plot_ev_results
 
 
@@ -15,7 +15,7 @@ def solve_ev_model(model, solver='cplex', verbose=True):
     """
     print('Running EV model...')
     if solver == 'cplex':
-        import cplex
+        pass
     opt = pyo.SolverFactory(solver)
     results = opt.solve(model, tee=verbose)
     print('EV optimisation finished!')
