@@ -2,13 +2,16 @@ import math
 import os
 
 import numpy as np
+import pandas as pd
 import pyomo.environ as pyo
 import matplotlib.pyplot as plt
 import datetime as dt
+import plotly.graph_objs as go
+import plotly.express as px
 
 
 def plot_input_data(consumption, wind_speed, irradiance, temperature, problem_name='',
-                    filename='Input_data', folder=os.path.join('images', 'sizing_optimization')):
+                    filename='Input_data', folder=os.path.join('images', 'sizing_optimization')):  # TODO not used
     """
     Plot the input data, the y-axes cannot have a uniform unit of measure.
     """
@@ -30,7 +33,7 @@ def plot_input_data(consumption, wind_speed, irradiance, temperature, problem_na
     plt.clf()
 
 
-def plot_operational_results(model, starting_hour, ev_model=None,
+def plot_operational_results_mpl(model, starting_hour, ev_model=None,
                              folder=os.path.join('optimization_results',
                                                  'images'),
                              filename='Results_sizing_problem'):
@@ -86,6 +89,152 @@ def plot_operational_results(model, starting_hour, ev_model=None,
     os.makedirs(folder, exist_ok=True)
     plt.savefig(os.path.join(folder, long_filename))
     plt.clf()
+
+
+def plot_operational_results(model, starting_hour,
+                             folder=os.path.join('optimization_results',
+                                                 'images'),
+                             filename='Results_sizing_problem'):
+    """
+    Plot the timeseries from the table_of_operational_results.
+    """
+    consumption = model.table_of_operational_results['Consumption']
+    hours_per_timestep = model.hours_per_timestep
+    fig = go.Figure()
+    if model.flags['battery'] is True:
+        lithium = model.table_of_operational_results['Battery_level']
+        fig.add_trace(go.Scatter(y=lithium, mode='lines', name='battery'))
+        lithium_operation = model.table_of_operational_results['Battery_operation']
+        lithium_operation = [-1 * x for x in lithium_operation]
+        fig.add_trace(go.Scatter(y=lithium_operation, mode='lines', name='battery_operation'))
+    if model.flags['hydrogen'] is True:
+        hydrogen = model.table_of_operational_results['Hydrogen_level']
+        fig.add_trace(go.Scatter(y=hydrogen, mode='lines', name='Hydrogen'))
+        electrolyzer = model.table_of_operational_results['m_E']
+        electrolyzer = [-1 * x for x in electrolyzer]
+        fig.add_trace(go.Scatter(y=electrolyzer, mode='lines', name='Electrolyzer'))
+        fuel_cell = model.table_of_operational_results['m_FC']
+        fig.add_trace(go.Scatter(y=fuel_cell, mode='lines', name='Fuel Cell'))
+    if model.flags['solar_park'] is True:
+        pv_park_generation = model.table_of_operational_results['Solar_park_generation']
+        fig.add_trace(go.Scatter(y=pv_park_generation, mode='lines', name='pv park'))
+    if model.flags['prosumer'] is True:
+        prosumer_solar_generation = model.table_of_operational_results[
+            'prosumer_solar_generation']
+        fig.add_trace(go.Scatter(y=prosumer_solar_generation, mode='lines', name='spros_sol_gen'))
+        prosumer_battery_level = model.table_of_operational_results['prosumer_battery_level']
+        fig.add_trace(go.Scatter(y=prosumer_battery_level, mode='lines', name='spros_battery'))
+        prosumer_battery_net = model.table_of_operational_results['prosumer_battery_net']
+        fig.add_trace(go.Scatter(y=prosumer_battery_net, mode='lines', name='spros_battery_net'))
+    if model.flags['onshore'] is True:
+        onshore_generation = model.table_of_operational_results['Onshore_generation']
+        fig.add_trace(go.Scatter(y=onshore_generation, mode='lines', name='onshore'))
+    if model.flags['offshore_floating'] is True:
+        offshore_floating_generation = model.table_of_operational_results['Offshore_floating_generation']
+        fig.add_trace(go.Scatter(y=offshore_floating_generation, mode='lines', name='floating'))
+    if model.flags['offshore_foundation'] is True:
+        offshore_foundation_generation = model.table_of_operational_results['Offshore_foundation_generation']
+        fig.add_trace(go.Scatter(y=offshore_foundation_generation, mode='lines', name='foundation'))
+    if model.flags['existing_interconnection'] is True:
+        existing_interconnection = model.table_of_operational_results['Existing_net']
+        fig.add_trace(go.Scatter(y=existing_interconnection, mode='lines', name='ex_intercon'))
+    if model.flags['new_interconnection'] is True:
+        new_interconnection = model.table_of_operational_results['New_net']
+        fig.add_trace(go.Scatter(y=new_interconnection, mode='lines', name='new_intercon'))
+    fig.add_trace(go.Scatter(y=consumption, mode='lines', name='consumption'))
+
+    fig.update_layout(
+        title=str(hours_per_timestep) + ' Hours per timestep',
+        xaxis_title='Hours',
+        yaxis_title='kWh'
+    )
+
+    now = dt.datetime.today()
+    now_str = now.strftime('%Y%m%d%H%M')
+    long_filename = now_str + filename + '_start_' + str(starting_hour) + '_length_' + str(len(model.timesteps_range))
+    if model.hours_per_timestep > 1:
+        long_filename = long_filename + '_cluster_' + str(model.hours_per_timestep)
+    os.makedirs(folder, exist_ok=True)
+    fig.write_html(os.path.join(folder, long_filename+".html"))
+
+def plot_operational_results_generation_vs_consumption(model, starting_hour,
+                             folder=os.path.join('optimization_results',
+                                                 'images'),
+                             filename='Results_sizing_problem'):
+    """
+    Plot the timeseries from the table_of_operational_results.
+    """
+    consumption = model.table_of_operational_results['Consumption']
+    hours_per_timestep = model.hours_per_timestep
+    chart_df = pd.DataFrame()
+
+    if model.flags['battery'] is True:
+        lithium_operation = model.table_of_operational_results['Battery_operation']
+        lithium_operation = [-1 * x for x in lithium_operation]
+        chart_df["Battery"] = lithium_operation
+    if model.flags['hydrogen'] is True:
+        fuel_cell = model.table_of_operational_results['m_FC']
+        chart_df["Fuel Cell"] = fuel_cell
+    if model.flags['solar_park'] is True:
+        pv_park_generation = model.table_of_operational_results['Solar_park_generation']
+        chart_df["pv park"] = pv_park_generation
+    if model.flags['prosumer'] is True:
+        prosumer_solar_generation = model.table_of_operational_results[
+            'prosumer_solar_generation']
+        chart_df["spros_sol_gen"] = prosumer_solar_generation
+        prosumer_battery_net = model.table_of_operational_results['prosumer_battery_net']
+        chart_df["spros_battery_net"] = prosumer_battery_net
+    if model.flags['onshore'] is True:
+        onshore_generation = model.table_of_operational_results['Onshore_generation']
+        chart_df["Onshore"] = onshore_generation
+    if model.flags['offshore_floating'] is True:
+        offshore_floating_generation = model.table_of_operational_results['Offshore_floating_generation']
+        chart_df["Floating"] = offshore_floating_generation
+    if model.flags['offshore_foundation'] is True:
+        offshore_foundation_generation = model.table_of_operational_results['Offshore_foundation_generation']
+        chart_df["Foundation"] = offshore_foundation_generation
+    if model.flags['existing_interconnection'] is True:
+        existing_interconnection = model.table_of_operational_results['Existing_net']
+        chart_df["Interconnection"] = existing_interconnection
+    if model.flags['new_interconnection'] is True:
+        new_interconnection = model.table_of_operational_results['New_net']
+        chart_df["New interconnection"] = new_interconnection
+
+    genenation = chart_df.copy()
+    genenation[genenation < 0] = 0
+
+    consumption_df = chart_df.copy()
+    consumption_df[consumption_df > 0] = 0
+    consumption_df = consumption_df * -1
+    consumption_df["Consumption"] = consumption
+    consumption_df["Total Consumption"] = consumption_df.sum(axis=1)
+
+    fig = go.Figure()
+
+    for col in genenation:
+        fig.add_trace(go.Bar(y=list(genenation[col]), x=genenation.index, name=col))
+
+    fig.add_trace(go.Scatter(y=list(consumption_df["Total Consumption"]), mode="lines", name="Total Consumption",
+                             line=dict(color='black')))
+    fig.add_trace(go.Scatter(y=list(consumption_df["Consumption"]), mode="lines", name="Consumption",
+                             line=dict(color='blue')))
+
+    fig.update_layout(
+        title=str(hours_per_timestep) + ' Hours per timestep',
+        xaxis_title='Hours',
+        yaxis_title='kWh',
+        barmode='stack'
+
+    )
+
+    now = dt.datetime.today()
+    now_str = now.strftime('%Y%m%d%H%M')
+    long_filename = "GenerationVSConsumption" + now_str + filename + '_start_' + str(starting_hour) + '_length_' + str(
+        len(model.timesteps_range))
+    if model.hours_per_timestep > 1:
+        long_filename = long_filename + '_cluster_' + str(model.hours_per_timestep)
+    os.makedirs(folder, exist_ok=True)
+    fig.write_html(os.path.join(folder, long_filename+".html"))
 
 
 def plot_scheduling_results(model, starting_hour,
