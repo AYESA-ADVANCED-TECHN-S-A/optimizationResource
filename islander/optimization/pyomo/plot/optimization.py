@@ -7,7 +7,7 @@ import pyomo.environ as pyo
 import matplotlib.pyplot as plt
 import datetime as dt
 import plotly.graph_objs as go
-import plotly.express as px
+from islander.optimization.pyomo.load import disaggregate_hours
 
 
 def plot_input_data(consumption, wind_speed, irradiance, temperature, problem_name='',
@@ -165,6 +165,7 @@ def plot_operational_results_generation_vs_consumption(model, starting_hour,
     Plot the timeseries from the table_of_operational_results.
     """
     consumption = model.table_of_operational_results['Consumption']
+    consumption_ev = disaggregate_hours(model.consumption_expr_ev, model.hours_per_timestep)
     hours_per_timestep = model.hours_per_timestep
     chart_df = pd.DataFrame()
 
@@ -175,6 +176,9 @@ def plot_operational_results_generation_vs_consumption(model, starting_hour,
     if model.flags['hydrogen'] is True:
         fuel_cell = model.table_of_operational_results['m_FC']
         chart_df["Fuel Cell"] = fuel_cell
+        electrolyzer = model.table_of_operational_results['m_E']
+        electrolyzer = [-1 * x for x in electrolyzer]
+        chart_df["electrolyzer"] = electrolyzer
     if model.flags['solar_park'] is True:
         pv_park_generation = model.table_of_operational_results['Solar_park_generation']
         chart_df["pv park"] = pv_park_generation
@@ -199,15 +203,29 @@ def plot_operational_results_generation_vs_consumption(model, starting_hour,
     if model.flags['new_interconnection'] is True:
         new_interconnection = model.table_of_operational_results['New_net']
         chart_df["New interconnection"] = new_interconnection
+    if model.flags["ev"] is True:
+        slow_ev = model.table_of_operational_results['EV_slow_charge_stations']
+        slow_ev = [-1 * x for x in slow_ev]
+        chart_df['EV_slow_charge'] = slow_ev
+        fast_ev = model.table_of_operational_results['EV_fast_charge_stations']
+        fast_ev = [-1 * x for x in fast_ev]
+        chart_df['EV_fast_charge'] = fast_ev
 
     genenation = chart_df.copy()
+    if model.flags['hydrogen'] is True:
+        genenation = genenation.drop(columns=["electrolyzer", "EV_fast_charge", "EV_slow_charge"])
     genenation[genenation < 0] = 0
 
     consumption_df = chart_df.copy()
     consumption_df[consumption_df > 0] = 0
     consumption_df = consumption_df * -1
+    consumption_df_add_ev = consumption_df.copy()
     consumption_df["Consumption"] = consumption
     consumption_df["Total Consumption"] = consumption_df.sum(axis=1)
+
+    consumption_df_add_ev["Consumption EV"] = consumption_ev
+    consumption_df_add_ev = consumption_df_add_ev.drop(columns=["EV_fast_charge", "EV_slow_charge"])
+    consumption_df_add_ev["Total Consumption EV"] = consumption_df_add_ev.sum(axis=1)
 
     fig = go.Figure()
 
@@ -218,6 +236,10 @@ def plot_operational_results_generation_vs_consumption(model, starting_hour,
                              line=dict(color='black')))
     fig.add_trace(go.Scatter(y=list(consumption_df["Consumption"]), mode="lines", name="Consumption",
                              line=dict(color='blue')))
+    fig.add_trace(go.Scatter(y=list(consumption_df_add_ev["Total Consumption EV"]), mode="lines", name="Total Consumption EV",
+                             line=dict(color='pink')))
+    fig.add_trace(go.Scatter(y=list(consumption_df_add_ev["Consumption EV"]), mode="lines", name="Consumption EV",
+                             line=dict(color='red')))
 
     fig.update_layout(
         title=str(hours_per_timestep) + ' Hours per timestep',

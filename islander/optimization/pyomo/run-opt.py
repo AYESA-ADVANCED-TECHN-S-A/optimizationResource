@@ -2,7 +2,7 @@ from sizing.optimization import get_model, solve_model
 from sizing.save import save_sizing_results_to_csv, \
     save_operational_results_to_csv, save_sizing_results_to_json, save_operational_results_to_json
 from plot.optimization import plot_operational_results, plot_generation_results, \
-    plot_storage_results, plot_operational_results_generation_vs_consumption
+    plot_storage_results, plot_operational_results_generation_vs_consumption, plot_operational_results_mpl
 import os
 import pandas as pd
 from time import time
@@ -62,6 +62,7 @@ if __name__ == '__main__':
     model, results = solve_model(model=model, solver=opts["solver"], verbose=opts["verbose"])
     # Plot the results
     plot_operational_results(model=model, starting_hour=starting_day.date())
+    plot_operational_results_mpl(model=model, starting_hour=starting_day.date())
     plot_generation_results(model=model, starting_hour=starting_day.date())
     plot_storage_results(model=model, starting_hour=starting_day.date())
     plot_operational_results_generation_vs_consumption(model=model, starting_hour=starting_day.date())
