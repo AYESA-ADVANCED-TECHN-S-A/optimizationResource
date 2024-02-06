@@ -165,6 +165,7 @@ def plot_operational_results_generation_vs_consumption(model, starting_hour,
     Plot the timeseries from the table_of_operational_results.
     """
     consumption = model.table_of_operational_results['Consumption']
+    consumption_ev = disaggregate_hours(model.consumption_expr_ev, model.hours_per_timestep)
     hours_per_timestep = model.hours_per_timestep
     chart_df = pd.DataFrame()
 
@@ -233,6 +234,11 @@ def plot_operational_results_generation_vs_consumption(model, starting_hour,
                              line=dict(color='black')))
     fig.add_trace(go.Scatter(y=list(consumption_df["Consumption"]), mode="lines", name="Consumption",
                              line=dict(color='blue')))
+
+    if model.flags["ev"] is True:
+        consumption_df_add_ev["Consumption EV"] = consumption_ev
+        fig.add_trace(go.Scatter(y=list(consumption_df_add_ev["Consumption EV"]), mode="lines", name="Consumption with EV",
+                                 line=dict(color='red')))
 
     fig.update_layout(
         title=str(hours_per_timestep) + ' Hours per timestep',
