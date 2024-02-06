@@ -224,6 +224,7 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
                        data_folder=data_folder,
                        transportation_percentages_file=transportation_percentages_file,
                        number_of_vehicles_file=number_of_vehicles_file)
+
         model.consumption_expr_ev = model.consumption_expr  # todo auxiliar para graficas
     for flag, flag_bool in model.flags.items():
         if flag_bool is True:

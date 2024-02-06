@@ -125,11 +125,12 @@ def add_ev(model,
         expr=ev_model.ev_already_installed_fast_charge_power <= ev_model.ev_total_fast_charge_stations)
 
     # Addition to main model's consumption rule
-    model.consumption_expr = [
-        model.consumption_expr[t] + ev_model.ev_inhabitants_charging_percentage[t] * ev_model.ev_inhabitants_vehicles[t]
-        + ev_model.ev_urban_services_charging_percentage[t] * ev_model.ev_urban_services_vehicles[t]
-        + ev_model.ev_tourists_charging_percentage[t] * ev_model.ev_tourists_vehicles[t]
-        for t in model.timesteps_range]
+    # model.consumption_expr = [
+    #     model.consumption_expr[t] + ev_model.ev_inhabitants_charging_percentage[t] * ev_model.ev_inhabitants_vehicles[t]
+    #     + ev_model.ev_urban_services_charging_percentage[t] * ev_model.ev_urban_services_vehicles[t]
+    #     + ev_model.ev_tourists_charging_percentage[t] * ev_model.ev_tourists_vehicles[t]
+    #     for t in model.timesteps_range]
+
 
     # Objective function
     ev_model.obj = pyo.Objective(expr=ev_model.ev_slow_charge_installation_cost * (
@@ -142,6 +143,12 @@ def add_ev(model,
         ev_model.ev_active_fast_charge_stations), sense=pyo.minimize)
 
     ev_model, ev_results = solve_ev_model(model=ev_model, solver=ev_model.solver, verbose=ev_model.verbose)
+
+    model.consumption_expr = [
+            model.consumption_expr[t] + ev_model.ev_slow_charge_max_power * pyo.value(ev_model.ev_active_slow_charge_stations[t])
+            + ev_model.ev_fast_charge_max_power * pyo.value(ev_model.ev_active_fast_charge_stations[t])
+            for t in model.timesteps_range]
+
     get_ev_results(model=model, ev_model=ev_model)
     return model
 
