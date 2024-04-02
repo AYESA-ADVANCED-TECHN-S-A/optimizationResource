@@ -2,7 +2,7 @@
   "problem": "general_problem",
   "starting_day": "2019-01-01 00:00:00",
   "verbose": true,
-  "solver": "scip",
+  "solver": "cbc",
   "plot_input": false,
   "timesteps_number": 200,
   "hours_per_timestep": 3,

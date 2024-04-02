@@ -1,4 +1,5 @@
 import math
+import os
 
 import numpy as np
 import pyomo.environ as pyo
@@ -16,9 +17,11 @@ def solve_ev_model(model, solver='cplex', verbose=True):
     print('Running EV model...')
     if solver == 'cplex':
         pass
+
     opt = pyo.SolverFactory(solver)
     results = opt.solve(model, tee=verbose)
     print('EV optimisation finished!')
+
     if verbose is True:
         model.display()
 

@@ -1,24 +1,101 @@
+import datetime
+import json
+import os
+import sys
+from time import time
+
+import pandas as pd
+import pika
+import yaml
+
+from islander.util.config import get_opts_config
+from plot.optimization import plot_operational_results, plot_generation_results, \
+    plot_storage_results, plot_operational_results_generation_vs_consumption, plot_operational_results_mpl
 from sizing.optimization import get_model, solve_model
 from sizing.save import save_sizing_results_to_csv, \
     save_operational_results_to_csv, save_sizing_results_to_json, save_operational_results_to_json
-from plot.optimization import plot_operational_results, plot_generation_results, \
-    plot_storage_results, plot_operational_results_generation_vs_consumption, plot_operational_results_mpl
-import os
-import pandas as pd
-from time import time
-import datetime
-import json
 
-if __name__ == '__main__':
+
+def load_config(file_path):
+
+    with open(file_path, 'r') as file:
+        return yaml.safe_load(file)
+
+
+def rabbit_config(config):
+    credentials = pika.PlainCredentials(config['username'], config['password'])
+
+    parameters = pika.ConnectionParameters(
+        host=config['host'],
+        port=config['port'],
+        virtual_host=config['virtual_host'],
+        credentials=credentials)
+
+    return pika.BlockingConnection(parameters)
+
+
+def rabbit_declare_infraestructure(rabbit_listener_queue,rabbit_credentials):
+
+    queue = rabbit_listener_queue
+
+    connection = rabbit_config(rabbit_credentials)
+    channel = connection.channel()
+    channel.queue_declare(queue=queue)
+    channel.basic_consume(queue=queue, on_message_callback=callback)
+    return channel
+
+
+
+def callback(ch, method, properties, body):
+    print(" [x] Received %r" % body)
+
+    try:
+        # Marcar el mensaje como recibido
+        ch.basic_ack(delivery_tag=method.delivery_tag)
+
+        # Decodificar los bytes a una cadena
+        input_json = json.loads(body)
+        algorithm_input(input_json)
+
+    except Exception as e:
+
+        # Manejar cualquier excepción
+        print("Se produjo un error:", e)
+
+
+def main():
+
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    config_file_path = os.path.join(script_dir, 'config', 'config.yml')
+    config_data = load_config(config_file_path)
+
+    environment = sys.argv[1] if len(sys.argv) > 1 else 'prod'
+    credentials = config_data[environment]
+    queue = config_data['queue']
+
+    channel = rabbit_declare_infraestructure(queue,credentials)
+
+    # connection = connect_to_rabbit(credentials)
+    # channel = connection.channel()
+    # channel.queue_declare(queue=queue)
+    # channel.basic_consume(queue=queue, on_message_callback=callback)
+    print('Listener ready to receive messages!')
+    channel.start_consuming()
+
+
+def algorithm_input(rabbit_input):
     """
-    Entry point for the island (energy-hub) sizing optimization model. .csv files with input data are required.
-    A config file in .json format with all the specific is also required. 
-    Saves the sizing optimization results and operational results graphics in the specified path.
-    """
+        Entry point for the island (energy-hub) sizing optimization model. .csv files with input data are required.
+        A config file in .json format with all the specific is also required.
+        Saves the sizing optimization results and operational results graphics in the specified path.
+        """
     start = time()
-    # opts = get_opts_config(os.path.join('config', 'config_pyomo.ini'))
-    opts = open(os.path.join("config", 'config_pyomo.json'))
-    opts = json.load(opts)
+
+    # opts = open(os.path.join("config", 'config_pyomo.json'))
+    # opts = json.load(opts)
+
+    opts = rabbit_input
+
     starting_day = pd.to_datetime(opts["starting_day"])
     timesteps_number = opts["timesteps_number"]
     hours_per_timestep = opts["hours_per_timestep"]
@@ -86,3 +163,7 @@ if __name__ == '__main__':
     print('Variables of the model =', model.statistics.number_of_variables)
     print('Constraints of the model =', model.statistics.number_of_constraints)
     print('Objectives of the model =', model.statistics.number_of_objectives)
+
+
+if __name__ == '__main__':
+    main()

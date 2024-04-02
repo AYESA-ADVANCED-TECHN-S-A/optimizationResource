@@ -1,0 +1,16 @@
+queue: hello
+
+
+prod:
+  host: rabbit-prod.gridpilot.com
+  port: 5672
+  username: guest
+  password: w):PPK3}3D"}s6WJ
+  virtual_host: /
+
+demo:
+  host: rabbitmq.aws-demo.gridpilot.com
+  port: 5672
+  username: guest
+  password: KMcV5C^(aR.me",{
+  virtual_host: /
