@@ -17,7 +17,7 @@ if __name__ == '__main__':
     """
     start = time()
     # opts = get_opts_config(os.path.join('config', 'config_pyomo.ini'))
-    opts = open(os.path.join('config', 'config_pyomo.json'))
+    opts = open(os.path.join("/islander/optimization/pyomo/config", 'config.json'))
     opts = json.load(opts)
     starting_day = pd.to_datetime(opts["starting_day"])
     timesteps_number = opts["timesteps_number"]
