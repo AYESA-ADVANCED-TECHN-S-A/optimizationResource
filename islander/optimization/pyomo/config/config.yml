@@ -1,16 +1,34 @@
-queue: hello
+queue: ntff.optResAlg.input
+result_exchange: ntff.optResAlg.response
+result_queue: ntff.optResAlg.response#energyresourceoptimization
 
 
 prod:
-  host: rabbit-prod.gridpilot.com
-  port: 5672
-  username: guest
-  password: w):PPK3}3D"}s6WJ
-  virtual_host: /
+  rabbit:
+    host: rabbit-prod.gridpilot.com
+    port: 5672
+    username: guest
+    password: w):PPK3}3D"}s6WJ
+    virtual_host: /
 
 demo:
-  host: rabbitmq.aws-demo.gridpilot.com
-  port: 5672
-  username: guest
-  password: KMcV5C^(aR.me",{
-  virtual_host: /
+
+  redis:
+    host: redis.aws-demo.gridpilot.com
+    port: 6379
+    password: tjNMVydXVw728Nvq
+    hash: islander_hist_opt_algo
+
+  mongodb:
+    host: mongo.aws-demo.gridpilot.com
+    username: ntff
+    password: 9eHkMHfdcqk6gVaD
+    database: netfficient
+
+
+  rabbit:
+    host: rabbitmq.aws-demo.gridpilot.com
+    port: 5672
+    username: guest
+    password: KMcV5C^(aR.me",{
+    virtual_host: /

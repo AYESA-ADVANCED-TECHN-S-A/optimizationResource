@@ -6,9 +6,12 @@ from time import time
 
 import pandas as pd
 import pika
+import redis
 import yaml
+from pika.exchange_type import ExchangeType
+from pymongo import MongoClient
+import random
 
-from islander.util.config import get_opts_config
 from plot.optimization import plot_operational_results, plot_generation_results, \
     plot_storage_results, plot_operational_results_generation_vs_consumption, plot_operational_results_mpl
 from sizing.optimization import get_model, solve_model
@@ -17,36 +20,71 @@ from sizing.save import save_sizing_results_to_csv, \
 
 
 def load_config(file_path):
-
     with open(file_path, 'r') as file:
         return yaml.safe_load(file)
 
 
+def redis_config(config):
+    redis_client = redis.Redis(host=config['redis']['host'], port=config['redis']['port'],
+                                     password=config['redis']['password'])
+    return redis_client
+
+
+def mongodb_config(config):
+    mongo_client = MongoClient(host=config['mongodb']['host'], username=config['mongodb']['username'],
+                               password=config['mongodb']['password'], authSource=config['mongodb']['database'],
+                               authMechanism='SCRAM-SHA-256')
+
+    mongo_db = mongo_client[config['mongodb']['database']]
+
+    return mongo_db
+
+
 def rabbit_config(config):
-    credentials = pika.PlainCredentials(config['username'], config['password'])
+    credentials = pika.PlainCredentials(config['rabbit']['username'], config['rabbit']['password'])
 
     parameters = pika.ConnectionParameters(
-        host=config['host'],
-        port=config['port'],
-        virtual_host=config['virtual_host'],
+        host=config['rabbit']['host'],
+        port=config['rabbit']['port'],
+        virtual_host=config['rabbit']['virtual_host'],
         credentials=credentials)
 
     return pika.BlockingConnection(parameters)
 
 
-def rabbit_declare_infraestructure(rabbit_listener_queue,rabbit_credentials):
-
+def rabbit_declare_infraestructure(rabbit_listener_queue, rabbit_result_queue, rabbit_result_exchange,
+                                   rabbit_credentials, redis_db, mongo_db):
     queue = rabbit_listener_queue
 
     connection = rabbit_config(rabbit_credentials)
     channel = connection.channel()
     channel.queue_declare(queue=queue)
-    channel.basic_consume(queue=queue, on_message_callback=callback)
+    channel.queue_declare(queue=rabbit_result_queue)
+    channel.exchange_declare(exchange=rabbit_result_exchange, exchange_type=ExchangeType.fanout, durable=True)
+    channel.basic_consume(queue=queue,
+                          on_message_callback=lambda ch, method, properties, body: callback(ch, method, properties,
+                                                                                            body,
+                                                                                            rabbit_result_exchange,
+                                                                                            redis_db, mongo_db))
+
     return channel
 
 
+def save_to_redis_hash(redis_client, hash_name, exec_id, user_id, f_time):
 
-def callback(ch, method, properties, body):
+    redis_object = {
+        "exec_id": exec_id,
+        "user_id": user_id,
+        "f_time": f_time
+    }
+
+    redis_key = hash_name+':'+str(exec_id)+'_'+str(user_id)
+    redis_client.hset(redis_key, mapping=redis_object)
+
+
+
+
+def callback(ch, method, properties, body, exchange_name, redis_db, mongo_db):
     print(" [x] Received %r" % body)
 
     try:
@@ -55,7 +93,10 @@ def callback(ch, method, properties, body):
 
         # Decodificar los bytes a una cadena
         input_json = json.loads(body)
-        algorithm_input(input_json)
+        result = algorithm_input(input_json, redis_db, mongo_db)
+
+        # Publish result
+        publish_rabbit(ch, result, exchange_name)
 
     except Exception as e:
 
@@ -64,35 +105,50 @@ def callback(ch, method, properties, body):
 
 
 def main():
-
     script_dir = os.path.dirname(os.path.abspath(__file__))
     config_file_path = os.path.join(script_dir, 'config', 'config.yml')
     config_data = load_config(config_file_path)
 
     environment = sys.argv[1] if len(sys.argv) > 1 else 'prod'
-    credentials = config_data[environment]
+    infrastructure = config_data[environment]
+
+    redis_db = redis_config(infrastructure)
+    mongo_db = mongodb_config(infrastructure)
+
     queue = config_data['queue']
+    result_queue = config_data['result_queue']
+    result_exchange = config_data['result_exchange']
+    channel = rabbit_declare_infraestructure(queue, result_queue, result_exchange, infrastructure, redis_db, mongo_db)
 
-    channel = rabbit_declare_infraestructure(queue,credentials)
-
-    # connection = connect_to_rabbit(credentials)
-    # channel = connection.channel()
-    # channel.queue_declare(queue=queue)
-    # channel.basic_consume(queue=queue, on_message_callback=callback)
     print('Listener ready to receive messages!')
     channel.start_consuming()
 
 
-def algorithm_input(rabbit_input):
+def publish_rabbit(rabbit_channel, algorihtm_result, exchange, routing_key=''):
+    rabbit_channel.basic_publish(exchange=exchange,
+                                 routing_key=routing_key,
+                                 body='helo')
+
+    print(" [x] Sent to RabbitMQ!'")
+
+
+def algorithm_input(rabbit_input, redis_db, mongo_db):
     """
         Entry point for the island (energy-hub) sizing optimization model. .csv files with input data are required.
         A config file in .json format with all the specific is also required.
         Saves the sizing optimization results and operational results graphics in the specified path.
         """
+
     start = time()
 
     # opts = open(os.path.join("config", 'config_pyomo.json'))
     # opts = json.load(opts)
+
+    # Generar un número aleatorio de 6 cifras
+    algorithm_exec_id = random.randint(100000, 999999)
+    user_id = rabbit_input['userId']
+
+    save_to_redis_hash(redis_db, 'islander_hist_opt_algo',algorithm_exec_id,user_id,start)
 
     opts = rabbit_input
 
@@ -160,9 +216,11 @@ def algorithm_input(rabbit_input):
     print('Elapsed time', str(datetime.timedelta(seconds=elapsed_time)))
     print('Characteristics of the model')
     model.compute_statistics()
+    result = model
     print('Variables of the model =', model.statistics.number_of_variables)
     print('Constraints of the model =', model.statistics.number_of_constraints)
     print('Objectives of the model =', model.statistics.number_of_objectives)
+    return result,user_id,algorithm_exec_id
 
 
 if __name__ == '__main__':
