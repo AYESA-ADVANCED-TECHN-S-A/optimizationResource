@@ -1,16 +1,18 @@
 import datetime
 import json
 import os
+import random
 import sys
+from datetime import datetime, timedelta
 from time import time
 
 import pandas as pd
 import pika
+import pytz
 import redis
 import yaml
 from pika.exchange_type import ExchangeType
 from pymongo import MongoClient
-import random
 
 from plot.optimization import plot_operational_results, plot_generation_results, \
     plot_storage_results, plot_operational_results_generation_vs_consumption, plot_operational_results_mpl
@@ -26,8 +28,9 @@ def load_config(file_path):
 
 def redis_config(config):
     redis_client = redis.Redis(host=config['redis']['host'], port=config['redis']['port'],
-                                     password=config['redis']['password'])
-    return redis_client
+                               password=config['redis']['password'])
+
+    return redis_client, config['redis']['hash']
 
 
 def mongodb_config(config):
@@ -37,7 +40,7 @@ def mongodb_config(config):
 
     mongo_db = mongo_client[config['mongodb']['database']]
 
-    return mongo_db
+    return mongo_db, config['mongodb']['collection']
 
 
 def rabbit_config(config):
@@ -70,7 +73,22 @@ def rabbit_declare_infraestructure(rabbit_listener_queue, rabbit_result_queue, r
     return channel
 
 
-def save_to_redis_hash(redis_client, hash_name, exec_id, user_id, f_time):
+def save_to_mongo_collection(mongo_client, collection_name, exec_id, user_id):
+    f_time = datetime.now().astimezone(pytz.utc).isoformat()
+
+    mongo_object = {
+        "exec_id": exec_id,
+        "user_id": user_id,
+        "f_time": f_time
+    }
+
+    collection = mongo_client[collection_name]
+
+    collection.insert_one(mongo_object)
+
+
+def save_to_redis_hash(redis_client, hash_name, exec_id, user_id):
+    f_time = datetime.now().astimezone(pytz.utc).isoformat()
 
     redis_object = {
         "exec_id": exec_id,
@@ -78,14 +96,15 @@ def save_to_redis_hash(redis_client, hash_name, exec_id, user_id, f_time):
         "f_time": f_time
     }
 
-    redis_key = hash_name+':'+str(exec_id)+'_'+str(user_id)
+    redis_key = hash_name + ':' + str(exec_id) + '_' + str(user_id)
     redis_client.hset(redis_key, mapping=redis_object)
-
-
 
 
 def callback(ch, method, properties, body, exchange_name, redis_db, mongo_db):
     print(" [x] Received %r" % body)
+
+    # Generar un número aleatorio de 6 cifras
+    algorithm_exec_id = random.randint(100000, 999999)
 
     try:
         # Marcar el mensaje como recibido
@@ -93,7 +112,7 @@ def callback(ch, method, properties, body, exchange_name, redis_db, mongo_db):
 
         # Decodificar los bytes a una cadena
         input_json = json.loads(body)
-        result = algorithm_input(input_json, redis_db, mongo_db)
+        result = algorithm_input(input_json, redis_db, mongo_db, algorithm_exec_id)
 
         # Publish result
         publish_rabbit(ch, result, exchange_name)
@@ -101,7 +120,7 @@ def callback(ch, method, properties, body, exchange_name, redis_db, mongo_db):
     except Exception as e:
 
         # Manejar cualquier excepción
-        print("Se produjo un error:", e)
+        print(f"Se produjo un error: {e}, Algorithm Execution ID: {algorithm_exec_id}")
 
 
 def main():
@@ -125,14 +144,23 @@ def main():
 
 
 def publish_rabbit(rabbit_channel, algorihtm_result, exchange, routing_key=''):
+    message = {
+        "sequenceNumber": algorihtm_result[2],
+        "userId": algorihtm_result[1],
+        "executionParams": algorihtm_result[0]
+    }
+
+    # Convertir el objeto a formato JSON
+    message_json = json.dumps(message)
+
     rabbit_channel.basic_publish(exchange=exchange,
                                  routing_key=routing_key,
-                                 body='helo')
+                                 body=message_json)
 
     print(" [x] Sent to RabbitMQ!'")
 
 
-def algorithm_input(rabbit_input, redis_db, mongo_db):
+def algorithm_input(rabbit_input, redis_db, mongo_db, algorithm_exec_id):
     """
         Entry point for the island (energy-hub) sizing optimization model. .csv files with input data are required.
         A config file in .json format with all the specific is also required.
@@ -144,11 +172,13 @@ def algorithm_input(rabbit_input, redis_db, mongo_db):
     # opts = open(os.path.join("config", 'config_pyomo.json'))
     # opts = json.load(opts)
 
-    # Generar un número aleatorio de 6 cifras
-    algorithm_exec_id = random.randint(100000, 999999)
     user_id = rabbit_input['userId']
 
-    save_to_redis_hash(redis_db, 'islander_hist_opt_algo',algorithm_exec_id,user_id,start)
+    #redis[0]-> python redis db client redis[1]-> redis hash name
+    save_to_redis_hash(redis_db[0], redis_db[1], algorithm_exec_id, user_id)
+
+    # mongo_db[0]-> python mongo_db db client mongo_db[1]-> mongo_db collection name
+    save_to_mongo_collection(mongo_db[0], mongo_db[1], algorithm_exec_id, user_id)
 
     opts = rabbit_input
 
@@ -203,8 +233,8 @@ def algorithm_input(rabbit_input, redis_db, mongo_db):
     # Save the sizing solution
     save_sizing_results_to_csv(model=model,
                                starting_day=starting_day)
-    save_sizing_results_to_json(model=model,
-                                starting_day=starting_day)
+    result = save_sizing_results_to_json(model=model,
+                                         starting_day=starting_day)
     # Save the operational solution
     save_operational_results_to_csv(model=model,
                                     starting_day=starting_day)
@@ -213,14 +243,13 @@ def algorithm_input(rabbit_input, redis_db, mongo_db):
     end = time()
 
     elapsed_time = int(end - start)  # Seconds
-    print('Elapsed time', str(datetime.timedelta(seconds=elapsed_time)))
+    print('Elapsed time', str(timedelta(seconds=elapsed_time)))
     print('Characteristics of the model')
     model.compute_statistics()
-    result = model
     print('Variables of the model =', model.statistics.number_of_variables)
     print('Constraints of the model =', model.statistics.number_of_constraints)
     print('Objectives of the model =', model.statistics.number_of_objectives)
-    return result,user_id,algorithm_exec_id
+    return result, user_id, algorithm_exec_id
 
 
 if __name__ == '__main__':

@@ -215,6 +215,8 @@ def save_sizing_results_to_json(model, starting_day=pd.to_datetime('2019-01-01')
     with open(os.path.abspath(os.path.join(folder, filename)), 'w') as outfile:
         json.dump(model.table_of_sizing_results, outfile, ensure_ascii=False, indent=4)
 
+    return model.table_of_sizing_results
+
 
 def save_operational_results_to_json(model, starting_day=pd.to_datetime('2019-01-01'),
                                      folder=os.path.join('optimization_results',
@@ -227,3 +229,4 @@ def save_operational_results_to_json(model, starting_day=pd.to_datetime('2019-01
         model.timesteps_number) + '.json'
     with open(os.path.abspath(os.path.join(folder, filename)), 'w') as outfile:
         json.dump(model.table_of_operational_results, outfile, ensure_ascii=False)
+
