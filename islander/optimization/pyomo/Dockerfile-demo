@@ -25,14 +25,15 @@ ENV PATH=$CONDA_DIR/bin:$PATH
 #RUN pip install -r ./pyomo/requirements.txt
 
 #Ver ruta actual
-RUN pwd
+#RUN pwd
 #Ver carpetas 1
-RUN ls -l
+#RUN ls -l
 #Ver carpetas 2
-RUN ls -l ./pyomo
+#RUN ls -l ./pyomo
 
 # Intall libraries
-RUN pip install -r ./pyomo/requirements.txt
+#RUN pip install -r ./pyomo/requirements.txt
+RUN pip install -r ./pyomo/islander/optimization/pyomo/requirements.txt
 RUN conda install -c conda-forge scip
 
 
