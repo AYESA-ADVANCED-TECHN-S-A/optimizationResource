@@ -1,4 +1,4 @@
-echo " --> Starting running kpi_module"
+echo " --> Starting running optimization-islander"
 
 ENVIRONMENT= # e.g demo or prod
 IMAGE_NAME=  # e.g superpv (Will be uploaded as superpv:last-demo)

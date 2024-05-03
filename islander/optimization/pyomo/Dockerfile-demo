@@ -22,7 +22,15 @@ RUN wget --quiet https://repo.anaconda.com/miniconda/Miniconda3-py310_24.3.0-0-L
 ENV PATH=$CONDA_DIR/bin:$PATH
 
 # Intall libraries
-RUN pip install -r ./pyomo/requirements.txt
+#RUN pip install -r ./pyomo/requirements.txt
+
+#Ver ruta actual
+RUN pwd
+#Ver carpetas
+RUN ls -l
+
+#RUN pip install -r ./pyomo/requirements.txt
+RUN pip install -r ./requirements.txt
 RUN conda install -c conda-forge scip
 
 
