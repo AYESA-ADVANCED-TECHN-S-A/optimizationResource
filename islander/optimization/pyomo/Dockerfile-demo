@@ -38,6 +38,6 @@ RUN conda install -c conda-forge scip
 
 
 RUN mkdir -p ./pyomo/var/log/pyomo
-WORKDIR /usr/src/app/pyomo
+WORKDIR /usr/src/app/pyomo/islander/optimization/pyomo
 
 ENTRYPOINT ["python3", "-u", "run-opt.py"]
