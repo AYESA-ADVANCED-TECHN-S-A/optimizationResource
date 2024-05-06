@@ -1,0 +1,9 @@
+FROM 746237395184.dkr.ecr.eu-central-1.amazonaws.com/optimization-islander-base:latest-demo
+
+WORKDIR /usr/src/app/
+COPY ./ ./pyomo
+
+RUN mkdir -p ./pyomo/var/log/pyomo
+WORKDIR /usr/src/app/pyomo/islander/optimization/pyomo
+
+ENTRYPOINT ["python3", "-u", "run-opt.py"]
