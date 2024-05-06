@@ -24,16 +24,16 @@ done
 
 cd $WORKDIR_PATH
 
+aws_login=$(/home/scripts/aws ecr get-login --no-include-email 2>&1)
+echo "AMAZON logging " $aws_login
+eval $aws_login
+
 AWS_REPOSITORY="746237395184.dkr.ecr.eu-central-1.amazonaws.com/"$IMAGE_NAME":latest-"$ENVIRONMENT
 
 echo "Build docker"
 docker build  -t $AWS_REPOSITORY -f ./$DOCKERFILE_PATH .
 #docker build -t kpis_acciona:latest -f ./../kpi_calculation/Dockerfile-demo ./../
 
-
-aws_login=$(/home/scripts/aws ecr get-login --no-include-email 2>&1)
-echo "AMAZON logging " $aws_login
-eval $aws_login
 
 echo "docker tag"
 docker tag 746237395184.dkr.ecr.eu-central-1.amazonaws.com/$IMAGE_NAME:latest-$ENVIRONMENT 746237395184.dkr.ecr.eu-central-1.amazonaws.com/$IMAGE_NAME:latest-$ENVIRONMENT
