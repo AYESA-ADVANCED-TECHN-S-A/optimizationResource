@@ -1,11 +1,7 @@
 FROM python:3.10-bullseye
 
 WORKDIR /usr/src/app/
-
-RUN pwd
-RUN ls
-
-COPY ./requirements.txt ./pyomo
+COPY ./ ./pyomo
 
 # Install base utilities
 RUN apt-get update \
@@ -25,5 +21,5 @@ ENV PATH=$CONDA_DIR/bin:$PATH
 
 
 # Intall libraries
-RUN pip install -r ./pyomo/requirements.txt
+RUN pip install -r ./pyomo/islander/optimization/pyomo/requirements.txt
 RUN conda install -c conda-forge scip
