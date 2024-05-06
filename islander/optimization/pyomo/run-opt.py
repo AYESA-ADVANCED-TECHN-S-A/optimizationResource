@@ -11,7 +11,7 @@ import pytz
 import redis
 import yaml
 from pika.exchange_type import ExchangeType
-#from pymongo import MongoClient
+from pymongo import MongoClient
 
 import base64
 import json
