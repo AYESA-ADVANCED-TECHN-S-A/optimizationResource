@@ -31,10 +31,10 @@ echo "Delete local container"
 docker rm -f $CONTAINER_ID
 echo "OK"
 
-echo "Delete local image"
-IMAGE_ID="$(docker images |grep $IMAGE_NAME |grep latest-$ENVIRONMENT | awk '{print $3}')"
-docker rmi -f  $IMAGE_ID
-echo "OK"
+#echo "Delete local image"
+#IMAGE_ID="$(docker images |grep $IMAGE_NAME |grep latest-$ENVIRONMENT | awk '{print $3}')"
+#docker rmi -f  $IMAGE_ID
+#echo "OK"
 
 echo "Docker pull new image"
 eval docker login -u AWS -p $aws_login_password  https://746237395184.dkr.ecr.eu-central-1.amazonaws.com
