@@ -1,22 +1,9 @@
-queue: ntff.optResAlg.input
+queue: ntff.optResAlg.start#energyresourceoptimization
 result_exchange: ntff.optResAlg.response
 result_queue: ntff.optResAlg.response#energyresourceoptimization
 
 
 prod:
-
-  redis:
-    host: redis-prod.gridpilot.com
-    port: 6379
-    password: tjNMVydXVw728Nvq
-    hash: is_hist_opt_algo_exec
-
-  mongodb:
-    host: mongo-prod.gridpilot.com
-    username: userGridPilot
-    password: WR3R2Lh5xnFQRNzX
-    database: gridpilot
-    collection: is_hist_opt_algo_exec
 
   rabbit:
     host: rabbit-prod.gridpilot.com
@@ -26,20 +13,6 @@ prod:
     virtual_host: /
 
 demo:
-
-  redis:
-    host: redis.aws-demo.gridpilot.com
-    port: 6379
-    password: tjNMVydXVw728Nvq
-    hash: is_hist_opt_algo_exec
-
-  mongodb:
-    host: mongo.aws-demo.gridpilot.com
-    username: ntff
-    password: 9eHkMHfdcqk6gVaD
-    database: netfficient
-    collection: is_hist_opt_algo_exec
-
 
   rabbit:
     host: rabbitmq.aws-demo.gridpilot.com

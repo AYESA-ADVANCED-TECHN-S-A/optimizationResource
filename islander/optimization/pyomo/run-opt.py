@@ -1,5 +1,4 @@
 import datetime
-import json
 import os
 import random
 import sys
@@ -14,6 +13,11 @@ import yaml
 from pika.exchange_type import ExchangeType
 from pymongo import MongoClient
 
+import base64
+import json
+import csv
+from io import StringIO
+
 from plot.optimization import plot_operational_results, plot_generation_results, \
     plot_storage_results, plot_operational_results_generation_vs_consumption, plot_operational_results_mpl
 from sizing.optimization import get_model, solve_model
@@ -26,21 +30,6 @@ def load_config(file_path):
         return yaml.safe_load(file)
 
 
-def redis_config(config):
-    redis_client = redis.Redis(host=config['redis']['host'], port=config['redis']['port'],
-                               password=config['redis']['password'])
-
-    return redis_client, config['redis']['hash']
-
-
-def mongodb_config(config):
-    mongo_client = MongoClient(host=config['mongodb']['host'], username=config['mongodb']['username'],
-                               password=config['mongodb']['password'], authSource=config['mongodb']['database'],
-                               authMechanism='SCRAM-SHA-256')
-
-    mongo_db = mongo_client[config['mongodb']['database']]
-
-    return mongo_db, config['mongodb']['collection']
 
 
 def rabbit_config(config):
@@ -56,63 +45,64 @@ def rabbit_config(config):
 
 
 def rabbit_declare_infraestructure(rabbit_listener_queue, rabbit_result_queue, rabbit_result_exchange,
-                                   rabbit_credentials, redis_db, mongo_db):
+                                   rabbit_credentials):
     queue = rabbit_listener_queue
 
     connection = rabbit_config(rabbit_credentials)
     channel = connection.channel()
-    channel.queue_declare(queue=queue)
-    channel.queue_declare(queue=rabbit_result_queue)
+    channel.queue_declare(queue=queue, durable=True)
+    channel.queue_declare(queue=rabbit_result_queue, durable=True)
     channel.exchange_declare(exchange=rabbit_result_exchange, exchange_type=ExchangeType.fanout, durable=True)
     channel.basic_consume(queue=queue,
                           on_message_callback=lambda ch, method, properties, body: callback(ch, method, properties,
                                                                                             body,
-                                                                                            rabbit_result_exchange,
-                                                                                            redis_db, mongo_db))
+                                                                                            rabbit_result_exchange))
 
     return channel
 
 
-def save_to_mongo_collection(mongo_client, collection_name, exec_id, user_id):
-    f_time = datetime.now().astimezone(pytz.utc).isoformat()
 
-    mongo_object = {
-        "exec_id": exec_id,
-        "user_id": user_id,
-        "f_time": f_time
-    }
+def load_wind(folder='data', file='wind_50_hour.csv'):
+    df = pd.read_csv(os.path.join(folder, file),
+                     sep=';', index_col='date', parse_dates=True)
+    return df['wind']
 
-    collection = mongo_client[collection_name]
-
-    collection.insert_one(mongo_object)
-
-
-def save_to_redis_hash(redis_client, hash_name, exec_id, user_id):
-    f_time = datetime.now().astimezone(pytz.utc).isoformat()
-
-    redis_object = {
-        "exec_id": exec_id,
-        "user_id": user_id,
-        "f_time": f_time
-    }
-
-    redis_key = hash_name + ':' + str(exec_id) + '_' + str(user_id)
-    redis_client.hset(redis_key, mapping=redis_object)
+def decode_CSV_content_base_64(content_base64:str):
+    if content_base64 is not None:
+        content_bytes = base64.b64decode(content_base64)
+        content_str = content_bytes.decode('utf-8')
+        return StringIO(content_str)
 
 
-def callback(ch, method, properties, body, exchange_name, redis_db, mongo_db):
+
+
+def callback(ch, method, properties, body, exchange_name):
     print(" [x] Received %r" % body)
 
-    # Generar un número aleatorio de 6 cifras
-    algorithm_exec_id = random.randint(100000, 999999)
+    input_json = json.loads(body)
+    algorithm_exec_id = input_json["sequenceNumber"]
+    # data = json.loads(input_json['executionParams'])
+
+    # tr = load_wind()
+    #
+    #
+    # # Decodifica el contenido base64 del campo 'wind_file'
+    # wind_content_base64 = data['wind_file']
+    # wind_content_bytes = base64.b64decode(wind_content_base64)
+    # wind_content_str = wind_content_bytes.decode('utf-8')
+    # ju = pd.read_csv(StringIO(wind_content_str),
+    #             sep=';', index_col='date', parse_dates=True)
+    #
+    # ju['wind']
+    # Parsea el contenido CSV
+
 
     try:
         # Marcar el mensaje como recibido
         ch.basic_ack(delivery_tag=method.delivery_tag)
 
-        # Decodificar los bytes a una cadena
-        input_json = json.loads(body)
-        result = algorithm_input(input_json, redis_db, mongo_db, algorithm_exec_id)
+
+        result = algorithm_input(input_json, algorithm_exec_id)
 
         # Publish result
         publish_rabbit(ch, result, exchange_name)
@@ -131,13 +121,10 @@ def main():
     environment = sys.argv[1] if len(sys.argv) > 1 else 'prod'
     infrastructure = config_data[environment]
 
-    redis_db = redis_config(infrastructure)
-    mongo_db = mongodb_config(infrastructure)
-
     queue = config_data['queue']
     result_queue = config_data['result_queue']
     result_exchange = config_data['result_exchange']
-    channel = rabbit_declare_infraestructure(queue, result_queue, result_exchange, infrastructure, redis_db, mongo_db)
+    channel = rabbit_declare_infraestructure(queue, result_queue, result_exchange, infrastructure)
 
     print('Listener ready to receive messages!')
     channel.start_consuming()
@@ -160,7 +147,7 @@ def publish_rabbit(rabbit_channel, algorihtm_result, exchange, routing_key=''):
     print(" [x] Sent to RabbitMQ!'")
 
 
-def algorithm_input(rabbit_input, redis_db, mongo_db, algorithm_exec_id):
+def algorithm_input(rabbit_input, algorithm_exec_id):
     """
         Entry point for the island (energy-hub) sizing optimization model. .csv files with input data are required.
         A config file in .json format with all the specific is also required.
@@ -174,13 +161,8 @@ def algorithm_input(rabbit_input, redis_db, mongo_db, algorithm_exec_id):
 
     user_id = rabbit_input['userId']
 
-    #redis[0]-> python redis db client redis[1]-> redis hash name
-    save_to_redis_hash(redis_db[0], redis_db[1], algorithm_exec_id, user_id)
-
-    # mongo_db[0]-> python mongo_db db client mongo_db[1]-> mongo_db collection name
-    save_to_mongo_collection(mongo_db[0], mongo_db[1], algorithm_exec_id, user_id)
-
-    opts = rabbit_input
+    opts = json.loads(rabbit_input['executionParams'])
+    # opts = rabbit_input
 
     starting_day = pd.to_datetime(opts["starting_day"])
     timesteps_number = opts["timesteps_number"]
@@ -215,11 +197,12 @@ def algorithm_input(rabbit_input, redis_db, mongo_db, algorithm_exec_id):
                       ev_flag=opts['ev_flag'],
                       ev_parameters=opts['ev_parameters'],
                       data_folder=opts["data_folder"],
-                      consumption_file=opts["consumption_file"],
-                      wind_file=opts["wind_file"],
-                      irradiance_file=opts["irradiance_file"],
-                      panel_temperature_file=opts["panel_temperature_file"],
-                      transportation_percentages_file=opts['transportation_percentages_file']
+                      consumption_file=decode_CSV_content_base_64(opts["consumption_file"]),
+                      wind_file=decode_CSV_content_base_64(opts["wind_file"]),
+                      irradiance_file=decode_CSV_content_base_64(opts["irradiance_file"]),
+                      panel_temperature_file=decode_CSV_content_base_64(opts["panel_temperature_file"]),
+                      transportation_percentages_file=decode_CSV_content_base_64(opts['transportation_percentages_file']),
+                      number_of_vehicles_file=decode_CSV_content_base_64(opts['number_of_vehicles_file'])
                       )
     # Solve the model and obtain  the results
     model, results = solve_model(model=model, solver=opts["solver"], verbose=opts["verbose"])

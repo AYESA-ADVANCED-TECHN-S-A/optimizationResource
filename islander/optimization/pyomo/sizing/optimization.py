@@ -172,11 +172,10 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
     model.population_density = population_density
     data_dict = load_data(starting_day=starting_day,
                           hours=timesteps_number * hours_per_timestep,
-                          data_folder=data_folder,
-                          consumption_file=consumption_file,
-                          wind_file=wind_file,
-                          irradiance_file=irradiance_file,
-                          panel_temperature_file=panel_temperature_file)
+                          consumption_content=consumption_file,
+                          wind_content=wind_file,
+                          irradiance_content=irradiance_file,
+                          panel_content=panel_temperature_file)
     model.wind_speed = data_dict['wind_speed']
     model.irradiance = data_dict['irradiance']
     model.temperature = data_dict['temperature']
