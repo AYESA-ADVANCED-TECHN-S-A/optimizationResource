@@ -7,16 +7,13 @@ from time import time
 
 import pandas as pd
 import pika
-import pytz
-import redis
 import yaml
 from pika.exchange_type import ExchangeType
-from pymongo import MongoClient
 
 import base64
 import json
-import csv
 from io import StringIO
+
 
 from plot.optimization import plot_operational_results, plot_generation_results, \
     plot_storage_results, plot_operational_results_generation_vs_consumption, plot_operational_results_mpl
@@ -28,8 +25,6 @@ from sizing.save import save_sizing_results_to_csv, \
 def load_config(file_path):
     with open(file_path, 'r') as file:
         return yaml.safe_load(file)
-
-
 
 
 def rabbit_config(config):
@@ -61,19 +56,11 @@ def rabbit_declare_infraestructure(rabbit_listener_queue, rabbit_result_queue, r
     return channel
 
 
-
-def load_wind(folder='data', file='wind_50_hour.csv'):
-    df = pd.read_csv(os.path.join(folder, file),
-                     sep=';', index_col='date', parse_dates=True)
-    return df['wind']
-
-def decode_CSV_content_base_64(content_base64:str):
+def decode_CSV_content_base_64(content_base64: str):
     if content_base64 is not None:
         content_bytes = base64.b64decode(content_base64)
         content_str = content_bytes.decode('utf-8')
         return StringIO(content_str)
-
-
 
 
 def callback(ch, method, properties, body, exchange_name):
@@ -81,26 +68,10 @@ def callback(ch, method, properties, body, exchange_name):
 
     input_json = json.loads(body)
     algorithm_exec_id = input_json["sequenceNumber"]
-    # data = json.loads(input_json['executionParams'])
-
-    # tr = load_wind()
-    #
-    #
-    # # Decodifica el contenido base64 del campo 'wind_file'
-    # wind_content_base64 = data['wind_file']
-    # wind_content_bytes = base64.b64decode(wind_content_base64)
-    # wind_content_str = wind_content_bytes.decode('utf-8')
-    # ju = pd.read_csv(StringIO(wind_content_str),
-    #             sep=';', index_col='date', parse_dates=True)
-    #
-    # ju['wind']
-    # Parsea el contenido CSV
-
 
     try:
         # Marcar el mensaje como recibido
         ch.basic_ack(delivery_tag=method.delivery_tag)
-
 
         result = algorithm_input(input_json, algorithm_exec_id)
 
@@ -133,8 +104,7 @@ def main():
 def publish_rabbit(rabbit_channel, algorihtm_result, exchange, routing_key=''):
     message = {
         "sequenceNumber": algorihtm_result[2],
-        "userId": algorihtm_result[1],
-        "executionParams": algorihtm_result[0]
+        "response": algorihtm_result[0]
     }
 
     # Convertir el objeto a formato JSON
@@ -145,6 +115,12 @@ def publish_rabbit(rabbit_channel, algorihtm_result, exchange, routing_key=''):
                                  body=message_json)
 
     print(" [x] Sent to RabbitMQ!'")
+
+
+def csv_to_dataframe(csv_content):
+    df = pd.read_csv(csv_content,
+                     sep=';', index_col='date', parse_dates=True)
+    return df
 
 
 def algorithm_input(rabbit_input, algorithm_exec_id):
@@ -164,14 +140,16 @@ def algorithm_input(rabbit_input, algorithm_exec_id):
     opts = json.loads(rabbit_input['executionParams'])
     # opts = rabbit_input
 
-    starting_day = pd.to_datetime(opts["starting_day"])
+    weather_df = csv_to_dataframe(decode_CSV_content_base_64(opts['csv_weather']))
+    ev_df = csv_to_dataframe(decode_CSV_content_base_64(opts['csv_ev']))
+
+    starting_day = weather_df.index[0]
     timesteps_number = opts["timesteps_number"]
     hours_per_timestep = opts["hours_per_timestep"]
     # Because now it is working up to one year
     timesteps_number = min(timesteps_number, 365 * 24 // hours_per_timestep)
     # Get the model
-    model = get_model(starting_day=starting_day,
-                      timesteps_number=timesteps_number,
+    model = get_model(timesteps_number=timesteps_number,
                       hours_per_timestep=hours_per_timestep,
                       population_density=opts["population_density"],
                       plot_input=opts["plot_input"],
@@ -196,14 +174,9 @@ def algorithm_input(rabbit_input, algorithm_exec_id):
                       new_interconnection_parameters=opts["new_interconnection_parameters"],
                       ev_flag=opts['ev_flag'],
                       ev_parameters=opts['ev_parameters'],
-                      data_folder=opts["data_folder"],
-                      consumption_file=decode_CSV_content_base_64(opts["consumption_file"]),
-                      wind_file=decode_CSV_content_base_64(opts["wind_file"]),
-                      irradiance_file=decode_CSV_content_base_64(opts["irradiance_file"]),
-                      panel_temperature_file=decode_CSV_content_base_64(opts["panel_temperature_file"]),
-                      transportation_percentages_file=decode_CSV_content_base_64(opts['transportation_percentages_file']),
-                      number_of_vehicles_file=decode_CSV_content_base_64(opts['number_of_vehicles_file'])
-                      )
+                      weather_df=weather_df,
+                      ev_df=ev_df)
+
     # Solve the model and obtain  the results
     model, results = solve_model(model=model, solver=opts["solver"], verbose=opts["verbose"])
     # Plot the results

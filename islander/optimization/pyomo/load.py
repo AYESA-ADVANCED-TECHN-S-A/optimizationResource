@@ -5,17 +5,14 @@ import pandas as pd
 
 def load_data(starting_day,
               hours: int,
-              consumption_content,
-              wind_content,
-              irradiance_content,
-              panel_content,
+              dataframe
               ):
     """Load data and filter by starting day and number of hours. Timestep time is expected to be hours multiples"""
 
-    consumption = load_consumption(consumption_content).loc[starting_day:].values[:hours]
-    wind_speed = load_wind(wind_content).loc[starting_day:].values[:hours]
-    irradiance = load_irradiance(irradiance_content).loc[starting_day:].values[:hours]
-    temperature = load_temperature(panel_content).loc[starting_day:].values[:hours]
+    consumption = load_consumption(dataframe).loc[starting_day:].values[:hours]
+    wind_speed = load_wind(dataframe).loc[starting_day:].values[:hours]
+    irradiance = load_irradiance(dataframe).loc[starting_day:].values[:hours]
+    temperature = load_temperature(dataframe).loc[starting_day:].values[:hours]
 
     return {'consumption': consumption,
             'wind_speed': wind_speed,
@@ -50,12 +47,10 @@ def load_scheduling_data(starting_day,
 
 def load_ev_data(starting_day,
                  hours: int,
-                 data_folder='data',
-                 transportation_percentages_file='transportation_percentages.csv',
-                 number_of_vehicles_file='number_of_vehicles.csv'):
+                 dataframe):
     """Load EV data and filter by starting day and number of hours. Timestep time is expected to be hours multiples"""
 
-    transportation_percentages = load_transportation_demand(content_transportation_demand=transportation_percentages_file)
+    transportation_percentages = load_transportation_demand(dataframe)
 
     driving_percentage = transportation_percentages['driving_percentage'].loc[starting_day:].values[:hours]
     inhabitants_charging_percentage = transportation_percentages['inhabitants_charging_percentage'].loc[
@@ -68,7 +63,7 @@ def load_ev_data(starting_day,
                                    :hours]
     tourists_parked_percentage = 1 - (driving_percentage + tourists_charging_percentage)
 
-    number_of_vehicles = load_number_of_vehicles(content_vehicles=number_of_vehicles_file)
+    number_of_vehicles = load_number_of_vehicles(dataframe)
     inhabitants_vehicles = number_of_vehicles[0].loc[starting_day:].values[:hours]
     tourists_vehicles = number_of_vehicles[1].loc[starting_day:].values[:hours]
     urban_services_vehicles = number_of_vehicles[2].loc[starting_day:].values[:hours]
@@ -122,40 +117,29 @@ def disaggregate_hours(array, hours_per_timestep):
     return array.tolist()
 
 
-def load_wind(wind_content):
-    df = pd.read_csv(wind_content,
-                     sep=';', index_col='date', parse_dates=True)
+def load_wind(df):
     return df['wind']
 
 
-def load_consumption(content_consumption):
-    df = pd.read_csv(content_consumption,
-                     sep=';', index_col='date', parse_dates=True)
+def load_consumption(df):
     return df['cons']
 
 
-def load_energy_cost(content_energy_cost):
-    df = pd.read_csv(content_energy_cost,
-                     sep=';', index_col='date', parse_dates=True)
+def load_energy_cost(df):
     return df['cost']
 
 
-def load_temperature(content_temperature):
-    df = pd.read_csv(content_temperature,
-                     sep=';', index_col='date', parse_dates=True)
+def load_temperature(df):
     return df['temperature']
 
 
-def load_irradiance(content_irradiance):
-    df = pd.read_csv(content_irradiance,
-                     sep=';', index_col='date', parse_dates=True)
+def load_irradiance(df):
     return df['irradiance']
 
 
-def load_transportation_demand(content_transportation_demand, avg_charging_power=11.0,
+def load_transportation_demand(df, avg_charging_power=11.0,
                                consumption_file='consumption_hour.csv', ):
-    df = pd.read_csv(content_transportation_demand,
-                     sep=';', index_col='date', parse_dates=True)
+
     if 'inhabitants_charging_percentage' in df.columns:
         return df
     else:
@@ -172,9 +156,7 @@ def load_transportation_demand(content_transportation_demand, avg_charging_power
     return df
 
 
-def load_number_of_vehicles(content_vehicles):
-    df = pd.read_csv(content_vehicles,
-                     sep=';', index_col='date', parse_dates=True)
+def load_number_of_vehicles(df):
     return df['inhabitants_vehicles'], df['tourists_vehicles'], df['urban_services_vehicles']
 
 
