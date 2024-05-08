@@ -31,10 +31,10 @@ echo "Delete local container"
 docker rm -f $CONTAINER_ID
 echo "OK"
 
-echo "Delete local image"
-IMAGE_ID="$(docker images |grep $IMAGE_NAME |grep latest-$ENVIRONMENT | awk '{print $3}')"
-docker rmi -f  $IMAGE_ID
-echo "OK"
+#echo "Delete local image"
+#IMAGE_ID="$(docker images |grep $IMAGE_NAME |grep latest-$ENVIRONMENT | awk '{print $3}')"
+#docker rmi -f  $IMAGE_ID
+#echo "OK"
 
 echo "Docker pull new image"
 eval docker login -u AWS -p $aws_login_password  https://746237395184.dkr.ecr.eu-central-1.amazonaws.com
@@ -42,6 +42,8 @@ docker pull 746237395184.dkr.ecr.eu-central-1.amazonaws.com/$IMAGE_NAME:latest-$
 echo "Finished Pulling image " $(docker images |grep $IMAGE_NAME |grep latest-$ENVIRONMENT)
 IMAGE_ID_NEW="$(docker images |grep $IMAGE_NAME |grep latest-$ENVIRONMENT | awk '{print $3}')"
 
+echo "Delete local images without tag"
+docker rmi $(docker images -f 'dangling=true' -q)
 
 echo "Docker run new container"
 docker run -d --add-host rabbitmq.aws-demo.gridpilot.com:18.156.22.196 --name $CONTAINER_NAME --log-driver json-file --log-opt max-size=1g $IMAGE_ID_NEW
