@@ -140,14 +140,16 @@ def algorithm_input(rabbit_input, algorithm_exec_id):
     opts = json.loads(rabbit_input['executionParams'])
     # opts = rabbit_input
 
-    weather_df = csv_to_dataframe(decode_CSV_content_base_64(opts['csv_weather']))
-    ev_df = csv_to_dataframe(decode_CSV_content_base_64(opts['csv_ev']))
+    data_df = csv_to_dataframe(decode_CSV_content_base_64(opts['data_csv']))
 
-    starting_day = weather_df.index[0]
-    timesteps_number = opts["timesteps_number"]
+    starting_day = data_df.index[0]
+
+    timesteps_number = opts['timesteps_number']
     hours_per_timestep = opts["hours_per_timestep"]
+
     # Because now it is working up to one year
-    timesteps_number = min(timesteps_number, 365 * 24 // hours_per_timestep)
+    timesteps_number = min(timesteps_number, data_df.shape[0] // hours_per_timestep)
+
     # Get the model
     model = get_model(timesteps_number=timesteps_number,
                       hours_per_timestep=hours_per_timestep,
@@ -174,8 +176,8 @@ def algorithm_input(rabbit_input, algorithm_exec_id):
                       new_interconnection_parameters=opts["new_interconnection_parameters"],
                       ev_flag=opts['ev_flag'],
                       ev_parameters=opts['ev_parameters'],
-                      weather_df=weather_df,
-                      ev_df=ev_df)
+                      data_df=data_df
+                      )
 
     # Solve the model and obtain  the results
     model, results = solve_model(model=model, solver=opts["solver"], verbose=opts["verbose"])
