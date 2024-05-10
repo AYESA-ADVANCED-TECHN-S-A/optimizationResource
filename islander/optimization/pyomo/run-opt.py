@@ -140,7 +140,7 @@ def algorithm_input(rabbit_input, algorithm_exec_id):
     opts = json.loads(rabbit_input['executionParams'])
     # opts = rabbit_input
 
-    data_df = csv_to_dataframe(decode_CSV_content_base_64(opts['data_csv']))
+    data_df = csv_to_dataframe(decode_CSV_content_base_64(opts['csv']))
 
     starting_day = data_df.index[0]
 
