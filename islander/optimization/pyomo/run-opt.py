@@ -64,7 +64,7 @@ def decode_CSV_content_base_64(content_base64: str):
 
 
 def callback(ch, method, properties, body, exchange_name):
-    print(" [x] Received %r" % body)
+    print(" [x] Received " )
 
     input_json = json.loads(body)
     algorithm_exec_id = input_json["sequenceNumber"]
