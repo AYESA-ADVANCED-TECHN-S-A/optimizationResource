@@ -1,5 +1,5 @@
 CREDENTIALS_DEMO="/home/scripts/update-docker/certificados/vpn_optimization_algorithm.pem"
-DEST_HOST_PATH_DEMO="/home/ec2-user/update-docker/demo/"
+DEST_HOST_PATH_DEMO="/home/ubuntu/update-docker/demo/"
 SCRIPT="run_optimization.sh"
 
 WORKDIR_PATH=  #  e.g /var/jenkins_home/workspace/SUPERPV_GIT/superpv/superpv/
@@ -55,9 +55,9 @@ echo "OK"
 echo " --> Ending building kpi_module"
 
 echo "Copying script to AWS host"
-scp -i $CREDENTIALS_DEMO $SRC_HOST_PATH$SCRIPT ec2-user@microservice02.aws-demo.gridpilot.com:$DEST_HOST_PATH_DEMO
+scp -i $CREDENTIALS_DEMO $SRC_HOST_PATH$SCRIPT ubuntu@host-optimization-algorithm.gridpilot.com:$DEST_HOST_PATH_DEMO
 echo "OK"
 
 echo "Running download and update script for container "$CONTAINER_NAME
-ssh -o StrictHostKeyChecking=no -i $CREDENTIALS_DEMO ec2-user@host-optimization-algorithm.gridpilot.com sh $DEST_HOST_PATH_DEMO$SCRIPT -i $IMAGE_NAME -c $CONTAINER_NAME -a $ENVIRONMENT
+ssh -o StrictHostKeyChecking=no -i $CREDENTIALS_DEMO ubuntu@host-optimization-algorithm.gridpilot.com sh $DEST_HOST_PATH_DEMO$SCRIPT -i $IMAGE_NAME -c $CONTAINER_NAME -a $ENVIRONMENT
 echo "OK"
