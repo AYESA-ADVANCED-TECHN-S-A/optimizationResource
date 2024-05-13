@@ -1,7 +1,7 @@
 {
   "starting_day": "2019-01-01 00:00:00",
   "verbose": true,
-  "solver": "cbc",
+  "solver": "scip",
   "timesteps_number": 4380,
   "hours_per_timestep": 2,
   "population_density": 160,
@@ -123,7 +123,7 @@
   },
   "ev_flag": true,
   "ev_parameters": {
-    "solver": "cbc",
+    "solver": "scip",
     "verbose": "True",
     "battery_capacity": 60.0,
     "activate_tourists": false,
