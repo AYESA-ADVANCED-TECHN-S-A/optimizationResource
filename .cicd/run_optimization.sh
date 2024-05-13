@@ -47,7 +47,7 @@ echo "Delete local images without tag"
 docker rmi $(docker images -f 'dangling=true' -q)
 
 echo "Docker run new container"
-docker run -d --add-host rabbitmq.aws-demo.gridpilot.com:18.156.22.196 --name $CONTAINER_NAME --log-driver json-file --log-opt max-size=1g $IMAGE_ID_NEW
+docker run -d --add-host rabbitmq.aws-demo.gridpilot.com:10.12.8.110 --name $CONTAINER_NAME --log-driver json-file --log-opt max-size=1g $IMAGE_ID_NEW
 #docker run -p 8308:8308 -d --add-host rabbitmq.aws-demo.gridpilot.com:18.156.22.196 --name kpis_acciona kpis_acciona
 
 echo " --> Started KPIs SERVICE ####"
