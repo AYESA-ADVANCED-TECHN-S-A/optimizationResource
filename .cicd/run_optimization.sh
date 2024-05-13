@@ -16,7 +16,7 @@ done
 #aws_login=$(aws ecr get-login --no-include-email 2>&1)
 aws_login=$(aws ecr get-login-password)
 echo "AMAZON LOGING    " $aws_login
-eval $aws_login
+eval "docker login -u AWS -p " $aws_login " https://746237395184.dkr.ecr.eu-central-1.amazonaws.com"
 
 echo "Stop local container" $IMAGE_NAME
 CONTAINER_ID="$(docker ps | grep $CONTAINER_NAME:latest_$ENVIRONMENT | awk '{print $1}')"
