@@ -1,4 +1,4 @@
-CREDENTIALS_DEMO="/home/scripts/update-docker/certificados/vpn_microservices_02.pem"
+CREDENTIALS_DEMO="/home/scripts/update-docker/certificados/vpn_optimization_algorithm.pem"
 DEST_HOST_PATH_DEMO="/home/ec2-user/update-docker/demo/"
 SCRIPT="run_optimization.sh"
 
@@ -59,5 +59,5 @@ scp -i $CREDENTIALS_DEMO $SRC_HOST_PATH$SCRIPT ec2-user@microservice02.aws-demo.
 echo "OK"
 
 echo "Running download and update script for container "$CONTAINER_NAME
-ssh -o StrictHostKeyChecking=no -i $CREDENTIALS_DEMO ec2-user@microservice02.aws-demo.gridpilot.com sh $DEST_HOST_PATH_DEMO$SCRIPT -i $IMAGE_NAME -c $CONTAINER_NAME -a $ENVIRONMENT
+ssh -o StrictHostKeyChecking=no -i $CREDENTIALS_DEMO ec2-user@host-optimization-algorithm.gridpilot.com sh $DEST_HOST_PATH_DEMO$SCRIPT -i $IMAGE_NAME -c $CONTAINER_NAME -a $ENVIRONMENT
 echo "OK"
