@@ -13,7 +13,8 @@ while getopts "i:c:a:" arg; do
 done
 
 
-aws_login=$(aws ecr get-login --no-include-email 2>&1)
+#aws_login=$(aws ecr get-login --no-include-email 2>&1)
+aws_login=$(aws ecr get-login-password)
 echo "AMAZON LOGING    " $aws_login
 eval $aws_login
 
