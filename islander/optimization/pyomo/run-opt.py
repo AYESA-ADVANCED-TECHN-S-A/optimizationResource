@@ -148,7 +148,7 @@ def algorithm_input(rabbit_input, algorithm_exec_id):
     hours_per_timestep = opts["hours_per_timestep"]
 
     # Because now it is working up to one year
-    timesteps_number = min(timesteps_number, data_df.shape[0] // hours_per_timestep)
+    timesteps_number = min(timesteps_number, 1000)
 
     # Get the model
     model = get_model(timesteps_number=timesteps_number,
