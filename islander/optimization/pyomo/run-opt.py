@@ -40,7 +40,7 @@ def rabbit_config(config):
 
 
 def rabbit_declare_infraestructure(rabbit_listener_queue, rabbit_result_queue, rabbit_result_exchange,
-                                   rabbit_credentials):
+                                   rabbit_credentials,max_time_steps):
     queue = rabbit_listener_queue
 
     connection = rabbit_config(rabbit_credentials)
@@ -51,7 +51,7 @@ def rabbit_declare_infraestructure(rabbit_listener_queue, rabbit_result_queue, r
     channel.basic_consume(queue=queue,
                           on_message_callback=lambda ch, method, properties, body: callback(ch, method, properties,
                                                                                             body,
-                                                                                            rabbit_result_exchange))
+                                                                                            rabbit_result_exchange,max_time_steps))
 
     return channel
 
@@ -63,7 +63,7 @@ def decode_CSV_content_base_64(content_base64: str):
         return StringIO(content_str)
 
 
-def callback(ch, method, properties, body, exchange_name):
+def callback(ch, method, properties, body, exchange_name,max_time_steps):
     print(" [x] Received " )
 
     input_json = json.loads(body)
@@ -73,7 +73,7 @@ def callback(ch, method, properties, body, exchange_name):
         # Marcar el mensaje como recibido
         ch.basic_ack(delivery_tag=method.delivery_tag)
 
-        result = algorithm_input(input_json, algorithm_exec_id)
+        result = algorithm_input(input_json, algorithm_exec_id,max_time_steps)
 
         # Publish result
         publish_rabbit(ch, result, exchange_name)
@@ -95,7 +95,8 @@ def main():
     queue = config_data['queue']
     result_queue = config_data['result_queue']
     result_exchange = config_data['result_exchange']
-    channel = rabbit_declare_infraestructure(queue, result_queue, result_exchange, infrastructure)
+    max_time_steps = config_data['max_time_steps']
+    channel = rabbit_declare_infraestructure(queue, result_queue, result_exchange, infrastructure,max_time_steps)
 
     print('Listener ready to receive messages!')
     channel.start_consuming()
@@ -123,7 +124,7 @@ def csv_to_dataframe(csv_content):
     return df
 
 
-def algorithm_input(rabbit_input, algorithm_exec_id):
+def algorithm_input(rabbit_input, algorithm_exec_id,max_time_steps):
     """
         Entry point for the island (energy-hub) sizing optimization model. .csv files with input data are required.
         A config file in .json format with all the specific is also required.
@@ -148,7 +149,7 @@ def algorithm_input(rabbit_input, algorithm_exec_id):
     hours_per_timestep = opts["hours_per_timestep"]
 
     # Because now it is working up to one year
-    timesteps_number = min(timesteps_number, 1000)
+    timesteps_number = min(timesteps_number, max_time_steps)
 
     # Get the model
     model = get_model(timesteps_number=timesteps_number,
