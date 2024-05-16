@@ -95,7 +95,7 @@ def main():
     queue = config_data['queue']
     result_queue = config_data['result_queue']
     result_exchange = config_data['result_exchange']
-    max_time_steps = config_data['max_time_steps']
+    max_time_steps = config_data[environment]['max_time_steps']
     channel = rabbit_declare_infraestructure(queue, result_queue, result_exchange, infrastructure,max_time_steps)
 
     print('Listener ready to receive messages!')
