@@ -54,7 +54,7 @@ then
 elif [  $ENVIRONMENT = "prod" ]
 then
     echo "Docker run in PROD enviroment"
-    docker run -d --add-host rabbit-prod.gridpilot.com:172.31.22.221 --name $CONTAINER_NAME --memory=14336m --log-driver json-file --log-opt max-size=1g $IMAGE_ID_NEW
+    docker run -d --add-host rabbit-prod.gridpilot.com:172.31.22.221 --name $CONTAINER_NAME --memory=29696m --log-driver json-file --log-opt max-size=1g $IMAGE_ID_NEW
 else
    echo "No environment selected"
 fi
