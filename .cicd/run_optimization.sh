@@ -47,11 +47,17 @@ echo "Delete local images without tag"
 docker rmi $(docker images -f 'dangling=true' -q)
 
 echo "Docker run new container"
-if [ "demo" == $ENVIRONMENT ]
+if [ $ENVIRONMENT = "demo" ]
 then
+    echo "Docker run in DEMO enviroment"
     docker run -d --add-host rabbitmq.aws-demo.gridpilot.com:10.12.8.110 --name $CONTAINER_NAME --log-driver json-file --log-opt max-size=1g $IMAGE_ID_NEW
+elif [  $ENVIRONMENT = "prod" ]
+then
+    echo "Docker run in PROD enviroment"
+    docker run -d --add-host rabbit-prod.gridpilot.com:172.31.22.221 --name $CONTAINER_NAME --log-driver json-file --log-opt max-size=1g $IMAGE_ID_NEW
 else
-    docker run -d --add-host rabbit-prod.gridpilot.com:172.31.22.221--name $CONTAINER_NAME --log-driver json-file --log-opt max-size=1g $IMAGE_ID_NEW
+   echo "No environment selected"
 fi
+
 
 echo " --> Started KPIs SERVICE ####"
