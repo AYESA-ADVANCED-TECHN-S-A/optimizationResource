@@ -53,9 +53,9 @@ echo "OK"
 echo " --> Ending building kpi_module"
 
 echo "Copying script to AWS host"
-scp -i $CREDENTIALS_PROD $SRC_HOST_PATH$SCRIPT ubuntu@host-optimization-algorithm.gridpilot.com:$DEST_HOST_PATH_PROD
+scp -i $CREDENTIALS_PROD $SRC_HOST_PATH$SCRIPT ubuntu@18.199.199.161:$DEST_HOST_PATH_PROD
 echo "OK"
 
 echo "Running download and update script for container "$CONTAINER_NAME
-ssh -o StrictHostKeyChecking=no -i $CREDENTIALS_PROD ubuntu@host-optimization-algorithm.gridpilot.com sh $DEST_HOST_PATH_PROD$SCRIPT -i $IMAGE_NAME -c $CONTAINER_NAME -a $ENVIRONMENT
+ssh -o StrictHostKeyChecking=no -i $CREDENTIALS_PROD ubuntu@18.199.199.161 sh $DEST_HOST_PATH_PROD$SCRIPT -i $IMAGE_NAME -c $CONTAINER_NAME -a $ENVIRONMENT
 echo "OK"
