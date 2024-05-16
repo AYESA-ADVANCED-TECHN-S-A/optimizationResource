@@ -4,7 +4,7 @@ result_queue: ntff.optResAlg.response#energyresourceoptimization
 
 prod:
 
-  max_time_steps: 750
+  max_time_steps: 2500
 
   rabbit:
     host: rabbit-prod.gridpilot.com
@@ -15,7 +15,7 @@ prod:
 
 demo:
 
-  max_time_steps: 2500
+  max_time_steps: 750
 
   rabbit:
     host: rabbitmq.aws-demo.gridpilot.com
