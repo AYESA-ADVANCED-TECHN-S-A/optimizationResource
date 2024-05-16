@@ -13,6 +13,7 @@ from pika.exchange_type import ExchangeType
 import base64
 import json
 from io import StringIO
+import threading
 
 
 from plot.optimization import plot_operational_results, plot_generation_results, \
@@ -73,10 +74,14 @@ def callback(ch, method, properties, body, exchange_name,max_time_steps):
         # Marcar el mensaje como recibido
         ch.basic_ack(delivery_tag=method.delivery_tag)
 
-        result = algorithm_input(input_json, algorithm_exec_id,max_time_steps)
+        thread = threading.Thread(target=algorithm_input, args=(input_json, algorithm_exec_id, max_time_steps,exchange_name,ch))
 
-        # Publish result
-        publish_rabbit(ch, result, exchange_name)
+        thread.start()
+
+        # result = algorithm_input(input_json, algorithm_exec_id,max_time_steps)
+        #
+        # # Publish result
+        # publish_rabbit(ch, result, exchange_name)
 
     except Exception as e:
 
@@ -102,10 +107,15 @@ def main():
     channel.start_consuming()
 
 
-def publish_rabbit(rabbit_channel, algorihtm_result, exchange, routing_key=''):
+def publish_rabbit(algorithm_exec_id,rabbit_channel, algorihtm_result, exchange, routing_key=''):
+    # message = {
+    #     "sequenceNumber": algorihtm_result[2],
+    #     "response": algorihtm_result[0]
+    # }
+
     message = {
-        "sequenceNumber": algorihtm_result[2],
-        "response": algorihtm_result[0]
+        "sequenceNumber": algorithm_exec_id,
+        "response": algorihtm_result
     }
 
     # Convertir el objeto a formato JSON
@@ -124,7 +134,7 @@ def csv_to_dataframe(csv_content):
     return df
 
 
-def algorithm_input(rabbit_input, algorithm_exec_id,max_time_steps):
+def algorithm_input(rabbit_input, algorithm_exec_id,max_time_steps,exchange_publish,channel):
     """
         Entry point for the island (energy-hub) sizing optimization model. .csv files with input data are required.
         A config file in .json format with all the specific is also required.
@@ -208,6 +218,10 @@ def algorithm_input(rabbit_input, algorithm_exec_id,max_time_steps):
     print('Variables of the model =', model.statistics.number_of_variables)
     print('Constraints of the model =', model.statistics.number_of_constraints)
     print('Objectives of the model =', model.statistics.number_of_objectives)
+
+
+    publish_rabbit(algorithm_exec_id,channel,result,exchange_publish)
+    print(" done ")
     return result, user_id, algorithm_exec_id
 
 
