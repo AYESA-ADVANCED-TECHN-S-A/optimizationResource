@@ -38,7 +38,7 @@ echo "OK"
 #echo "OK"
 
 echo "Docker pull new image"
-eval docker login -u AWS -p $aws_login_password  https://746237395184.dkr.ecr.eu-central-1.amazonaws.com
+eval "docker login -u AWS -p " $aws_login " https://746237395184.dkr.ecr.eu-central-1.amazonaws.com"
 docker pull 746237395184.dkr.ecr.eu-central-1.amazonaws.com/$IMAGE_NAME:latest-$ENVIRONMENT
 echo "Finished Pulling image " $(docker images |grep $IMAGE_NAME |grep latest-$ENVIRONMENT)
 IMAGE_ID_NEW="$(docker images |grep $IMAGE_NAME |grep latest-$ENVIRONMENT | awk '{print $3}')"
