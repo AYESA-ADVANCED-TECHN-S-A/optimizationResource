@@ -49,7 +49,8 @@ def rabbit_declare_infrastructure(rabbit_listener_queue, rabbit_result_queue, ra
     channel.queue.declare(rabbit_result_queue, durable=True)
     channel.exchange.declare(rabbit_result_exchange, exchange_type='fanout', durable=True)
 
-    channel.basic.consume(queue=rabbit_listener_queue, callback=lambda msg: callback(msg, rabbit_result_exchange, max_time_steps))
+    channel.basic.consume(queue=rabbit_listener_queue,
+                          callback=lambda msg: callback(msg, rabbit_result_exchange, max_time_steps))
 
     return channel
 
@@ -68,9 +69,8 @@ def callback(message, exchange_name, max_time_steps):
 
     try:
         message.ack()
-        thread = threading.Thread(target=algorithm_input,
-                                  args=(input_json, algorithm_exec_id, max_time_steps, exchange_name, message.channel))
-        thread.start()
+        algorithm_input(input_json, algorithm_exec_id, max_time_steps, exchange_name, message.channel)
+
     except Exception as e:
         print(f"Error: {e}, Algorithm Execution ID: {algorithm_exec_id}")
 
