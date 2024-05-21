@@ -1,4 +1,5 @@
 import math
+import os
 
 import numpy as np
 import pyomo.environ as pyo
@@ -16,9 +17,11 @@ def solve_ev_model(model, solver='cplex', verbose=True):
     print('Running EV model...')
     if solver == 'cplex':
         pass
+
     opt = pyo.SolverFactory(solver)
     results = opt.solve(model, tee=verbose)
     print('EV optimisation finished!')
+
     if verbose is True:
         model.display()
 
@@ -27,9 +30,7 @@ def solve_ev_model(model, solver='cplex', verbose=True):
 
 def add_ev(model,
            ev_parameters,
-           data_folder='data',
-           transportation_percentages_file='transportation_percentages.csv',
-           number_of_vehicles_file='number_of_vehicles.csv',
+           dataframe
            ):
     """
     Create new EV optimisation model. Update consumption of the main model and save results.
@@ -40,9 +41,7 @@ def add_ev(model,
 
     ev_data_dict = load_ev_data(starting_day=model.starting_day,
                                 hours=model.timesteps_number * model.hours_per_timestep,
-                                data_folder=data_folder,
-                                transportation_percentages_file=transportation_percentages_file,
-                                number_of_vehicles_file=number_of_vehicles_file)
+                                dataframe=dataframe)
 
     ev_model.ev_driving_percentage = cluster_hours_array(ev_data_dict['driving_percentage'], model.hours_per_timestep)
     ev_model.ev_inhabitants_charging_percentage = cluster_hours_array(ev_data_dict['inhabitants_charging_percentage'],

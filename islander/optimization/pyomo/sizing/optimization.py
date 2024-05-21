@@ -25,8 +25,13 @@ def solve_model(model, solver='cplex', verbose=True):
     return model, results
 
 
-def get_model(starting_day=pd.to_datetime('2019-01-01'),
-              timesteps_number: int = 8760,
+def csv_to_dataframe(csv_content):
+    df = pd.read_csv(csv_content,
+                     sep=';', index_col='date', parse_dates=True)
+    return df
+
+
+def get_model(timesteps_number: int = 8760,
               hours_per_timestep=1,
               population_density=160,
               oversizing_percentage=0.1,
@@ -142,13 +147,7 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
                                  fast_charge_station_installation_space=0.5,
                                  total_charging_station_space=50000,
                                  population_density_limit=350),
-              data_folder='data',
-              consumption_file='consumption_hour.csv',
-              wind_file='wind_50_hour.csv',
-              irradiance_file='irradiance_hour.csv',
-              panel_temperature_file='panel_temperature_file.csv',
-              transportation_percentages_file='transportation_percentages.csv',
-              number_of_vehicles_file='number_of_vehicles.csv'
+              data_df=None
               ):
     """
     Returns the model after adding all the modules specified as inputs.
@@ -164,19 +163,18 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
     model.table_of_sizing_results = {}
     model.table_of_operational_results = {}
 
+
+
     # DATA
-    model.starting_day = starting_day
+    model.starting_day = data_df.index[0]
     model.timesteps_number = timesteps_number
     model.timesteps_range = pyo.RangeSet(0, model.timesteps_number - 1)  # Behaviour similar to range
     model.hours_per_timestep = hours_per_timestep
     model.population_density = population_density
-    data_dict = load_data(starting_day=starting_day,
-                          hours=timesteps_number * hours_per_timestep,
-                          data_folder=data_folder,
-                          consumption_file=consumption_file,
-                          wind_file=wind_file,
-                          irradiance_file=irradiance_file,
-                          panel_temperature_file=panel_temperature_file)
+
+    data_dict = load_data(data_df.index[0],
+                          hours=timesteps_number * hours_per_timestep, dataframe=data_df)
+
     model.wind_speed = data_dict['wind_speed']
     model.irradiance = data_dict['irradiance']
     model.temperature = data_dict['temperature']
@@ -217,13 +215,11 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
 
     # MODULES
     model.consumption_expr = model.consumption
-    model.consumption_expr_ev = model.consumption # todo auxiliar para graficas
+    model.consumption_expr_ev = model.consumption  # todo auxiliar para graficas
     if ev_flag is True:
         model = add_ev(model=model,
                        ev_parameters=ev_parameters,
-                       data_folder=data_folder,
-                       transportation_percentages_file=transportation_percentages_file,
-                       number_of_vehicles_file=number_of_vehicles_file)
+                       dataframe=data_df)
 
         model.consumption_expr_ev = model.consumption_expr  # todo auxiliar para graficas
     for flag, flag_bool in model.flags.items():

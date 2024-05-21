@@ -113,7 +113,7 @@
                           "installation_cost": 10000.0,
                           "net_cost": 50},
   "ev_flag": true,
-  "ev_parameters": {"solver": "cbc",
+  "ev_parameters": {"solver": "scip",
                           "verbose": true,
                           "activate_tourists": false,
                           "battery_capacity": 60.0,

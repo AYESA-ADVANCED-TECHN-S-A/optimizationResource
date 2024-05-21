@@ -1,7 +1,7 @@
 {
   "starting_day": "2019-01-08 10:00:00",
   "verbose": true,
-  "solver": "cbc",
+  "solver": "scip",
   "plot_input": false,
   "timesteps_number": 200,
   "hours_per_timestep": 1,
