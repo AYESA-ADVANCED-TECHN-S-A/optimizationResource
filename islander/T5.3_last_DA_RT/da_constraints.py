@@ -1,39 +1,39 @@
 
 # ============================== Battery constraints with Binary ====================================
 
-def bat_operation_rule(model, s, p, t):
-    """
-    Battery Operation = Charge - Discharge
-    """
-    return model.battery_operation[s, p, t] == model.battery_charging[s, p, t] - model.battery_discharging[s, p, t]
-
-
-def bat_max_charging_rule(model, s, p, t):
-    """
-    Set max charging power
-    """
-    return model.battery_charging[s, p, t] <= model.bat_max_charging[p] * model.battery_charging_bool[s, p, t]
-
-
-def bat_max_discharging_rule(model, s, p, t):
-    """
-    Set max discharging power
-    """
-    return model.battery_discharging[s, p, t] <= model.bat_max_discharging[p] * (1-model.battery_charging_bool[s, p, t])
-
-
-def battery_soc_rule(model, s, p, t):
-    """
-    SoC_n = SoC_n-1 + (charge - discharge)/ capacity
-    """
-    if t == 0:
-        return model.battery_soc[s, p, t] == model.bat_soc_0[p] + (
-                    model.bat_charge_eff[p] * model.battery_charging[s, p, t] - (
-                        model.battery_discharging[s, p, t] / model.bat_discharge_eff[p])) / model.bat_capacity[p]
-    else:
-        return model.battery_soc[s, p, t] == model.battery_soc[s, p, t - 1] + (
-                    model.bat_charge_eff[p] * model.battery_charging[s, p, t] - (
-                        model.battery_discharging[s, p, t] / model.bat_discharge_eff[p])) / model.bat_capacity[p]
+# def bat_operation_rule(model, s, p, t):
+#     """
+#     Battery Operation = Charge - Discharge
+#     """
+#     return model.battery_operation[s, p, t] == model.battery_charging[s, p, t] - model.battery_discharging[s, p, t]
+#
+#
+# def bat_max_charging_rule(model, s, p, t):
+#     """
+#     Set max charging power
+#     """
+#     return model.battery_charging[s, p, t] <= model.bat_max_charging[p] * model.battery_charging_bool[p, t]
+#
+#
+# def bat_max_discharging_rule(model, s, p, t):
+#     """
+#     Set max discharging power
+#     """
+#     return model.battery_discharging[s, p, t] <= model.bat_max_discharging[p] * (1-model.battery_charging_bool[p, t])
+#
+#
+# def battery_soc_rule(model, s, p, t):
+#     """
+#     SoC_n = SoC_n-1 + (charge - discharge)/ capacity
+#     """
+#     if t == 0:
+#         return model.battery_soc[s, p, t] == model.bat_soc_0[p] + (
+#                     model.bat_charge_eff[p] * model.battery_charging[s, p, t] - (
+#                         model.battery_discharging[s, p, t] / model.bat_discharge_eff[p])) / model.bat_capacity[p]
+#     else:
+#         return model.battery_soc[s, p, t] == model.battery_soc[s, p, t - 1] + (
+#                     model.bat_charge_eff[p] * model.battery_charging[s, p, t] - (
+#                         model.battery_discharging[s, p, t] / model.bat_discharge_eff[p])) / model.bat_capacity[p]
 
 
 def battery_max_soc_rule(model, s, p, t):
@@ -49,32 +49,32 @@ def battery_min_soc_rule(model, s, p, t):
     """
     return model.battery_soc[s, p, t] >= model.bat_min_soc[p]
 
-# ============================== Battery constraints no Binary ====================================
+# # ============================== Battery constraints no Binary ====================================
 
-# def battery_max_operation_rule(model, s, p, t):
-#     """
-#     Set max charging power
-#     """
-#     return model.battery_operation[s, p, t] <= model.bat_max_charging[p]
-#
-#
-# def battery_min_operation_rule(model, s, p, t):
-#     """
-#     Set max discharging power
-#     """
-#     return model.battery_operation[s, p, t] >= -1 * model.bat_max_discharging[p]
-#
-#
-# def battery_soc_operation_rule(model, s, p, t):
-#     """
-#     SoC_n = SoC_n-1 + (charge - discharge)/ capacity
-#     """
-#     if t == 0:
-#         return model.battery_soc[s, p, t] == model.bat_soc_0[p] + \
-#                model.battery_operation[s, p, t] / model.bat_capacity[p]
-#     else:
-#         return model.battery_soc[s, p, t] == model.battery_soc[s, p, t - 1] + \
-#                model.battery_operation[s, p, t] / model.bat_capacity[p]
+def battery_max_operation_rule(model, s, p, t):
+    """
+    Set max charging power
+    """
+    return model.battery_operation[s, p, t] <= model.bat_max_charging[p]
+
+
+def battery_min_operation_rule(model, s, p, t):
+    """
+    Set max discharging power
+    """
+    return model.battery_operation[s, p, t] >= -1 * model.bat_max_discharging[p]
+
+
+def battery_soc_operation_rule(model, s, p, t):
+    """
+    SoC_n = SoC_n-1 + (charge - discharge)/ capacity
+    """
+    if t == 0:
+        return model.battery_soc[s, p, t] == model.bat_soc_0[p] + \
+               model.battery_operation[s, p, t] / model.bat_capacity[p]
+    else:
+        return model.battery_soc[s, p, t] == model.battery_soc[s, p, t - 1] + \
+               model.battery_operation[s, p, t] / model.bat_capacity[p]
 
 
 # ========================== PV Constraints ===================================
@@ -131,26 +131,8 @@ def market_rule(model, s, t):
     """
     return sum(model.building_energy[s, p, t] for p in model.prosumers_range) + \
            model.da_market[t] * model.market_probability_scenarios[s]["DA"] + \
-           model.afrr_down[t] * model.market_probability_scenarios[s]["aFRR-d"] + \
-           model.afrr_up[t] * model.market_probability_scenarios[s]["aFRR-u"] == 0
-
-
-# ========================== Aux =================================
-
-
-def aux_limit_rule(model, t):
-    return model.da_market[t] <= 50
-
-def aux_limit_rule2(model, t):
-    return model.da_market[t] >= -50
-
-def aux_limit_rule3(model, t):
-    return model.afrr_down[t] <= 50
-
-def aux_limit_rule4(model, t):
-    return model.afrr_up[t] >= -50
-
-
+           model.affr_down[t] * model.market_probability_scenarios[s]["aFRR-d"] + \
+           model.affr_up[t] * model.market_probability_scenarios[s]["aFRR-u"] == 0
 def market_4_hours_same_offer_rule(model, t):
     """
     t =[0, 4, 8, etc]
@@ -160,3 +142,42 @@ def market_4_hours_same_offer_rule(model, t):
     group_4_hours = int(t / (model.num_offers_hour * 4))
 
     return model.da_market_4_hours[group_4_hours] == model.da_market[t]  # todo add epsilon
+
+def affr_down_4_hours_same_offer_rule(model, t):
+    """
+    t =[0, 4, 8, etc]
+    Same offer every 4 hour [t] = aFRR-down[t] = aFRR-down[t+1] = aFRR-down[t+2] = aFRR-down[t+4]
+    """
+
+    group_4_hours = int(t / (model.num_offers_hour * 4))
+
+    return model.affr_down_4_hours[group_4_hours] == model.affr_down[t]  # todo add epsilon
+
+def affr_up_4_hours_same_offer_rule(model, t):
+    """
+    t =[0, 4, 8, etc]
+    Same offer every 4 hour [t] = aFRR-up[t] = aFRR-up[t+1] = aFRR-up[t+2] = aFRR-up[t+4]
+    """
+
+    group_4_hours = int(t / (model.num_offers_hour * 4))
+
+    return model.affr_up_4_hours[group_4_hours] == model.affr_up[t]  # todo add epsilon
+
+
+# ========================== Aux =================================
+
+
+# def aux_limit_rule(model, t):
+#     return model.da_market[t] <= 50
+#
+# def aux_limit_rule2(model, t):
+#     return model.da_market[t] >= -50
+#
+# def aux_limit_rule3(model, t):
+#     return model.affr_down[t] <= 50
+#
+# def aux_limit_rule4(model, t):
+#     return model.affr_up[t] >= -50
+
+
+

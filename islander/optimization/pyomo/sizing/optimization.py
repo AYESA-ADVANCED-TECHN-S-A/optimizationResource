@@ -217,7 +217,7 @@ def get_model(starting_day=pd.to_datetime('2019-01-01'),
 
     # MODULES
     model.consumption_expr = model.consumption
-    model.consumption_expr_ev = model.consumption # todo auxiliar para graficas
+    model.consumption_expr_ev = model.consumption  # todo auxiliar para graficas
     if ev_flag is True:
         model = add_ev(model=model,
                        ev_parameters=ev_parameters,

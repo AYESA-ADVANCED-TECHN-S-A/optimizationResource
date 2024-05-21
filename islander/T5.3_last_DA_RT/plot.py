@@ -10,10 +10,10 @@ def plot_pyomo_market(model):
     index_set = getattr(model, "period_range")
 
     da_market = [getattr(model, "da_market")[t].value for t in index_set]
-    afrr_d_market = [getattr(model, "afrr_down")[t].value for t in index_set]
-    afrr_u_market = [getattr(model, "afrr_up")[t].value for t in index_set]
-    da_market_price = [getattr(model, "da_market_price")[t] for t in index_set]
-    afrr_market_price = [getattr(model, "afrr_market_price")[t] for t in index_set]
+    afrr_d_market = [getattr(model, "affr_down")[t].value for t in index_set]
+    afrr_u_market = [getattr(model, "affr_up")[t].value for t in index_set]
+    da_market_price = [getattr(model, "da_market_price_real")[t] for t in index_set]
+    afrr_market_price = [getattr(model, "affr_down_price_real")[t] for t in index_set]
 
     # Crear un DataFrame para Plotly
     df = pd.DataFrame({
@@ -102,7 +102,7 @@ def plot_battery_SoC(model):
     for c in range(1, num_cols + 1):
         fig.update_xaxes(title_text='Time', row=num_rows, col=c)
 
-    fig.update_layout(title_text='Prosumer SoC Evolution', height=500*num_prosumers)
+    fig.update_layout(title_text='Prosumer SoC Evolution', height=300*num_prosumers)
 
     fig.show()
 
@@ -302,17 +302,22 @@ def plot_buildings_energy(model):
 
     time = getattr(model, "period_range")
     prosumer = getattr(model, "prosumers_range")
+    scenarios = getattr(model, "scenarios_range")
 
-    soc = [[getattr(model, "battery_soc")[p, t].value for t in time] for p in prosumer]
-    pv = [[getattr(model, "pv")[p, t].value for t in time] for p in prosumer]
-    net = [[pe.value(model.building_energy[p, t])for t in time] for p in prosumer]
-    bat_char = [[getattr(model, "battery_charging")[p, t].value for t in time] for p in prosumer]
-    bat_disch = [[getattr(model, "battery_discharging")[p, t].value for t in time] for p in prosumer]
+    pv = [[[getattr(model, "pv")[s, p, t].value for t in time] for p in prosumer] for s in scenarios]
+    net = [[[pe.value(model.building_energy[s, p, t])for t in time] for p in prosumer] for s in scenarios]
+    bat = [[[getattr(model, "battery_operation")[s, p, t].value for t in time] for p in prosumer] for s in scenarios]
 
     num_prosumers = len(prosumer)
     num_cols = 1
     num_rows = (num_prosumers + num_cols - 1) // num_cols
     fig = make_subplots(rows=num_rows, cols=num_cols, shared_xaxes=True)
+
+    # Colors
+
+    bat_color = ["#008000", "#32CD32", "#006400", "#ADFF2F"]
+    pv_color = ["#FFD700", "#FFFF00", "#FFA500", "#FFDEAD"]
+    external_color = ["#FF7F7F", "#000000", "#FF6347", "#FF69B4"]
 
     for i in prosumer:
         row = (i // num_cols) + 1
@@ -323,62 +328,48 @@ def plot_buildings_energy(model):
         else:
             sl = False
 
-        # SoC
-        soc_trace = go.Scatter(
-            x=list(time),
-            y=soc[i],
-            mode='lines+markers',
-            name=f'SOC Prosumer',
-            showlegend=sl
-        )
+        net_trace = []
+        pv_trace = []
+        bat_trace = []
 
-        #  External energy
-        net_trace = go.Scatter(
-            x=list(time),
-            y=net[i],
-            mode='lines',
-            line=dict(dash='dash', color='red'),
-            name=f'Aggegation Energy',
-            showlegend=sl
-        )
 
-        # pv
-        pv_trace = go.Scatter(
-            x=list(time),
-            y=pv[i],
-            mode='lines',
-            line=dict(dash='dash', color='yellow'),
-            name=f'PV',
-            showlegend=sl
-        )
+        for s in scenarios:
 
-        # Battery Charging
-        bat_char_trace = go.Bar(
-            x=list(time),
-            y=bat_char[i],
-            name=f'Charging',
-            marker=dict(
-                color='red'
-            ),
-            showlegend=sl
-        )
+            #  External energy
+            net_trace.append(go.Scatter(
+                x=list(time),
+                y=net[s][i],
+                mode='lines',
+                line=dict(dash='dash', color=external_color[s]),
+                name=f'Aggegation Energy s{s}',
+                showlegend=sl
+            ))
 
-        # Battery Discharging
-        bat_disch_trace = go.Bar(
-            x=list(time),
-            y=bat_disch[i],
-            name=f'Discharging',
-            marker=dict(
-                color='green'
-            ),
-            showlegend=sl
-        )
+            # pv
+            pv_trace.append(go.Scatter(
+                x=list(time),
+                y=pv[s][i],
+                mode='lines',
+                line=dict(dash='dash', color=pv_color[s]),
+                name=f'PV s{s}',
+                showlegend=sl
+            ))
 
-        fig.add_trace(soc_trace, row=row, col=col)
-        fig.add_trace(pv_trace, row=row, col=col)
-        fig.add_trace(net_trace, row=row, col=col)
-        fig.add_trace(bat_disch_trace, row=row, col=col)
-        fig.add_trace(bat_char_trace, row=row, col=col)
+            # Battery
+            bat_trace.append(go.Bar(
+                x=list(time),
+                y=bat[s][i],
+                name=f'Battery s{s}',
+                marker=dict(
+                    color=bat_color[s]
+                ),
+                showlegend=sl
+            ))
+
+        for s in scenarios:
+            fig.add_trace(pv_trace[s], row=row, col=col)
+            fig.add_trace(net_trace[s], row=row, col=col)
+            fig.add_trace(bat_trace[s], row=row, col=col)
 
         fig.update_yaxes(title_text=f'P {i}', row=row, col=col)
 

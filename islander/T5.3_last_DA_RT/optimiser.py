@@ -30,9 +30,9 @@ def da_model(days, num_prosumers, num_scenarios=2, num_offers_hour=1):
 
     # ====================== Battery =================================
     model.battery_operation = pe.Var(scenarios_range, prosumers_range, period_range, within=pe.Reals)
-    model.battery_discharging = pe.Var(scenarios_range, prosumers_range, period_range, within=pe.NonNegativeReals)
-    model.battery_charging = pe.Var(scenarios_range, prosumers_range, period_range, within=pe.NonNegativeReals)
-    model.battery_charging_bool = pe.Var(scenarios_range, prosumers_range, period_range, within=pe.Binary)
+    # model.battery_discharging = pe.Var(scenarios_range, prosumers_range, period_range, within=pe.NonNegativeReals)
+    # model.battery_charging = pe.Var(scenarios_range, prosumers_range, period_range, within=pe.NonNegativeReals)
+    # model.battery_charging_bool = pe.Var(prosumers_range, period_range, within=pe.Binary)
     model.battery_soc = pe.Var(scenarios_range, prosumers_range, period_range, within=pe.NonNegativeReals)
 
     # ========================== PV ===================================
@@ -44,8 +44,10 @@ def da_model(days, num_prosumers, num_scenarios=2, num_offers_hour=1):
     model.da_market_4_hours = pe.Var(range(int(num_period / 4)), within=pe.Reals)  # One element every 4 hours
 
     # =========================== AS Market ============================
-    model.afrr_down = pe.Var(period_range, within=pe.NonNegativeReals)
-    model.afrr_up = pe.Var(period_range, within=pe.NonPositiveReals)
+    model.affr_down = pe.Var(period_range, within=pe.NonNegativeReals)
+    model.affr_up = pe.Var(period_range, within=pe.NonPositiveReals)
+    model.affr_down_4_hours = pe.Var(range(int(num_period / 4)), within=pe.NonNegativeReals)  # One element every 4 hours
+    model.affr_up_4_hours = pe.Var(range(int(num_period / 4)), within=pe.NonPositiveReals)  # One element every 4 hours
 
     # Parameters
 
@@ -64,40 +66,56 @@ def da_model(days, num_prosumers, num_scenarios=2, num_offers_hour=1):
     model.num_offers_hour = num_offers_hour  # Num offers in one hour
     model.building_power_limit = [10] * num_prosumers
 
-    #model.pv_gen_forecast = [[20, 20, 20, 20, 1, 0, 0, 0, 0, 20, 16, 18, 18, 0, 0, 0, 12, 10, 9, 7, 0, 0, 3, 2]] * num_prosumers
-    model.pv_gen_forecast = [[0]*num_period] * num_prosumers
+    model.pv_gen_forecast = [[
+        0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.1, 0.4, 0.75, 1.25, 1.6, 1.9,
+        2.0, 1.9, 1.6, 1.25, 0.75, 0.4, 0.1, 0.0, 0.0, 0.0, 0.0, 0.0
+    ]] * num_prosumers
+    #model.pv_gen_forecast = [[0]*num_period] * num_prosumers
 
-    # model.consumption = [[18, 18, 19, 10, 1, 0, 0, 0, 0, 15, 14, 18, 18, 0, 0, 0, 14, 10, 8, 7, 0, 0, 3, 8]] * num_prosumers
-    model.consumption = [[0]*num_period] * num_prosumers
+    model.consumption = [[
+        0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 2.0, 2.0, 2.0, 0.5, 0.5, 0.5,
+        0.5, 0.5, 0.5, 0.5, 0.5, 2.5, 2.5, 2.5, 2.5, 2.5, 0.8, 0.8
+    ]] * num_prosumers
+
+    #model.consumption = [[0]*num_period] * num_prosumers
 
 
-    model.da_market_price = [2, 3, 9, 1, 18, 9, 10, 12, 13, 200, 16, 18, 18, 16, 15, 13, 12, 10, 9, 7, 6, 4, 3, 2]
-    model.afrr_market_price = [7, 4, 4, 2, 18, 13, 8, 12, 13, 1, 18, 23, 14, 11, 19, 11, 11, 7, 9, 6, 2, 7, 0, 1]
+    # model.da_market_price = [2, 3, 9, 1, 18, 9, 10, 12, 13, 200, 16, 18, 18, 16, 15, 13, 12, 10, 9, 7, 6, 4, 3, 2]
+    # model.afrr_market_price = [7, 4, 4, 2, 18, 13, 8, 12, 13, 1, 18, 23, 14, 11, 19, 11, 11, 7, 9, 6, 2, 7, 0, 1]
 
-    # model.market_probability_scenarios = [
-    #     {
-    #         "DA": 1,
-    #         "aFRR-d": 1,
-    #         "aFRR-u": 0
-    #     },
-    #     {
-    #         "DA": 1,
-    #         "aFRR-d": 0,
-    #         "aFRR-u": 1
-    #     }
-    # ]
+    # Data from 7/4/23 https://transparency.entsoe.eu/
+    model.da_market_price_real = [
+    97.745, 99.6625, 99.1375, 101.7175, 100.67, 99.57, 110.2575, 120.7825,
+    119.08, 106.525, 101.19, 95.6375, 93.6425, 86.4525, 81.5075, 86.47,
+    88.41, 95.4, 106.1275, 127.0625, 129.2175, 127.365, 125.075, 115.155]
+
+    model.affr_up_price_real = create_prices_every_x_hours(prices=[0.6, 1.13, 2.15, 0.5, 2.22, 1.54], hours=4)
+    model.affr_down_price_real = create_prices_every_x_hours(prices=[0.86, 0.62, 0.72, 2.02, 0.54, 0.23], hours=4)
+
     model.market_probability_scenarios = [
         {
             "DA": 1,
-            "aFRR-d": 0.70,
-            "aFRR-u": 0.30
+            "aFRR-d": 1,
+            "aFRR-u": 0
         },
         {
             "DA": 1,
-            "aFRR-d": 0.30,
-            "aFRR-u": 0.70
+            "aFRR-d": 0,
+            "aFRR-u": 1
         }
     ]
+    # model.market_probability_scenarios = [
+    #     {
+    #         "DA": 1,
+    #         "aFRR-d": 0.70,
+    #         "aFRR-u": 0.30
+    #     },
+    #     {
+    #         "DA": 1,
+    #         "aFRR-d": 0.30,
+    #         "aFRR-u": 0.70
+    #     }
+    # ]
 
     # Expressions
 
@@ -106,24 +124,24 @@ def da_model(days, num_prosumers, num_scenarios=2, num_offers_hour=1):
     # Constraints
 
     # =========================== Battery Binary =============================
-    model.bat_operation_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range, rule=bat_operation_rule)
-    model.bat_max_charging_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range, rule=bat_max_charging_rule)
-    model.bat_max_discharging_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range, rule=bat_max_discharging_rule)
-    model.battery_soc_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range, rule=battery_soc_rule)
-    model.battery_max_soc_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range, rule=battery_max_soc_rule)
-    model.battery_min_soc_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range, rule=battery_min_soc_rule)
+    # model.bat_operation_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range, rule=bat_operation_rule)
+    # model.bat_max_charging_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range, rule=bat_max_charging_rule)
+    # model.bat_max_discharging_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range, rule=bat_max_discharging_rule)
+    # model.battery_soc_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range, rule=battery_soc_rule)
+    # model.battery_max_soc_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range, rule=battery_max_soc_rule)
+    # model.battery_min_soc_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range, rule=battery_min_soc_rule)
 
     # =========================== Battery no Binary =============================
-    # model.battery_max_operation_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range,
-    #                                                        rule=battery_max_operation_rule)
-    # model.battery_min_operation_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range,
-    #                                                        rule=battery_min_operation_rule)
-    # model.battery_soc_operation_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range,
-    #                                                        rule=battery_soc_operation_rule)
-    # model.battery_max_soc_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range,
-    #                                                  rule=battery_max_soc_rule)
-    # model.battery_min_soc_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range,
-    #                                                  rule=battery_min_soc_rule)
+    model.battery_max_operation_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range,
+                                                           rule=battery_max_operation_rule)
+    model.battery_min_operation_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range,
+                                                           rule=battery_min_operation_rule)
+    model.battery_soc_operation_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range,
+                                                           rule=battery_soc_operation_rule)
+    model.battery_max_soc_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range,
+                                                     rule=battery_max_soc_rule)
+    model.battery_min_soc_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range,
+                                                     rule=battery_min_soc_rule)
 
     # ========================== PV ===================================
     model.pv_gen_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range, rule=pv_gen_rule)
@@ -140,6 +158,8 @@ def da_model(days, num_prosumers, num_scenarios=2, num_offers_hour=1):
 
     # =========================== DA Market ============================
     model.da_market_4_hours_constraint = pe.Constraint(period_range, rule=market_4_hours_same_offer_rule)
+    model.affr_down_4_hours_constraint = pe.Constraint(period_range, rule=affr_down_4_hours_same_offer_rule)
+    model.affr_up_4_hours_constraint = pe.Constraint(period_range, rule=affr_up_4_hours_same_offer_rule)
 
     # =========================== Aux ============================
     # model.aux1 = pe.Constraint(period_range, rule=aux_limit_rule)
@@ -151,49 +171,21 @@ def da_model(days, num_prosumers, num_scenarios=2, num_offers_hour=1):
 
     model.objective = pe.Objective(
         expr=sum(
-            (model.da_market[t] * model.da_market_price[t]) + (model.afrr_down[t] * model.afrr_market_price[t]) +
-            (model.afrr_up[t] * model.afrr_market_price[t])
+            (model.da_market[t] * model.da_market_price_real[t])
+            - (model.affr_down[t] * model.affr_down_price_real[t] * 1000)
+            + (model.affr_down[t] * model.da_market_price_real[t] * 0.3)
+            + (model.affr_up[t] * model.affr_up_price_real[t] * 1000)
+            - (model.affr_up[t] * model.da_market_price_real[t] * 0.3)
             for t in period_range),
         sense=pe.minimize)
 
     return model
 
 
-####### main #######
+def create_prices_every_x_hours(prices, hours):
+    """ It takes each price and enters it as many times as there are hours in a list."""
+    final_list = []
+    for p in prices:
+        final_list = final_list + ([p]*hours)
 
-
-model = da_model(days=1, num_prosumers=5, num_offers_hour=1, )
-
-solver = SolverFactory('scip')
-results = solver.solve(model, tee=True)
-
-print(f"fo: {pe.value(model.objective)}")
-
-t_range = getattr(model, "period_range")
-p_range = getattr(model, "prosumers_range")
-s_range = getattr(model, "scenarios_range")
-
-bat_operation = [[[getattr(model, "battery_operation")[s, p, t].value for t in t_range] for p in p_range] for s in
-                 s_range]
-bat_char = [[[getattr(model, "battery_charging")[s, p, t].value for t in t_range] for p in p_range] for s in s_range]
-bat_disch = [[[getattr(model, "battery_discharging")[s, p, t].value for t in t_range] for p in p_range] for s in
-             s_range]
-bat_soc = [[[getattr(model, "battery_soc")[s, p, t].value for t in t_range] for p in p_range] for s in s_range]
-
-pv_gen = [[[getattr(model, "pv")[s, p, t].value for t in t_range] for p in p_range] for s in s_range]
-pv_curt = [[[getattr(model, "pv_curt")[s, p, t].value for t in t_range] for p in p_range] for s in s_range]
-
-# ===============================Results evaluation======================
-prevent_simultaneous_charging_discharging(model)
-
-# =============================== Plot Results===========================
-# plot_battery_charge_discharge(model)
-#plot_battery_SoC(model)
-
-# plot_buildings_energy(model)
-
-plot_pyomo_market(model)
-plot_battery_SoC_aggregated(model)
-plot_generation_consumption_aggregated(model)
-
-print()
+    return final_list
