@@ -13,7 +13,9 @@ def plot_pyomo_market(model):
     afrr_d_market = [getattr(model, "affr_down")[t].value for t in index_set]
     afrr_u_market = [getattr(model, "affr_up")[t].value for t in index_set]
     da_market_price = [getattr(model, "da_market_price_real")[t] for t in index_set]
-    afrr_market_price = [getattr(model, "affr_down_price_real")[t] for t in index_set]
+    afrr_market_up_price = [getattr(model, "affr_up_activation_price_real")[t] for t in index_set]
+    afrr_market_down_price = [getattr(model, "affr_down_activation_price_real")[t] for t in index_set]
+    fcr_market = [getattr(model, "fcr")[t].value for t in index_set]
 
     # Crear un DataFrame para Plotly
     df = pd.DataFrame({
@@ -21,16 +23,21 @@ def plot_pyomo_market(model):
         'DA': da_market,
         'aFRR_down': afrr_d_market,
         'aFRR_up': afrr_u_market,
+        'FCR': fcr_market,
         'Price DA': da_market_price,
-        'Price aFRR': afrr_market_price
+        'Price aFRR_up': afrr_market_up_price,
+        'Price aFRR_down': afrr_market_down_price
     })
 
     fig = go.Figure()
     fig.add_trace(go.Bar(x=df['Tiempo'], y=df['DA'], name='DA'))
     fig.add_trace(go.Bar(x=df['Tiempo'], y=df['aFRR_down'], name='aFRR_down'))
     fig.add_trace(go.Bar(x=df['Tiempo'], y=df['aFRR_up'], name='aFRR_up'))
+    fig.add_trace(go.Bar(x=df['Tiempo'], y=-df['FCR'], name='FCR Negative', marker=dict(color='purple')))
+    fig.add_trace(go.Bar(x=df['Tiempo'], y=df['FCR'], name='FCR Positive', marker=dict(color='purple')))
     fig.add_trace(go.Scatter(x=df['Tiempo'], y=df['Price DA'], mode='lines', name='Price DA'))
-    fig.add_trace(go.Scatter(x=df['Tiempo'], y=df['Price aFRR'], mode='lines', name='Price aFRR'))
+    fig.add_trace(go.Scatter(x=df['Tiempo'], y=df['Price aFRR_up'], mode='lines', name='Price aFRR_up'))
+    fig.add_trace(go.Scatter(x=df['Tiempo'], y=df['Price aFRR_down'], mode='lines', name='Price aFRR_down'))
 
     # Market and Price
     fig.update_layout(

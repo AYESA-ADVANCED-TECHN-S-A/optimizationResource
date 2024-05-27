@@ -4,7 +4,7 @@ from plot import *
 from output_analysis import *
 
 
-model = da_model(days=1, num_prosumers=33, num_offers_hour=1)
+model = da_model(days=2, num_prosumers=33, num_offers_hour=1, real_data=False)
 
 solver = SolverFactory('scip')
 results = solver.solve(model, tee=True)
@@ -31,11 +31,11 @@ pv_curt = [[[getattr(model, "pv_curt")[s, p, t].value for t in t_range] for p in
 # =============================== Plot Results===========================
 # plot_battery_charge_discharge(model)
 
-plot_battery_SoC(model)
-plot_buildings_energy(model)
+# plot_battery_SoC(model)
+# plot_buildings_energy(model)
 
 plot_pyomo_market(model)
-plot_battery_SoC_aggregated(model)
-plot_generation_consumption_aggregated(model)
+# plot_battery_SoC_aggregated(model)
+# plot_generation_consumption_aggregated(model)
 
 print()

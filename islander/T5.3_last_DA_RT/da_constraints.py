@@ -132,7 +132,8 @@ def market_rule(model, s, t):
     return sum(model.building_energy[s, p, t] for p in model.prosumers_range) + \
            model.da_market[t] * model.market_probability_scenarios[s]["DA"] + \
            model.affr_down[t] * model.market_probability_scenarios[s]["aFRR-d"] + \
-           model.affr_up[t] * model.market_probability_scenarios[s]["aFRR-u"] == 0
+           model.affr_up[t] * model.market_probability_scenarios[s]["aFRR-u"] +\
+           model.fcr[t] * model.market_probability_scenarios[s]["FCR"] == 0
 def market_4_hours_same_offer_rule(model, t):
     """
     t =[0, 4, 8, etc]
@@ -163,21 +164,22 @@ def affr_up_4_hours_same_offer_rule(model, t):
 
     return model.affr_up_4_hours[group_4_hours] == model.affr_up[t]  # todo add epsilon
 
+def fcr_4_hours_same_offer_rule(model, t):
+    """
+    t =[0, 4, 8, etc]
+    Same offer every 4 hour [t] = aFRR-up[t] = aFRR-up[t+1] = aFRR-up[t+2] = aFRR-up[t+4]
+    """
+
+    group_4_hours = int(t / (model.num_offers_hour * 4))
+
+    return model.fcr_4_hours[group_4_hours] == model.fcr[t]  # todo add epsilon
+
 
 # ========================== Aux =================================
 
 
-# def aux_limit_rule(model, t):
-#     return model.da_market[t] <= 50
-#
-# def aux_limit_rule2(model, t):
-#     return model.da_market[t] >= -50
-#
-# def aux_limit_rule3(model, t):
-#     return model.affr_down[t] <= 50
-#
-# def aux_limit_rule4(model, t):
-#     return model.affr_up[t] >= -50
 
+def separate_positive_negative_da_rule(model, t):
 
+    return model.p_da[t] - model.n_da[t] >= model.da_market[t]
 
