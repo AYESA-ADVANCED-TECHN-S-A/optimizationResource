@@ -1,10 +1,50 @@
 
 from optimiser import *
 from plot import *
+from pyomo.opt import SolverFactory
 from output_analysis import *
+import utils
 
 
-model = da_model(days=2, num_prosumers=33, num_offers_hour=1, real_data=False)
+real_data = False
+days = 2
+num_prosumers = 3
+num_offers_hour = 1  # 1 means one value every hour, 4 means one value every 15 minutes
+
+data_dict = {}
+
+data_dict["pv_gen_forecast"] = utils.get_solar_forecast(days=days, num_prosumers=num_prosumers,
+                                                        num_offers_hour=num_offers_hour, real_data=real_data,
+                                                        all_zero=False)
+
+data_dict["consumption_forecast"] = utils.get_consumption_forecast(days=days, num_prosumers=num_prosumers,
+                                                                   num_offers_hour=num_offers_hour, real_data=real_data,
+                                                                   all_zero=False)
+
+data_dict["prices"] = utils.get_market_prices(days=days, num_data_hour=num_offers_hour, real=real_data)
+
+
+data_dict["bat_max_charging"] = [20] * num_prosumers
+data_dict["bat_max_discharging"] = [20] * num_prosumers
+data_dict["bat_soc_0"] = [0.2] * num_prosumers
+data_dict["bat_charge_eff"] = [0.9] * num_prosumers
+data_dict["bat_discharge_eff"] = [0.8] * num_prosumers
+data_dict["bat_max_soc"] = [0.80] * num_prosumers
+data_dict["bat_min_soc"] = [0.50] * num_prosumers
+data_dict["bat_capacity"] = [40] * num_prosumers
+data_dict["building_power_limit"] = [10] * num_prosumers
+data_dict["available_devices"] = [{"consumption": 1, "pv": 1, "battery": 1}] * num_prosumers
+data_dict["ancillary_services_frequency"] = {
+    "affr_down": {"maximum_percentage_activated": 1.0,
+                  "expected_percentage_activated": 0.3},
+    "affr_up": {"maximum_percentage_activated": 1.0,
+                "expected_percentage_activated": 0.3},
+    "fcr_down": {"maximum_percentage_activated": 1.0,
+                 "expected_percentage_activated": 0.7},
+    "fcr_up": {"maximum_percentage_activated": 1.0,
+               "expected_percentage_activated": 0.3},
+}
+model = da_model(days=days, num_prosumers=num_prosumers, data_dict=data_dict, num_offers_hour=num_offers_hour)
 
 solver = SolverFactory('scip')
 results = solver.solve(model, tee=True)
@@ -31,11 +71,11 @@ pv_curt = [[[getattr(model, "pv_curt")[s, p, t].value for t in t_range] for p in
 # =============================== Plot Results===========================
 # plot_battery_charge_discharge(model)
 
-# plot_battery_SoC(model)
-# plot_buildings_energy(model)
+plot_battery_SoC(model)
+plot_buildings_energy(model)
 
 plot_pyomo_market(model)
-# plot_battery_SoC_aggregated(model)
-# plot_generation_consumption_aggregated(model)
+plot_battery_SoC_aggregated(model)
+plot_generation_consumption_aggregated(model)
 
 print()

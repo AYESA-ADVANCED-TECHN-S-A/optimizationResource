@@ -348,7 +348,7 @@ def plot_buildings_energy(model):
                 y=net[s][i],
                 mode='lines',
                 line=dict(dash='dash', color=external_color[s]),
-                name=f'Aggegation Energy s{s}',
+                name=f'Sent Aggregation Energy s{s}',
                 showlegend=sl
             ))
 
