@@ -136,7 +136,7 @@ def da_model(days, num_prosumers, data_dict, num_scenarios=2, num_offers_hour=1)
                                                         rule=building_max_power_flow_rule)
 
     # =========================== Market ============================
-    model.market_constraint = pe.Constraint(scenarios_range, period_range, rule=market_rule)
+    model.market_constraint = pe.Constraint(scenarios_range, period_range, rule=market_rule_da)
     model.positive_negative_da_constraint = pe.Constraint(period_range, rule=separate_positive_negative_da_rule)
 
     # =========================== DA Market ============================
@@ -144,8 +144,6 @@ def da_model(days, num_prosumers, data_dict, num_scenarios=2, num_offers_hour=1)
     model.affr_down_4_hours_constraint = pe.Constraint(period_range, rule=affr_down_4_hours_same_offer_rule)
     model.affr_up_4_hours_constraint = pe.Constraint(period_range, rule=affr_up_4_hours_same_offer_rule)
     model.fcr_4_hours_constraint = pe.Constraint(period_range, rule=fcr_4_hours_same_offer_rule)
-
-
 
 
     #  Objective Function

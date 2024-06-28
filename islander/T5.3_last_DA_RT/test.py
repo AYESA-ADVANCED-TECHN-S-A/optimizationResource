@@ -43,10 +43,10 @@ def test_battery_module():
     # Constraints
 
     ## ================= Battery ===================
-    model.bat_operation_constraint = pe.Constraint(prosumers_range, period_range, rule=bat_operation_rule)
-    model.bat_max_charging_constraint = pe.Constraint(prosumers_range, period_range, rule=bat_max_charging_rule)
-    model.bat_max_discharging_constraint = pe.Constraint(prosumers_range, period_range, rule=bat_max_discharging_rule)
-    model.battery_soc_constraint = pe.Constraint(prosumers_range, period_range, rule=battery_soc_rule)
+    model.bat_operation_constraint = pe.Constraint(prosumers_range, period_range, rule=bat_operation_binary_rule)
+    model.bat_max_charging_constraint = pe.Constraint(prosumers_range, period_range, rule=bat_max_charging_binary_rule)
+    model.bat_max_discharging_constraint = pe.Constraint(prosumers_range, period_range, rule=bat_max_discharging_binary_rule)
+    model.battery_soc_constraint = pe.Constraint(prosumers_range, period_range, rule=battery_soc_binary_rule)
     model.battery_max_soc_constraint = pe.Constraint(prosumers_range, period_range, rule=battery_max_soc_rule)
     model.battery_min_soc_constraint = pe.Constraint(prosumers_range, period_range, rule=battery_min_soc_rule)
 
