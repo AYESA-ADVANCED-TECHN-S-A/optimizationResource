@@ -1,15 +1,15 @@
 
-from optimiser_da import *
-from plot import *
+from da_algorithm.optimiser_da import *
+from utils.plot import *
 from pyomo.opt import SolverFactory
-from output_analysis import *
-import utils
+import utils.utils as utils
 import json
+import numpy as np
 
 
 real_data = False
 days = 1
-num_prosumers = 3
+num_prosumers = 33
 num_offers_hour = 1  # 1 means one value every hour, 4 means one value every 15 minutes
 
 data_dict = {}
@@ -36,14 +36,14 @@ data_dict["bat_capacity"] = [40] * num_prosumers
 data_dict["building_power_limit"] = [10] * num_prosumers
 data_dict["available_devices"] = [{"consumption": 1, "pv": 1, "battery": 1}] * num_prosumers
 data_dict["ancillary_services_frequency"] = {
-    "affr_down": {"maximum_percentage_activated": 1.0,
-                  "expected_percentage_activated": 0.3},
-    "affr_up": {"maximum_percentage_activated": 1.0,
-                "expected_percentage_activated": 0.3},
-    "fcr_down": {"maximum_percentage_activated": 1.0,
-                 "expected_percentage_activated": 0.7},
-    "fcr_up": {"maximum_percentage_activated": 1.0,
-               "expected_percentage_activated": 0.3},
+    "affr_down": {"maximum_percentage_activated": 0.70,
+                  "expected_percentage_activated": 1},
+    "affr_up": {"maximum_percentage_activated": 0.70,
+                "expected_percentage_activated": 1},
+    "fcr_down": {"maximum_percentage_activated": 0.70,
+                 "expected_percentage_activated": 1},
+    "fcr_up": {"maximum_percentage_activated": 0.70,
+               "expected_percentage_activated": 1},
 }
 model = da_model(days=days, num_prosumers=num_prosumers, data_dict=data_dict, num_offers_hour=num_offers_hour)
 
@@ -72,20 +72,22 @@ pv_curt = [[[getattr(model, "pv_curt")[s, p, t].value for t in t_range] for p in
 # =============================== Plot Results===========================
 # plot_battery_charge_discharge(model)
 
-plot_battery_SoC(model)
-plot_buildings_energy(model)
+#plot_battery_SoC(model)
+#plot_buildings_energy(model)
 
 plot_pyomo_market(model)
 plot_battery_SoC_aggregated(model)
-plot_generation_consumption_aggregated(model)
+#plot_generation_consumption_aggregated(model)
 
 
-# ================================= Save DA ============================
+# ================================= Save Power Bids ============================
 
-data_dict["da"] = [getattr(model, "da_market")[t].value for t in t_range]
-data_dict["affr_down"] = [getattr(model, "affr_down")[t].value for t in t_range]
-data_dict["affr_up"] = [getattr(model, "affr_up")[t].value for t in t_range]
-data_dict["fcr"] = [getattr(model, "fcr")[t].value for t in t_range]
+data_dict["da"] = list(np.array([getattr(model, "da_market")[t].value for t in t_range]) * num_offers_hour)
+data_dict["affr_down"] = list(np.array([getattr(model, "affr_down")[t].value for t in t_range]) * num_offers_hour)
+data_dict["affr_up"] = list(np.array([getattr(model, "affr_up")[t].value for t in t_range]) * num_offers_hour)
+data_dict["fcr"] = list(np.array([getattr(model, "fcr")[t].value for t in t_range]) * num_offers_hour)
+
+# =============================== Save input data ============================
 data_dict["days"] = days
 data_dict["num_prosumers"] = num_prosumers
 data_dict["num_offers_hour"] = num_offers_hour

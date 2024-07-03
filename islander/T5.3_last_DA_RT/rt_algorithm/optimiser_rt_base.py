@@ -1,10 +1,10 @@
-from plot import *
 from da_constraints import *
+import pyomo.environ as pe
 
 
 # Base optimiser. DA without markets and epsilon for aggregator equilibrium.
 
-def rt_model(days, num_prosumers, data_dict, num_scenarios=3, num_offers_hour=1):
+def rt_model(days, num_prosumers, data_dict, num_scenarios=2, num_offers_hour=1):
 
     # Energy aggregation to market (up) -
     # Energy market to aggregation (down) +
@@ -15,7 +15,7 @@ def rt_model(days, num_prosumers, data_dict, num_scenarios=3, num_offers_hour=1)
     # Building energy surplus +
     # Building energy demand -
 
-    num_period = int(24 * days * num_offers_hour)
+    num_period = 24 * days * num_offers_hour
     period_range = range(num_period)
     prosumers_range = range(num_prosumers)
     scenarios_range = range(num_scenarios)
@@ -28,31 +28,17 @@ def rt_model(days, num_prosumers, data_dict, num_scenarios=3, num_offers_hour=1)
     # ====================== Battery =================================
     model.battery_operation = pe.Var(scenarios_range, prosumers_range, period_range, within=pe.Reals)
     model.battery_soc = pe.Var(scenarios_range, prosumers_range, period_range, within=pe.NonNegativeReals)
-    model.battery_discharging = pe.Var(scenarios_range, prosumers_range, period_range, within=pe.NonNegativeReals)
-    model.battery_charging = pe.Var(scenarios_range, prosumers_range, period_range, within=pe.NonNegativeReals)
-    model.battery_charging_bool = pe.Var(prosumers_range, period_range, within=pe.Binary)
     model.eps_max_soc = pe.Var(scenarios_range, prosumers_range, period_range, within=pe.NonNegativeReals)
     model.eps_min_soc = pe.Var(scenarios_range, prosumers_range, period_range, within=pe.NonNegativeReals)
-
 
     # ========================== PV ===================================
     model.pv = pe.Var(scenarios_range, prosumers_range, period_range, within=pe.NonNegativeReals)
     model.pv_curt = pe.Var(scenarios_range, prosumers_range, period_range, within=pe.NonNegativeReals)
 
-
-    # ============================= Building connections ==============
-    model.da_building = pe.Var(prosumers_range, period_range, within=pe.Reals)
-    model.p2p_building = pe.Var(prosumers_range, period_range, within=pe.Reals)
-
-    model.affr_down_building = pe.Var(scenarios_range, prosumers_range, period_range, within=pe.NonNegativeReals)
-    model.affr_up_building = pe.Var(scenarios_range, prosumers_range, period_range, within=pe.NonPositiveReals)
-    model.fcr_building = pe.Var(scenarios_range, prosumers_range, period_range, within=pe.NonNegativeReals)
-
-    model.eps_positive_building = pe.Var(prosumers_range, period_range, within=pe.NonNegativeReals)
-    model.eps_negative_building = pe.Var(prosumers_range, period_range, within=pe.NonNegativeReals)
-
     # =========================== IntraDay Market ============================
-    # model.intra_day_market = pe.Var(period_range, within=pe.Reals)
+    model.intra_day_market = pe.Var(period_range, within=pe.Reals)
+    model.eps_max = pe.Var(scenarios_range, period_range, within=pe.NonNegativeReals)
+    model.eps_min = pe.Var(scenarios_range, period_range, within=pe.NonNegativeReals)
 
     # Parameters
 
@@ -87,19 +73,13 @@ def rt_model(days, num_prosumers, data_dict, num_scenarios=3, num_offers_hour=1)
     model.intra_day_prices = data_dict["prices"]["intraday"]
 
     model.market_probability_scenarios = [
-        {  # Only DA scenario
-            "DA": 1,
-            "aFRR-d": 0,
-            "aFRR-u": 0,
-            "FCR": 0
-        },
-        {  # DA + AS down scenario
+        {
             "DA": 1,
             "aFRR-d": model.ancillary_services_frequency["affr_down"]["maximum_percentage_activated"],
             "aFRR-u": 0,
             "FCR": model.ancillary_services_frequency["fcr_down"]["maximum_percentage_activated"]
         },
-        {  # DA + AS up
+        {
             "DA": 1,
             "aFRR-d": 0,
             "aFRR-u": model.ancillary_services_frequency["affr_up"]["maximum_percentage_activated"],
@@ -113,13 +93,17 @@ def rt_model(days, num_prosumers, data_dict, num_scenarios=3, num_offers_hour=1)
 
     # Constraints
 
-    # =========================== Battery Binary =============================
-    model.bat_operation_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range, rule=bat_operation_binary_rule)
-    model.bat_max_charging_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range, rule=bat_max_charging_binary_rule)
-    model.bat_max_discharging_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range, rule=bat_max_discharging_binary_rule)
-    model.battery_soc_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range, rule=battery_soc_binary_rule)
-    model.battery_max_soc_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range, rule=battery_max_soc_rule)
-    model.battery_min_soc_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range, rule=battery_min_soc_rule)
+    # =========================== Battery no Binary =============================
+    model.battery_max_operation_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range,
+                                                           rule=battery_max_operation_rule)
+    model.battery_min_operation_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range,
+                                                           rule=battery_min_operation_rule)
+    model.battery_soc_operation_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range,
+                                                           rule=battery_soc_operation_rule)
+    model.battery_max_soc_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range,
+                                                     rule=battery_max_soc_rule)
+    model.battery_min_soc_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range,
+                                                     rule=battery_min_soc_rule)
 
     # ========================== PV ===================================
     model.pv_gen_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range, rule=pv_gen_rule)
@@ -131,37 +115,20 @@ def rt_model(days, num_prosumers, data_dict, num_scenarios=3, num_offers_hour=1)
     model.building_max_power_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range,
                                                         rule=building_max_power_flow_rule)
 
+    # =========================== Market ============================
+    model.market_constraint = pe.Constraint(scenarios_range, period_range, rule=market_rule_rt)
 
-    # ========================== RT Desaggregation Market =================================
-
-    model.desaggregation_markets_cosntraint = pe.Constraint(scenarios_range, prosumers_range, period_range,
-                                                            rule=desaggregation_markets_rule)
-    model.p2p_desaggregation_cosntraint = pe.Constraint(period_range, rule=p2p_desaggregation_rule)
-    model.da_desaggregation_negative_positive_cosntraint = pe.Constraint(prosumers_range, period_range,
-                                                                         rule=da_desaggregation_negative_positive_rule)
-    model.da_desaggregation_constraint = pe.Constraint(period_range, rule=da_desaggregation_rule)
-    model.affr_down_desaggregation_constraint = pe.Constraint(scenarios_range, period_range,
-                                                              rule=affr_down_desaggregation_rule)
-    model.affr_up_desaggregation_constraint = pe.Constraint(scenarios_range, period_range,
-                                                            rule=affr_up_desaggregation_rule)
-    model.fcr_desaggregation_constraint = pe.Constraint(scenarios_range, period_range,
-                                                        rule=fcr_desaggregation_rule)
-    model.fcr_desaggregation_negative_positive_constraint = pe.Constraint(scenarios_range, prosumers_range,
-                                                                          period_range,
-                                                                          rule=fcr_desaggregation_negative_positive_rule)
 
 
 
     #  Objective Function
 
     model.objective = pe.Objective(
-        expr= sum(sum(sum(model.eps_max_soc[s, p, t] + model.eps_min_soc[s, p, t] +
-                          model.eps_positive_building[p, t] + model.eps_negative_building[p, t]
-                          for t in model.period_range) for p in model.prosumers_range) for s in
-                  model.scenarios_range) * 10000 +
+        expr= sum(sum(model.eps_max[s, t] + model.eps_min[s, t]
+               for t in model.period_range) for s in model.scenarios_range) +
               sum(sum(sum(model.eps_max_soc[s, p, t] + model.eps_min_soc[s, p, t]
                           for t in model.period_range) for p in model.prosumers_range) for s in
-                  model.scenarios_range) * 10000000000,
+                  model.scenarios_range) * 10000000,
         sense=pe.minimize)
 
 

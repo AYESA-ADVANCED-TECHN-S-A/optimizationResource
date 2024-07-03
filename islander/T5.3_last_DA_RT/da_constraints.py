@@ -1,4 +1,3 @@
-
 # ============================== Battery constraints with Binary ====================================
 
 def bat_operation_binary_rule(model, s, p, t):
@@ -19,7 +18,7 @@ def bat_max_discharging_binary_rule(model, s, p, t):
     """
     Set max discharging power
     """
-    return model.battery_discharging[s, p, t] <= model.bat_max_discharging[p] * (1-model.battery_charging_bool[p, t])
+    return model.battery_discharging[s, p, t] <= model.bat_max_discharging[p] * (1 - model.battery_charging_bool[p, t])
 
 
 def battery_soc_binary_rule(model, s, p, t):
@@ -28,12 +27,12 @@ def battery_soc_binary_rule(model, s, p, t):
     """
     if t == 0:
         return model.battery_soc[s, p, t] == model.bat_soc_0[p] + (
-                    model.bat_charge_eff[p] * model.battery_charging[s, p, t] - (
-                        model.battery_discharging[s, p, t] / model.bat_discharge_eff[p])) / model.bat_capacity[p]
+                model.bat_charge_eff[p] * model.battery_charging[s, p, t] - (
+                model.battery_discharging[s, p, t] / model.bat_discharge_eff[p])) / model.bat_capacity[p]
     else:
         return model.battery_soc[s, p, t] == model.battery_soc[s, p, t - 1] + (
-                    model.bat_charge_eff[p] * model.battery_charging[s, p, t] - (
-                        model.battery_discharging[s, p, t] / model.bat_discharge_eff[p])) / model.bat_capacity[p]
+                model.bat_charge_eff[p] * model.battery_charging[s, p, t] - (
+                model.battery_discharging[s, p, t] / model.bat_discharge_eff[p])) / model.bat_capacity[p]
 
 
 def battery_max_soc_rule(model, s, p, t):
@@ -48,6 +47,7 @@ def battery_min_soc_rule(model, s, p, t):
     Set Min SoC capacity
     """
     return model.battery_soc[s, p, t] >= model.bat_min_soc[p] - model.eps_min_soc[s, p, t]
+
 
 # # ============================== Battery constraints no Binary ====================================
 
@@ -71,10 +71,10 @@ def battery_soc_operation_rule(model, s, p, t):
     """
     if t == 0:
         return model.battery_soc[s, p, t] == model.bat_soc_0[p] + \
-               (model.battery_operation[s, p, t]/model.num_offers_hour) / model.bat_capacity[p]
+               (model.battery_operation[s, p, t] / model.num_offers_hour) / model.bat_capacity[p]
     else:
         return model.battery_soc[s, p, t] == model.battery_soc[s, p, t - 1] + \
-               (model.battery_operation[s, p, t]/model.num_offers_hour) / model.bat_capacity[p]
+               (model.battery_operation[s, p, t] / model.num_offers_hour) / model.bat_capacity[p]
 
 
 # ========================== PV Constraints ===================================
@@ -85,7 +85,7 @@ def pv_gen_rule(model, s, p, t):
     """
     energy pv = pv expected - curtailment energy
     """
-    return model.pv[s, p, t] == model.pv_gen_forecast[p][t] - model.pv_curt[s, p, t]
+    return model.pv[s, p, t] == model.pv_gen_forecast[p][t]  # - model.pv_curt[s, p, t]
 
 
 # Maximum curtailment
@@ -107,6 +107,7 @@ def building_net_energy(model, s, p, t):
     return (model.pv[s, p, t] * model.available_devices[p]["pv"] -
             model.battery_operation[s, p, t] * model.available_devices[p]["battery"] -
             model.consumption[p][t] * model.available_devices[p]["consumption"]) / model.num_offers_hour
+
 
 # ========================== Building Constraints ===================================
 
@@ -136,8 +137,9 @@ def market_rule_da(model, s, t):
     return sum(model.building_energy[s, p, t] for p in model.prosumers_range) + \
            model.da_market[t] * model.market_probability_scenarios[s]["DA"] + \
            model.affr_down[t] * model.market_probability_scenarios[s]["aFRR-d"] + \
-           model.affr_up[t] * model.market_probability_scenarios[s]["aFRR-u"] +\
+           model.affr_up[t] * model.market_probability_scenarios[s]["aFRR-u"] + \
            model.fcr[t] * model.market_probability_scenarios[s]["FCR"] == 0
+
 
 def market_rule_rt(model, s, t):
     """
@@ -146,8 +148,10 @@ def market_rule_rt(model, s, t):
     return sum(model.building_energy[s, p, t] for p in model.prosumers_range) + \
            model.da_market[t] * model.market_probability_scenarios[s]["DA"] + \
            model.affr_down[t] * model.market_probability_scenarios[s]["aFRR-d"] + \
-           model.affr_up[t] * model.market_probability_scenarios[s]["aFRR-u"] +\
-           model.fcr[t] * model.market_probability_scenarios[s]["FCR"] - model.eps_max[s,t] + model.eps_min[s,t] == 0
+           model.affr_up[t] * model.market_probability_scenarios[s]["aFRR-u"] + \
+           model.fcr[t] * model.market_probability_scenarios[s]["FCR"] - model.eps_max[s, t] + model.eps_min[s, t] == 0
+
+
 def market_4_hours_same_offer_rule(model, t):
     """
     t =[0, 4, 8, etc]
@@ -157,6 +161,7 @@ def market_4_hours_same_offer_rule(model, t):
     group_4_hours = int(t / (model.num_offers_hour * 4))
 
     return model.da_market_4_hours[group_4_hours] == model.da_market[t]  # todo add epsilon
+
 
 def affr_down_4_hours_same_offer_rule(model, t):
     """
@@ -168,6 +173,7 @@ def affr_down_4_hours_same_offer_rule(model, t):
 
     return model.affr_down_4_hours[group_4_hours] == model.affr_down[t]  # todo add epsilon
 
+
 def affr_up_4_hours_same_offer_rule(model, t):
     """
     t =[0, 4, 8, etc]
@@ -176,6 +182,7 @@ def affr_up_4_hours_same_offer_rule(model, t):
     group_4_hours = int(t / (model.num_offers_hour * 4))
 
     return model.affr_up_4_hours[group_4_hours] == model.affr_up[t]  # todo add epsilon
+
 
 def fcr_4_hours_same_offer_rule(model, t):
     """
@@ -186,6 +193,31 @@ def fcr_4_hours_same_offer_rule(model, t):
     group_4_hours = int(t / (model.num_offers_hour * 4))
 
     return model.fcr_4_hours[group_4_hours] == model.fcr[t]  # todo add epsilon
+
+
+def max_affr_up_rule(model):
+    return sum(model.da_market[t] + model.affr_down[t] - model.affr_up[t] + model.fcr[t] for t in
+               model.period_range) * 0.20 >= sum(- model.affr_up[t] for t in model.period_range)
+
+
+def max_affr_down_rule(model):
+    return sum(model.da_market[t] + model.affr_down[t] - model.affr_up[t] + model.fcr[t] for t in
+               model.period_range) * 0.20 >= sum(model.affr_down[t] for t in model.period_range)
+
+
+def max_fcr_rule(model):
+    return sum(model.da_market[t] + model.affr_down[t] - model.affr_up[t] + model.fcr[t] for t in
+               model.period_range) * 0.20 >= sum(model.fcr[t] for t in model.period_range)
+
+
+def max_dif_soc_scenarios_rule(model, s, t):
+    return (sum(model.battery_soc[2, p, t] for p in model.prosumers_range) / len(model.prosumers_range)) * (1 + 0.25) >= (
+                sum(model.battery_soc[s, p, t] for p in model.prosumers_range) / len(model.prosumers_range))
+
+
+def min_dif_soc_scenarios_rule(model, s, t):
+    return (sum(model.battery_soc[2, p, t] for p in model.prosumers_range) / len(model.prosumers_range)) * (1 - 0.25) <= (
+                sum(model.battery_soc[s, p, t] for p in model.prosumers_range) / len(model.prosumers_range))
 
 
 # ========================== RT Desaggregation =================================
@@ -200,6 +232,20 @@ def desaggregation_markets_rule(model, s, p, t):
     return model.building_energy[s, p, t] + model.da_building[p, t] + \
            model.affr_down_building[s, p, t] + model.affr_up_building[s, p, t] + model.fcr_building[s, p, t] + \
            model.eps_positive_building[p, t] - model.eps_negative_building[p, t] == 0
+
+
+def desaggregation_markets_intraday_rule(model, s, p, t):
+    """
+    Rule that manages the energy balance of each building at all times and in every scenario.
+    The amount that each building participates in each market is allocated.
+
+    building energy = da building + as building + epsilons
+    """
+    return model.building_energy[s, p, t] + model.da_building[p, t] + \
+           model.affr_down_building[s, p, t] + model.affr_up_building[s, p, t] + model.fcr_building[s, p, t] + \
+           model.eps_positive_building[p, t] - model.eps_negative_building[p, t] + \
+           model.intra_day_building_down[p, t] - model.intra_day_building_up[p, t] == 0
+
 
 def da_desaggregation_rule(model, t):
     """The DA bid will be the sum of all the individual bids."""
@@ -226,7 +272,15 @@ def affr_up_desaggregation_rule(model, s, t):
 def fcr_desaggregation_rule(model, s, t):
     """The fcr bid will be the sum of all the individual bids."""
     return sum(model.fcr_building[s, p, t] for p in model.prosumers_range) == \
-           model.fcr[t] * model.market_probability_scenarios[s]["FCR"]
+           model.fcr[t] * model.market_probability_scenarios[s]["FCR"] + model.eps_fcr_p[s, t] - model.eps_fcr_n[s, t]
+
+
+def fcr_eps_p_rule(model, s, t):
+    return model.eps_fcr_p[s, t] <= abs(model.fcr[t] * model.market_probability_scenarios[s]["FCR"])
+
+
+def fcr_eps_n_rule(model, s, t):
+    return model.eps_fcr_n[s, t] <= abs(model.fcr[t] * model.market_probability_scenarios[s]["FCR"])
 
 
 def fcr_desaggregation_negative_positive_rule(model, s, p, t):
@@ -249,10 +303,9 @@ def da_desaggregation_negative_positive_rule(model, p, t):
     else:
         return model.da_building[p, t] <= 0
 
+
 # ========================== Aux =================================
 
 
-
 def separate_positive_negative_da_rule(model, t):
-
     return model.p_da[t] - model.n_da[t] >= model.da_market[t]

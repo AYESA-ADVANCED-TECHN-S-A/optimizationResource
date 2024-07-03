@@ -1,7 +1,6 @@
-import pyomo.environ as pe
 from da_constraints import *
 from pyomo.opt import SolverFactory
-from plot import *
+from utils.plot import *
 
 
 def test_battery_module():

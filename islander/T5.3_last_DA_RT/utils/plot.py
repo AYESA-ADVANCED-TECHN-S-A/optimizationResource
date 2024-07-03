@@ -386,3 +386,95 @@ def plot_buildings_energy(model):
     fig.update_layout(title_text='Building evolution', height=500*num_prosumers)
 
     fig.show()
+
+
+def plot_percentage_building_market(building_percentage_market):
+    """
+    Shows the contribution of each prosumer to the different markets.
+    """
+
+    fig = make_subplots(cols=1, rows=len(building_percentage_market.keys()),
+                        subplot_titles=list(building_percentage_market.keys()))
+
+    colors = [
+        'blue', 'green', 'red', 'purple', 'orange', 'pink', 'yellow', 'brown', 'gray', 'cyan',
+        'magenta', 'lime', 'teal', 'indigo', 'violet', 'gold', 'silver', 'maroon', 'olive', 'navy',
+        'coral', 'orchid', 'plum', 'khaki', 'salmon', 'sienna', 'peru', 'chocolate', 'tan', 'thistle',
+        'azure', 'lavender', 'beige', 'mint', 'peach', 'apricot', 'rose', 'ivory', 'honeydew', 'lightblue',
+        'lightgreen', 'lightcoral', 'lightcyan', 'lightsalmon', 'lightpink', 'lightgray', 'lightskyblue',
+        'lightsteelblue', 'lightyellow', 'lightgoldenrodyellow'
+    ]
+
+    # Creates charts
+    for col, (key, values) in enumerate(building_percentage_market.items(), start=1):
+        base = [0] * len(values[0])  # Base is y value were the next bar is going to start
+        for i in range(len(values)):
+            fig.add_trace(go.Bar(
+                x=[f'{j + 1}' for j in range(len(values[0]))],
+                y=values[i],
+                name=f'Posumer {i + 1}',
+                base=base,
+                marker_color=colors[i] if i < len(colors) else colors[1]
+            ), col=1, row=col)
+            # Updates base
+            base = [base[j] + values[i][j] for j in range(len(values[0]))]
+
+    fig.update_layout(barmode='stack', title='Porsumers energy percentage', showlegend=False,
+                      height=1000*len(building_percentage_market.keys()))
+
+    fig.show()
+
+
+def plot_epsilons(model):
+    """
+
+    """
+
+    t_range = getattr(model, "period_range")
+    p_range = getattr(model, "prosumers_range")
+    s_range = getattr(model, "scenarios_range")
+
+    eps_p_b = [[getattr(model, "eps_positive_building")[p, t].value for t in t_range] for p in p_range]
+    eps_n_b = [[getattr(model, "eps_negative_building")[p, t].value for t in t_range] for p in p_range]
+    eps_b = [[eps_p_b[p][t] - eps_n_b[p][t] for t in range(len(t_range))] for p in range(len(p_range))]
+
+    eps_fcr_p = [[getattr(model, "eps_fcr_p")[s, t].value for t in t_range] for s in s_range]
+    eps_fcr_n = [[getattr(model, "eps_fcr_n")[s, t].value for t in t_range] for s in s_range]
+    eps_fcr = [[eps_fcr_p[s][t] - eps_fcr_n[s][t] for t in range(len(t_range))] for s in s_range]
+
+    data = {
+        "building_market_epsilons": eps_b,
+        "fcr_epsilons": eps_fcr
+    }
+
+
+    fig = make_subplots(cols=1, rows=len(data.keys()),
+                        subplot_titles=list(data.keys()))
+
+    colors = [
+        'blue', 'green', 'red', 'purple', 'orange', 'pink', 'yellow', 'brown', 'gray', 'cyan',
+        'magenta', 'lime', 'teal', 'indigo', 'violet', 'gold', 'silver', 'maroon', 'olive', 'navy',
+        'coral', 'orchid', 'plum', 'khaki', 'salmon', 'sienna', 'peru', 'chocolate', 'tan', 'thistle',
+        'azure', 'lavender', 'beige', 'mint', 'peach', 'apricot', 'rose', 'ivory', 'honeydew', 'lightblue',
+        'lightgreen', 'lightcoral', 'lightcyan', 'lightsalmon', 'lightpink', 'lightgray', 'lightskyblue',
+        'lightsteelblue', 'lightyellow', 'lightgoldenrodyellow'
+    ]
+
+    # Creates charts
+    for col, (key, values) in enumerate(data.items(), start=1):
+        base = [0] * len(values[0])  # Base is y value were the next bar is going to start
+        for i in range(len(values)):
+            fig.add_trace(go.Bar(
+                x=[f'{j + 1}' for j in range(len(values[0]))],
+                y=values[i],
+                name=f'{i + 1}',
+                base=base,
+                marker_color=colors[i] if i < len(colors) else colors[1]
+            ), col=1, row=col)
+            # Updates base
+            base = [base[j] + values[i][j] for j in range(len(values[0]))]
+
+    fig.update_layout(barmode='stack', title='Porsumers Epsilons', showlegend=False,
+                      height=1000*len(data.keys()))
+
+    fig.show()

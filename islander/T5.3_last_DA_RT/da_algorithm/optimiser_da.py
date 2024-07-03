@@ -1,9 +1,8 @@
-from plot import *
 from da_constraints import *
+import pyomo.environ as pe
 
 
-def da_model(days, num_prosumers, data_dict, num_scenarios=2, num_offers_hour=1):
-
+def da_model(days, num_prosumers, data_dict, num_scenarios=3, num_offers_hour=1):
     # Energy aggregation to market (up) -
     # Energy market to aggregation (down) +
 
@@ -44,7 +43,8 @@ def da_model(days, num_prosumers, data_dict, num_scenarios=2, num_offers_hour=1)
     model.affr_down = pe.Var(period_range, within=pe.NonNegativeReals)
     model.affr_up = pe.Var(period_range, within=pe.NonPositiveReals)
     model.fcr = pe.Var(period_range, within=pe.NonNegativeReals)
-    model.affr_down_4_hours = pe.Var(range(int(num_period / 4)), within=pe.NonNegativeReals)  # One element every 4 hours
+    model.affr_down_4_hours = pe.Var(range(int(num_period / 4)),
+                                     within=pe.NonNegativeReals)  # One element every 4 hours
     model.affr_up_4_hours = pe.Var(range(int(num_period / 4)), within=pe.NonPositiveReals)  # One element every 4 hours
     model.fcr_4_hours = pe.Var(range(int(num_period / 4)), within=pe.NonNegativeReals)  # One element every 4 hours
 
@@ -96,9 +96,14 @@ def da_model(days, num_prosumers, data_dict, num_scenarios=2, num_offers_hour=1)
             "aFRR-d": 0,
             "aFRR-u": model.ancillary_services_frequency["affr_up"]["maximum_percentage_activated"],
             "FCR": -model.ancillary_services_frequency["fcr_up"]["maximum_percentage_activated"]
+        },
+        {  # Only DA scenario
+            "DA": 1,
+            "aFRR-d": 0,
+            "aFRR-u": 0,
+            "FCR": 0
         }
     ]
-
     # Expressions
 
     model.building_energy = pe.Expression(scenarios_range, prosumers_range, period_range, rule=building_net_energy)
@@ -124,6 +129,10 @@ def da_model(days, num_prosumers, data_dict, num_scenarios=2, num_offers_hour=1)
                                                      rule=battery_max_soc_rule)
     model.battery_min_soc_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range,
                                                      rule=battery_min_soc_rule)
+    model.max_dif_soc_scenarios_constraint = pe.Constraint(scenarios_range, period_range,
+                                                           rule=max_dif_soc_scenarios_rule)
+    model.min_dif_soc_scenarios_constraint = pe.Constraint(scenarios_range, period_range,
+                                                           rule=min_dif_soc_scenarios_rule)
 
     # ========================== PV ===================================
     model.pv_gen_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range, rule=pv_gen_rule)
@@ -145,6 +154,9 @@ def da_model(days, num_prosumers, data_dict, num_scenarios=2, num_offers_hour=1)
     model.affr_up_4_hours_constraint = pe.Constraint(period_range, rule=affr_up_4_hours_same_offer_rule)
     model.fcr_4_hours_constraint = pe.Constraint(period_range, rule=fcr_4_hours_same_offer_rule)
 
+    model.max_affr_up_constraint = pe.Constraint(rule=max_affr_up_rule)
+    model.max_affr_down_constraint = pe.Constraint(rule=max_affr_down_rule)
+    model.max_fcr_constraint = pe.Constraint(rule=max_fcr_rule)
 
     #  Objective Function
 
@@ -153,9 +165,10 @@ def da_model(days, num_prosumers, data_dict, num_scenarios=2, num_offers_hour=1)
         sum(
             (model.da_market[t] * model.da_market_price_real[t])
             - (model.affr_down[t] * model.affr_down_price_real[t])
-            - (model.affr_down[t] * model.affr_down_activation_price_real[t] *  # Cost price is negative (negative cost, positive profit)
+            - (model.affr_down[t] * model.affr_down_activation_price_real[
+                t] *  # Cost price is negative (negative cost, positive profit)
                model.ancillary_services_frequency["affr_down"]["expected_percentage_activated"])
-            + (model.affr_up[t] * model.affr_up_price_real[t])
+            + (model.affr_up[t] * model.affr_up_price_real[t]) * 10000
             + (model.affr_up[t] * model.affr_up_activation_price_real[t] *
                model.ancillary_services_frequency["affr_up"]["expected_percentage_activated"])
             - (model.fcr[t] * model.fcr_price_real[t])
@@ -165,8 +178,8 @@ def da_model(days, num_prosumers, data_dict, num_scenarios=2, num_offers_hour=1)
                model.ancillary_services_frequency["fcr_up"]["expected_percentage_activated"])
             for t in period_range) +
         sum(sum(sum(model.eps_max_soc[s, p, t] + model.eps_min_soc[s, p, t]
-               for t in model.period_range) for p in model.prosumers_range) for s in model.scenarios_range) * 10000000,
+                    for t in model.period_range) for p in model.prosumers_range) for s in
+            model.scenarios_range) * 10000000,
         sense=pe.minimize)
-
 
     return model
