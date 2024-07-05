@@ -1,4 +1,4 @@
-from da_constraints import *
+from constraints import *
 import pyomo.environ as pe
 
 
@@ -35,7 +35,6 @@ def rt_model(days, num_prosumers, data_dict, num_scenarios=3, num_offers_hour=1)
 
     # ========================== PV ===================================
     model.pv = pe.Var(scenarios_range, prosumers_range, period_range, within=pe.NonNegativeReals)
-    model.pv_curt = pe.Var(scenarios_range, prosumers_range, period_range, within=pe.NonNegativeReals)
 
     # ============================= Building connections ==============
     model.da_building = pe.Var(prosumers_range, period_range, within=pe.Reals)
@@ -48,12 +47,12 @@ def rt_model(days, num_prosumers, data_dict, num_scenarios=3, num_offers_hour=1)
     model.eps_positive_building = pe.Var(prosumers_range, period_range, within=pe.NonNegativeReals)
     model.eps_negative_building = pe.Var(prosumers_range, period_range, within=pe.NonNegativeReals)
 
+    model.eps_fcr_p = pe.Var(scenarios_range, period_range, within=pe.NonNegativeReals)
+    model.eps_fcr_n = pe.Var(scenarios_range, period_range, within=pe.NonNegativeReals)
+
     # =========================== IntraDay Market ============================
     model.intra_day_building_down = pe.Var(prosumers_range, period_range, within=pe.NonNegativeReals)
     model.intra_day_building_up = pe.Var(prosumers_range, period_range, within=pe.NonNegativeReals)
-
-    model.eps_fcr_p = pe.Var(scenarios_range, period_range, within=pe.NonNegativeReals)
-    model.eps_fcr_n = pe.Var(scenarios_range, period_range, within=pe.NonNegativeReals)
 
     # Parameters
 
@@ -131,7 +130,6 @@ def rt_model(days, num_prosumers, data_dict, num_scenarios=3, num_offers_hour=1)
 
     # ========================== PV ===================================
     model.pv_gen_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range, rule=pv_gen_rule)
-    model.pv_curt_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range, rule=pv_max_curt_rule)
 
     # ========================= Buildings ============================
     model.building_min_power_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range,
@@ -170,7 +168,7 @@ def rt_model(days, num_prosumers, data_dict, num_scenarios=3, num_offers_hour=1)
         expr=
         sum(sum(model.intra_day_building_down[p, t] * model.intra_day_prices[t] -  # Intraday
                 model.intra_day_building_up[p, t] * (model.intra_day_prices[t] - model.intra_day_cost)
-                for p in model.prosumers_range)for t in model.period_range) +
+                for p in model.prosumers_range) for t in model.period_range) +
         sum(sum(model.eps_positive_building[p, t]  # Down epsilon
                 for t in model.period_range) for p in model.prosumers_range) * 10000 +
         sum(sum(model.eps_negative_building[p, t]  # Up epsilon

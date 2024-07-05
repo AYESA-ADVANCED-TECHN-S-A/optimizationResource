@@ -14,7 +14,7 @@ def get_n_values_double_list(list, first, end):
 version = 2  # 0:base, 1:binary battery
 
 days = 0.21  # 0.21 = 5 hours
-init_hour = 12
+init_hour = 18
 
 with open("da_data.json", 'r') as archivo_json:
     data_json = json.load(archivo_json)
@@ -33,11 +33,11 @@ data_dict["prices"]["intraday"] = data_json["prices"]["da"][init_hour:int(init_h
 
 data_dict["bat_max_charging"] = data_json["bat_max_charging"]
 data_dict["bat_max_discharging"] = data_json["bat_max_discharging"]
-data_dict["bat_soc_0"] = [0.6] * num_prosumers
+data_dict["bat_soc_0"] = [0.57] * num_prosumers
 data_dict["bat_charge_eff"] = [0.8] * num_prosumers
 data_dict["bat_discharge_eff"] = [0.8] * num_prosumers
-data_dict["bat_max_soc"] = data_json["bat_max_soc"]
-data_dict["bat_min_soc"] = data_json["bat_min_soc"]
+data_dict["bat_max_soc"] = [0.80] * num_prosumers
+data_dict["bat_min_soc"] = [0.20] * num_prosumers
 data_dict["bat_capacity"] = data_json["bat_capacity"]
 data_dict["building_power_limit"] = data_json["building_power_limit"]
 data_dict["available_devices"] = data_json["available_devices"]

@@ -32,8 +32,8 @@ def analysing_dessagregation(model, data_dict):
     p_range = getattr(model, "prosumers_range")
     s_range = getattr(model, "scenarios_range")
 
-    da_b = [[getattr(model, "da_building")[s, t].value for t in t_range] for s in s_range]
-    p2p_b = [[getattr(model, "p2p_building")[s, t].value for t in t_range] for s in s_range]
+    da_b = [[getattr(model, "da_building")[s, t].value for t in t_range] for s in p_range]
+    p2p_b = [[getattr(model, "p2p_building")[s, t].value for t in t_range] for s in p_range]
 
     affr_u_b = [[[getattr(model, "affr_up_building")[s, p, t].value for t in t_range] for p in p_range] for s in s_range]
     affr_d_b= [[[getattr(model, "affr_down_building")[s, p, t].value for t in t_range] for p in p_range] for s in s_range]

@@ -1,4 +1,4 @@
-from da_constraints import *
+from constraints import *
 import pyomo.environ as pe
 
 
@@ -24,16 +24,12 @@ def da_model(days, num_prosumers, data_dict, num_scenarios=3, num_offers_hour=1)
 
     # ====================== Battery =================================
     model.battery_operation = pe.Var(scenarios_range, prosumers_range, period_range, within=pe.Reals)
-    # model.battery_discharging = pe.Var(scenarios_range, prosumers_range, period_range, within=pe.NonNegativeReals)
-    # model.battery_charging = pe.Var(scenarios_range, prosumers_range, period_range, within=pe.NonNegativeReals)
-    # model.battery_charging_bool = pe.Var(prosumers_range, period_range, within=pe.Binary)
     model.battery_soc = pe.Var(scenarios_range, prosumers_range, period_range, within=pe.NonNegativeReals)
     model.eps_max_soc = pe.Var(scenarios_range, prosumers_range, period_range, within=pe.NonNegativeReals)
     model.eps_min_soc = pe.Var(scenarios_range, prosumers_range, period_range, within=pe.NonNegativeReals)
 
     # ========================== PV ===================================
     model.pv = pe.Var(scenarios_range, prosumers_range, period_range, within=pe.NonNegativeReals)
-    model.pv_curt = pe.Var(scenarios_range, prosumers_range, period_range, within=pe.NonNegativeReals)
 
     # =========================== DA Market ============================
     model.da_market = pe.Var(period_range, within=pe.Reals)
@@ -69,6 +65,10 @@ def da_model(days, num_prosumers, data_dict, num_scenarios=3, num_offers_hour=1)
     model.building_power_limit = data_dict["building_power_limit"]
     model.available_devices = data_dict["available_devices"]
     model.ancillary_services_frequency = data_dict["ancillary_services_frequency"]
+    model.diff_soc_percent = data_dict["diff_soc_percent"]
+    model.max_affr_up_percent = data_dict["max_affr_up_percent"]
+    model.max_affr_down_percent = data_dict["max_affr_down_percent"]
+    model.max_fcr_percent = data_dict["max_fcr_percent"]
 
     # TimeSeries Data
     model.pv_gen_forecast = data_dict["pv_gen_forecast"]
@@ -136,7 +136,6 @@ def da_model(days, num_prosumers, data_dict, num_scenarios=3, num_offers_hour=1)
 
     # ========================== PV ===================================
     model.pv_gen_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range, rule=pv_gen_rule)
-    model.pv_curt_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range, rule=pv_max_curt_rule)
 
     # ========================= Buildings ============================
     model.building_min_power_constraint = pe.Constraint(scenarios_range, prosumers_range, period_range,
@@ -146,7 +145,6 @@ def da_model(days, num_prosumers, data_dict, num_scenarios=3, num_offers_hour=1)
 
     # =========================== Market ============================
     model.market_constraint = pe.Constraint(scenarios_range, period_range, rule=market_rule_da)
-    model.positive_negative_da_constraint = pe.Constraint(period_range, rule=separate_positive_negative_da_rule)
 
     # =========================== DA Market ============================
     model.da_market_4_hours_constraint = pe.Constraint(period_range, rule=market_4_hours_same_offer_rule)
