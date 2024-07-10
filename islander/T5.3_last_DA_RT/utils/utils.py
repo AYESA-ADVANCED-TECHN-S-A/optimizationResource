@@ -1,6 +1,5 @@
-import pandas as pd
 import numpy as np
-
+import pandas as pd
 
 import utils.data_simulator
 
@@ -143,8 +142,6 @@ def get_market_prices(days, num_data_hour, real):
             hours=4,
             num_data_hour=num_data_hour)
 
-    aux_dict["da"] = [125] * 24 * days
-
     return aux_dict
 
 
@@ -169,14 +166,14 @@ def calculate_percentage_columns(df, nom_colum_div):
     per_df = pd.DataFrame()
     col_name = df.columns
     for c in col_name:
-        per_df[f"{c}_per"] = df[c]/df[nom_colum_div]*100
+        per_df[f"{c}_per"] = df[c] / df[nom_colum_div] * 100
 
     per_df = per_df.drop(f"{nom_colum_div}_per", axis=1)
 
     return per_df.fillna(0)
 
 
-def build_percentage_market(model, data_dict):
+def building_percentage_market(model, data_dict):
     """
     For each market the value provided by each building is taken by calculating the percentage share.
     """
@@ -231,7 +228,7 @@ def build_percentage_market(model, data_dict):
     return building_percentage_market
 
 
-def build_percentage_market_intraday(model, data_dict):
+def building_percentage_market_intraday(model, data_dict):
     """
     For each market the value provided by each building is taken by calculating the percentage share.
     """
@@ -250,13 +247,16 @@ def build_percentage_market_intraday(model, data_dict):
 
     id_u = [[getattr(model, "intra_day_building_up")[p, t].value for t in t_range] for p in p_range]
     id_d = [[getattr(model, "intra_day_building_down")[p, t].value for t in t_range] for p in p_range]
-    id = [[id_d[p][t] - id_u[p][t] for t in range(len(t_range))] for p in range(len(p_range))]
+    eps_u = [[getattr(model, "eps_negative_building")[p, t].value for t in t_range] for p in p_range]
+    eps_d = [[getattr(model, "eps_positive_building")[p, t].value for t in t_range] for p in p_range]
+    id_market = [[(id_d[p][t] + eps_d[p][t]) - (id_u[p][t] + eps_u[p][t]) for t in range(len(t_range))] for p in
+                 range(len(p_range))]
 
     df_da = pd.DataFrame(list(zip(*da_b)))
     df_da["DA market"] = data_dict["da"]
     df_da_p = calculate_percentage_columns(df_da, "DA market")
 
-    df_id = pd.DataFrame(list(zip(*id)))
+    df_id = pd.DataFrame(list(zip(*id_market)))
     df_id["IntraDay"] = df_id.sum(axis=1)
     df_id_p = calculate_percentage_columns(df_id, "IntraDay")
 
@@ -294,3 +294,111 @@ def build_percentage_market_intraday(model, data_dict):
 
     return building_percentage_market
 
+
+def building_market_total_power(model):
+    """
+    todo
+    """
+
+    t_range = getattr(model, "period_range")
+    p_range = getattr(model, "prosumers_range")
+    s_range = getattr(model, "scenarios_range")
+
+    da_b = [[getattr(model, "da_building")[p, t].value for t in t_range] for p in p_range]
+
+    p2p_b = [[getattr(model, "p2p_building")[p, t].value for t in t_range] for p in p_range]
+
+    affr_u_b = [[[getattr(model, "affr_up_building")[s, p, t].value for t in t_range] for p in p_range] for s in
+                s_range]
+    affr_d_b = [[[getattr(model, "affr_down_building")[s, p, t].value for t in t_range] for p in p_range] for s in
+                s_range]
+    fcr_b = [[[getattr(model, "fcr_building")[s, p, t].value for t in t_range] for p in p_range] for s in s_range]
+
+    id_u = [[getattr(model, "intra_day_building_up")[p, t].value for t in t_range] for p in p_range]
+    id_d = [[getattr(model, "intra_day_building_down")[p, t].value for t in t_range] for p in p_range]
+    eps_u = [[getattr(model, "eps_negative_building")[p, t].value for t in t_range] for p in p_range]
+    eps_d = [[getattr(model, "eps_positive_building")[p, t].value for t in t_range] for p in p_range]
+    id_market = [[(id_d[p][t] + eps_d[p][t]) - (id_u[p][t] + eps_u[p][t]) for t in range(len(t_range))] for p in
+                 range(len(p_range))]
+
+    for s in s_range:
+
+        if model.market_probability_scenarios[s]["aFRR-u"] > 0:
+            affr_u = affr_u_b[s]
+        if model.market_probability_scenarios[s]["aFRR-d"] > 0:
+            affr_d = affr_d_b[s]
+        if model.market_probability_scenarios[s]["FCR"] < 0:
+            fcr_u = fcr_b[s]
+        if model.market_probability_scenarios[s]["FCR"] > 0:
+            fcr_d = fcr_b[s]
+
+    building_market = {
+        "da": (np.array(da_b) * model.num_offers_hour).tolist(),
+        "p2p": (np.array(p2p_b) * model.num_offers_hour).tolist(),
+        "intraDay": (np.array(id_market) * model.num_offers_hour).tolist(),
+        "affr_up": (np.array(affr_u) * model.num_offers_hour).tolist(),
+        "affr_down": (np.array(affr_d) * model.num_offers_hour).tolist(),
+        "fcr_down": (np.array(fcr_d) * model.num_offers_hour).tolist(),
+        "fcr_up": (np.array(fcr_u) * model.num_offers_hour).tolist()
+    }
+
+    return building_market
+
+
+def get_variable_1_dimension(model, name, range_one):
+    return [getattr(model, name)[o].value for o in range_one]
+
+
+def get_n_values_double_list(list, first, end):
+    """
+    Used for when a double list [[][]...] comes in and it only wants to take n elements from each sublist.
+    """
+    return [sublist[first:end] for sublist in list]
+
+
+def calculate_settlement(model, data_dict):
+    """
+    Calculate the gains made for each building in each hour. Taking into account energy markets, p2p and offers
+    for offering Ancillary Services.
+
+    Earnings per AS activation will be done afterwards and once it is known which activation has taken place.
+    """
+    t_range = getattr(model, "period_range")
+    p_range = getattr(model, "prosumers_range")
+    s_range = getattr(model, "scenarios_range")
+    init_hour = data_dict["init_hour"]
+
+    da_b = [[getattr(model, "da_building")[p, t].value for t in t_range] for p in p_range]
+
+    p2p_b = [[getattr(model, "p2p_building")[p, t].value for t in t_range] for p in p_range]
+
+    affr_u_b = [[[getattr(model, "affr_up_building")[s, p, t].value for t in t_range] for p in p_range] for s in
+                s_range]
+    affr_d_b = [[[getattr(model, "affr_down_building")[s, p, t].value for t in t_range] for p in p_range] for s in
+                s_range]
+    fcr_b = [[[getattr(model, "fcr_building")[s, p, t].value for t in t_range] for p in p_range] for s in s_range]
+
+    id_u = [[getattr(model, "intra_day_building_up")[p, t].value for t in t_range] for p in p_range]
+    id_d = [[getattr(model, "intra_day_building_down")[p, t].value for t in t_range] for p in p_range]
+    eps_u = [[getattr(model, "eps_negative_building")[p, t].value for t in t_range] for p in p_range]
+    eps_d = [[getattr(model, "eps_positive_building")[p, t].value for t in t_range] for p in p_range]
+    id_market = [[(id_d[p][t] + eps_d[p][t]) - (id_u[p][t] + eps_u[p][t]) for t in range(len(t_range))] for p in
+                 range(len(p_range))]
+
+    for s in s_range:
+
+        if model.market_probability_scenarios[s]["aFRR-u"] > 0:
+            affr_u = affr_u_b[s]
+        if model.market_probability_scenarios[s]["aFRR-d"] > 0:
+            affr_d = affr_d_b[s]
+        if model.market_probability_scenarios[s]["FCR"] > 0:
+            fcr_d = fcr_b[s]
+
+    sett = [[(- da_b[p][t] * data_dict["prices"]["da"][t + init_hour] - p2p_b[p][t] * data_dict["prices"]["p2p"][t] -
+              id_market[p][t] * data_dict["prices"]["intraday"][t] -
+              affr_u[p][t] * data_dict["prices"]["affr_up"][t + init_hour] +
+              affr_d[p][t] * data_dict["prices"]["affr_down"][t + init_hour] +
+              fcr_d[p][t] * data_dict["prices"]["fcr"][t + init_hour])
+             for t in t_range] for p in p_range]
+
+    return sett

@@ -8,9 +8,9 @@ import numpy as np
 
 
 real_data = False
-days = 1
+days = 2
 num_prosumers = 3
-num_offers_hour = 1  # 1 means one value every hour, 4 means one value every 15 minutes
+num_offers_hour = 4  # 1 means one value every hour, 4 means one value every 15 minutes
 
 data_dict = {}
 
@@ -62,9 +62,6 @@ s_range = getattr(model, "scenarios_range")
 
 bat_operation = [[[getattr(model, "battery_operation")[s, p, t].value for t in t_range] for p in p_range] for s in
                  s_range]
-# bat_char = [[[getattr(model, "battery_charging")[s, p, t].value for t in t_range] for p in p_range] for s in s_range]
-# bat_disch = [[[getattr(model, "battery_discharging")[s, p, t].value for t in t_range] for p in p_range] for s in
-#              s_range]
 bat_soc = [[[getattr(model, "battery_soc")[s, p, t].value for t in t_range] for p in p_range] for s in s_range]
 
 pv_gen = [[[getattr(model, "pv")[s, p, t].value for t in t_range] for p in p_range] for s in s_range]
@@ -95,7 +92,7 @@ data_dict["days"] = days
 data_dict["num_prosumers"] = num_prosumers
 data_dict["num_offers_hour"] = num_offers_hour
 
-with open("da_data.json", 'w') as archivo_json:
+with open("../da_data.json", 'w') as archivo_json:
     json.dump(data_dict, archivo_json)
 
 print()

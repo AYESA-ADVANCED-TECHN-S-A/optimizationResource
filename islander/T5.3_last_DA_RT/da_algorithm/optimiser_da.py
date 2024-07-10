@@ -166,7 +166,7 @@ def da_model(days, num_prosumers, data_dict, num_scenarios=3, num_offers_hour=1)
             - (model.affr_down[t] * model.affr_down_activation_price_real[
                 t] *  # Cost price is negative (negative cost, positive profit)
                model.ancillary_services_frequency["affr_down"]["expected_percentage_activated"])
-            + (model.affr_up[t] * model.affr_up_price_real[t]) * 10000
+            + (model.affr_up[t] * model.affr_up_price_real[t])
             + (model.affr_up[t] * model.affr_up_activation_price_real[t] *
                model.ancillary_services_frequency["affr_up"]["expected_percentage_activated"])
             - (model.fcr[t] * model.fcr_price_real[t])
