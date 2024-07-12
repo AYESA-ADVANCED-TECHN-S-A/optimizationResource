@@ -7,11 +7,11 @@ import pyomo.environ as pe
 import yaml
 from amqpstorm import Connection
 from amqpstorm.exception import AMQPConnectionError
-from pyomo.opt import SolverFactory
+from pyomo.opt import SolverFactory, SolverStatus, TerminationCondition
 
 from da_algorithm import optimiser_da
 from rt_algorithm import optimiser_rt_bat_bin_intraday
-from utils import read_data, utils
+from utils import read_data, util
 
 
 def load_config(file_path):
@@ -59,11 +59,13 @@ def callback(input, exchange_name):
         input.ack()
         message = json.loads(input.body)
         algorithm = message.get('algorithm')
+        data = message.get('data')
+        config = message.get('config')
 
         if algorithm == 'DA':
-            algoritm_da(input.channel, exchange_name)
+            algorithm_da(data, config, input.channel, exchange_name)
         elif algorithm == 'RT':
-            algoritm_rt(input.channel, exchange_name)
+            algorithm_rt(data, config, input.channel, exchange_name)
         else:
             print(f"Algorithm not recognised: {algorithm}")
 
@@ -94,11 +96,11 @@ def main():
 def publish_rabbit_da(rabbit_channel, model, exchange, num_offers_hour, routing_key=''):
     t_range = getattr(model, "period_range")
 
-    model_result = {
-        "da": list(np.array(utils.get_variable_1_dimension(model, "da_market", t_range)) * num_offers_hour),
-        "affr_down": list(np.array(utils.get_variable_1_dimension(model, "affr_down", t_range)) * num_offers_hour),
-        "affr_up": list(np.array(utils.get_variable_1_dimension(model, "affr_up", t_range)) * num_offers_hour),
-        "fcr": list(np.array(utils.get_variable_1_dimension(model, "fcr", t_range)) * num_offers_hour)
+    model_result = {  # energy * granularity = power
+        "da": list(np.array(util.get_variable_1_dimension(model, "da_market", t_range)) * num_offers_hour),
+        "affr_down": list(np.array(util.get_variable_1_dimension(model, "affr_down", t_range)) * num_offers_hour),
+        "affr_up": list(np.array(util.get_variable_1_dimension(model, "affr_up", t_range)) * num_offers_hour),
+        "fcr": list(np.array(util.get_variable_1_dimension(model, "fcr", t_range)) * num_offers_hour)
     }
 
     message = {
@@ -111,10 +113,9 @@ def publish_rabbit_da(rabbit_channel, model, exchange, num_offers_hour, routing_
 
 
 def publish_rabbit_rt(rabbit_channel, model, data_dict, exchange, routing_key=''):
-
-    energy_market = utils.building_market_total_power(model)
-    percentage_market = utils.building_percentage_market_intraday(model, data_dict)
-    settlement = utils.calculate_settlement(model, data_dict)
+    energy_market = util.building_market_total_power(model)
+    percentage_market = util.building_percentage_market_intraday(model, data_dict)
+    settlement = util.calculate_settlement(model, data_dict)
 
     model_result = {
         "market": {
@@ -133,42 +134,88 @@ def publish_rabbit_rt(rabbit_channel, model, data_dict, exchange, routing_key=''
     print(" [x] Sent to RabbitMQ!'")
 
 
-
-def algoritm_da(rabbit_channel, exchange_publish):
-    days = 2
-    num_prosumers = 3
-    num_offers_hour = 4  # 1 means one value every hour, 4 means one value every 15 minutes
-
-    data_dict = read_data.read_da_data(days, num_prosumers, num_offers_hour)
-
-    model = optimiser_da.da_model(days=days, num_prosumers=num_prosumers, data_dict=data_dict,
-                                  num_offers_hour=num_offers_hour)
-
-    solver = SolverFactory('scip')
-    solver.solve(model, tee=True)
-
-    print(f"fo: {pe.value(model.objective)}")
-
-    publish_rabbit_da(rabbit_channel, model, exchange_publish, num_offers_hour)
+def publish_rabbit_error(error, error_text, algorithm, rabbit_channel, exchange, routing_key=''):
+    message = {
+        "algorithm": algorithm,
+        "error": error,
+        "error_text": error_text
+    }
+    message_json = json.dumps(message)
+    rabbit_channel.basic.publish(exchange=exchange, routing_key=routing_key, body=message_json)
+    print("ERROR Sent to RabbitMQ!'")
 
 
-def algoritm_rt(rabbit_channel, exchange_publish):
-    days = 0.21 # 0.21 = 5 hours
-    num_prosumers = 3
-    num_offers_hour = 4  # 1 means one value every hour, 4 means one value every 15 minutes
-    init_hour = 144
+def algorithm_da(data_json, config_json, rabbit_channel, exchange_publish):
+    """
+    It reads the input data, runs the model and returns the solution by Rabbit.
+    """
+    try:  # Controls error when reading input data
+        data_dict = read_data.read_da_data(data_json, config_json)
+    except Exception as e:
+        publish_rabbit_error("Error occurred when reading data from JSON input", str(e), "DA", rabbit_channel,
+                             exchange_publish)
+        return e
 
-    data_dict = read_data.read_rt_data(days, num_prosumers, init_hour, num_offers_hour)
+    try:  # Controls error when solving the model
+        model = optimiser_da.da_model(days=data_dict["days"], num_prosumers=data_dict["num_prosumers"],
+                                      data_dict=data_dict,
+                                      num_offers_hour=data_dict["num_offers_hour"])
 
-    model = optimiser_rt_bat_bin_intraday.rt_model(days=days, num_prosumers=num_prosumers, data_dict=data_dict,
-                                                   num_offers_hour=num_offers_hour)
+        solver = SolverFactory('scip')
+        result = solver.solve(model, tee=True)
 
-    solver = SolverFactory('scip')
-    solver.solve(model, tee=True)
+        print(f"fo: {pe.value(model.objective)}")
 
-    print(f"fo: {pe.value(model.objective)}")
+    except Exception as e:
+        publish_rabbit_error("Error occurred when solving the DA model", str(e), "DA", rabbit_channel,
+                             exchange_publish)
+        return e
 
-    publish_rabbit_rt(rabbit_channel, model, data_dict, exchange_publish)
+    if (result.solver.status == SolverStatus.ok) and (
+            result.solver.termination_condition == TerminationCondition.optimal):
+        publish_rabbit_da(rabbit_channel, model, exchange_publish, data_dict["num_offers_hour"])
+        return "ok"
+    else:
+        publish_rabbit_error("No optimal solution was found", "", "DA", rabbit_channel,
+                             exchange_publish)
+        return "No solution"
+
+
+def algorithm_rt(data_json, config_json, rabbit_channel, exchange_publish):
+    """
+    It reads the input data, runs the model and returns the solution by Rabbit.
+    """
+    try:  # Controls error when reading input data
+        data_dict = read_data.read_rt_data(data_json, config_json)
+    except Exception as e:
+        publish_rabbit_error("Error occurred when reading data from JSON input", str(e), "RT", rabbit_channel,
+                             exchange_publish)
+        return e
+
+    try:  # Controls error when solving the model
+        model = optimiser_rt_bat_bin_intraday.rt_model(days=data_dict["days"], num_prosumers=data_dict["num_prosumers"],
+                                                       data_dict=data_dict,
+                                                       num_offers_hour=data_dict["num_offers_hour"])
+
+        solver = SolverFactory('scip')
+        result = solver.solve(model, tee=True)
+
+        print(f"fo: {pe.value(model.objective)}")
+    except Exception as e:
+        publish_rabbit_error("Error occurred when solving the DA model", str(e), "RT", rabbit_channel,
+                             exchange_publish)
+        return e
+
+    if (result.solver.status == SolverStatus.ok) and (
+            result.solver.termination_condition == TerminationCondition.optimal):
+
+        publish_rabbit_rt(rabbit_channel, model, data_dict, exchange_publish)
+        return "ok"
+
+    else:
+        publish_rabbit_error("No optimal solution was found", "", "RT", rabbit_channel,
+                             exchange_publish)
+        return "No solution"
 
 
 if __name__ == '__main__':

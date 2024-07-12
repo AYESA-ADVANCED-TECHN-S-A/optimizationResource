@@ -8,9 +8,9 @@ import numpy as np
 
 
 real_data = False
-days = 2
-num_prosumers = 3
-num_offers_hour = 4  # 1 means one value every hour, 4 means one value every 15 minutes
+days = 1
+num_prosumers = 33
+num_offers_hour = 2  # 1 means one value every hour, 4 means one value every 15 minutes
 
 data_dict = {}
 
@@ -56,22 +56,6 @@ results = solver.solve(model, tee=True)
 
 print(f"fo: {pe.value(model.objective)}")
 
-t_range = getattr(model, "period_range")
-p_range = getattr(model, "prosumers_range")
-s_range = getattr(model, "scenarios_range")
-
-bat_operation = [[[getattr(model, "battery_operation")[s, p, t].value for t in t_range] for p in p_range] for s in
-                 s_range]
-bat_soc = [[[getattr(model, "battery_soc")[s, p, t].value for t in t_range] for p in p_range] for s in s_range]
-
-pv_gen = [[[getattr(model, "pv")[s, p, t].value for t in t_range] for p in p_range] for s in s_range]
-
-# ===============================Results evaluation======================
-# prevent_simultaneous_charging_discharging(model)
-
-# =============================== Plot Results===========================
-# plot_battery_charge_discharge(model)
-
 plot_battery_SoC(model)
 plot_buildings_energy(model)
 
@@ -81,6 +65,8 @@ plot_generation_consumption_aggregated(model)
 
 
 # ================================= Save Power Bids ============================
+
+t_range = getattr(model, "period_range")
 
 data_dict["da"] = list(np.array([getattr(model, "da_market")[t].value for t in t_range]) * num_offers_hour)
 data_dict["affr_down"] = list(np.array([getattr(model, "affr_down")[t].value for t in t_range]) * num_offers_hour)

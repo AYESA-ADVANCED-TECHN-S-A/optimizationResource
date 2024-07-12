@@ -393,12 +393,12 @@ def calculate_settlement(model, data_dict):
             affr_d = affr_d_b[s]
         if model.market_probability_scenarios[s]["FCR"] > 0:
             fcr_d = fcr_b[s]
-
+    # settlement = sum (markets energy * price) * granularity = markets power * price
     sett = [[(- da_b[p][t] * data_dict["prices"]["da"][t + init_hour] - p2p_b[p][t] * data_dict["prices"]["p2p"][t] -
               id_market[p][t] * data_dict["prices"]["intraday"][t] -
               affr_u[p][t] * data_dict["prices"]["affr_up"][t + init_hour] +
               affr_d[p][t] * data_dict["prices"]["affr_down"][t + init_hour] +
-              fcr_d[p][t] * data_dict["prices"]["fcr"][t + init_hour])
+              fcr_d[p][t] * data_dict["prices"]["fcr"][t + init_hour]) * model.num_offers_hour
              for t in t_range] for p in p_range]
 
     return sett

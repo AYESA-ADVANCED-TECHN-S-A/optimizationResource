@@ -22,8 +22,6 @@ def merge_dataFiles_forecast(opts):
     for l in opts["electrolyzers"]:
         electrolizadores.append(l)
 
-    # TODO: Comprobar que todo los ficheros tienen el mismo tamaño
-
     # Read the files and save it in a dictionary
     data_dict = load_scheduling_data(opts)
 
