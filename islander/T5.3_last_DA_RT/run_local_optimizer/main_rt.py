@@ -5,7 +5,7 @@ from pyomo.opt import SolverFactory
 from rt_algorithm import optimiser_rt_bat_bin_intraday
 from utils import output_analysis
 from utils.plot import *
-from utils.utils import building_percentage_market_intraday, calculate_settlement
+from utils.util import building_percentage_market_intraday, calculate_settlement
 
 
 def get_n_values_double_list(list, first, end):

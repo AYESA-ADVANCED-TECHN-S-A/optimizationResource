@@ -21,7 +21,7 @@ def create_rt_json(days, num_prosumers, init_hour, num_offers_hour):
     config_dict["days"] = days
     config_dict["num_prosumers"] = num_prosumers
     config_dict["num_offers_hour"] = num_offers_hour
-    #config_dict["init_timestep"] = init_hour
+    config_dict["init_timestep"] = init_hour
 
     data_dict["pv_gen_forecast"] = data_json["pv_gen_forecast"]
     data_dict["consumption_forecast"] = data_json["consumption_forecast"]

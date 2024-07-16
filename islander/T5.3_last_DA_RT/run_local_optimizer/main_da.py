@@ -2,14 +2,15 @@
 from da_algorithm.optimiser_da import *
 from utils.plot import *
 from pyomo.opt import SolverFactory
-import utils.utils as utils
+import pyomo.environ as pe
+import utils.util as utils
 import json
 import numpy as np
 
 
 real_data = False
-days = 1
-num_prosumers = 33
+days = 2
+num_prosumers = 2
 num_offers_hour = 2  # 1 means one value every hour, 4 means one value every 15 minutes
 
 data_dict = {}
