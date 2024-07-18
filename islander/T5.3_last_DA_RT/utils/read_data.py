@@ -49,7 +49,7 @@ def read_rt_data(data_json, config_json):
     num_offers_hour = config_json["num_offers_hour"]
     data_dict["init_hour"] = config_json["init_timestep"]
     init_hour = config_json["init_timestep"]
-
+    data_dict["buildings_id"] = data_json["buildings_id"]
     data_dict["pv_gen_forecast"] = util.get_n_values_double_list(data_json["pv_gen_forecast"], init_hour,
                                                                  int(init_hour + 24 * days * num_offers_hour))
     data_dict["consumption_forecast"] = util.get_n_values_double_list(data_json["consumption_forecast"], init_hour,

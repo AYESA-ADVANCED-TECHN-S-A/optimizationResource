@@ -46,6 +46,8 @@ def create_da_json(days, num_prosumers, num_offers_hour):
 
     json_input = {
         "algorithm": "DA",
+        "date": "somedate",
+        "id": "111111",
         "data": data_dict,
         "config": config_dict
     }

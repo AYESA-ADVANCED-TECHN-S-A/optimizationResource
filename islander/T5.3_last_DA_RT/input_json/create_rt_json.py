@@ -23,6 +23,8 @@ def create_rt_json(days, num_prosumers, init_hour, num_offers_hour):
     config_dict["num_offers_hour"] = num_offers_hour
     config_dict["init_timestep"] = init_hour
 
+    data_dict["buildings_id"] = [11111, 222222, 333333, 444444, 555555]
+
     data_dict["pv_gen_forecast"] = data_json["pv_gen_forecast"]
     data_dict["consumption_forecast"] = data_json["consumption_forecast"]
 
@@ -51,6 +53,8 @@ def create_rt_json(days, num_prosumers, init_hour, num_offers_hour):
 
     json_input = {
         "algorithm": "RT",
+        "date": "somedate",
+        "id": "111111",
         "data": data_dict,
         "config": config_dict
     }
