@@ -10,7 +10,7 @@ prod:
     host: rabbit-prod.gridpilot.com
     port: 5672
     username: guest
-    password: w):PPK3}3D"}s6WJ
+    password: A902+p4gg#YVDTeK
     virtual_host: /
 
 demo:
@@ -21,5 +21,5 @@ demo:
     host: rabbitmq.aws-demo.gridpilot.com
     port: 5672
     username: guest
-    password: KMcV5C^(aR.me",{
+    password: LBl+4*ar!IY5NbuW
     virtual_host: /

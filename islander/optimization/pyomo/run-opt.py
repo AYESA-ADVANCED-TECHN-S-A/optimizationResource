@@ -30,7 +30,8 @@ def rabbit_config(config):
             username=config['rabbit']['username'],
             password=config['rabbit']['password'],
             port=config['rabbit']['port'],
-            virtual_host=config['rabbit']['virtual_host']
+            virtual_host=config['rabbit']['virtual_host'],
+            heartbeat=30
         )
         return connection
     except AMQPConnectionError as e:

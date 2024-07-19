@@ -1,0 +1,9 @@
+# Python 3.10
+
+Pyomo==6.6.1
+pandas==1.5.3
+numpy==1.23.5
+plotly==5.14.1
+amqpstorm==2.10.7
+matplotlib==3.7.1
+

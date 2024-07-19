@@ -35,6 +35,35 @@ def read_input_json(config_json, data_json):
     return opts
 
 
+def read_input_json_file(config_json_name, data_json):
+
+    """
+    Both JSON files are read and transformed into Dictionary. If there are duplicate keys, we will only save the values
+    of input JSON.
+
+    Parameters
+    ----------
+    config_json: Configuration JSON file path
+    data_json: Input JSON file path
+
+    Returns
+    -------
+    Dictionary with data
+
+    """
+
+    opts = open(os.path.join('./config', config_json_name))
+    opts = json.load(opts)
+
+    data_json = json.load(data_json)
+
+    # Both json are merged. Update will only save the data_json values if there are duplicate values,
+    # deleting the config_json value.
+
+    opts.update(data_json)
+    return opts
+
+
 def load_forecast_date(opts):
     """
     We are going to read the general forecasts. We will compare the dates that we want to take and if the dates are the
