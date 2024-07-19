@@ -30,6 +30,8 @@ def load_cvs_file_to_json(folder='./data', file=""):
 
 
 config_json = {
+  "id": "111111",
+  "date": "23-09-2023",
   "forecast_skip_hours": 0,
   "charge/discharge_period": False,
   "starting_day_charging": "2020-01-01 00:00:00.0",
