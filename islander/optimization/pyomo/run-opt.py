@@ -163,7 +163,7 @@ def algorithm_input(rabbit_input, algorithm_exec_id, max_time_steps, exchange_pu
     plot_operational_results_generation_vs_consumption(model=model, starting_hour=starting_day.date())
 
     save_sizing_results_to_csv(model=model, starting_day=starting_day)
-    result = save_sizing_results_to_json(model=model, starting_day=starting_day)
+    result = save_sizing_results_to_json(model=model, starting_day=starting_day, exec_id=algorithm_exec_id)
     save_operational_results_to_csv(model=model, starting_day=starting_day)
     save_operational_results_to_json(model=model, starting_day=starting_day)
 
