@@ -1,0 +1,13 @@
+#Dockerfile to edit files of 1 images
+
+FROM #imagen
+
+WORKDIR /usr/src/app/
+
+RUN rm -rf ./hydrogen-scheduling
+COPY ./ ./hydrogen-scheduling
+
+RUN mkdir -p ./hydrogen-scheduling/var/log/hydrogen-scheduling
+WORKDIR /usr/src/app/hydrogen-scheduling
+
+ENTRYPOINT ["python3", "-u", "Call_optimizer_json.py"]

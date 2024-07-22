@@ -1,9 +1,8 @@
-from islander.optimization.pyomo.optimization import get_model, solve_model
-from islander.optimization.pyomo.save import save_sizing_results_to_csv, \
+from islander.optimization.pyomo.sizing.optimization import get_model, solve_model
+from islander.optimization.pyomo.sizing.save import save_sizing_results_to_csv, \
     save_operational_results_to_csv, save_sizing_results_to_json, save_operational_results_to_json
-from islander.plot.optimization import plot_operational_results, plot_ev_results, plot_generation_results, \
+from islander.plot.optimization import plot_operational_results, plot_generation_results, \
     plot_storage_results
-from islander.util.config import get_opts_config
 import os
 import pandas as pd
 from time import time
@@ -18,7 +17,7 @@ if __name__ == '__main__':
     """
     start = time()
     # opts = get_opts_config(os.path.join('config', 'config_pyomo.ini'))
-    opts = open(os.path.join('config', 'config_pyomo.json'))
+    opts = open(os.path.join("/islander/optimization/pyomo/config", 'config.json'))
     opts = json.load(opts)
     starting_day = pd.to_datetime(opts["starting_day"])
     timesteps_number = opts["timesteps_number"]

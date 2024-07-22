@@ -1,0 +1,43 @@
+#FROM python:3.7-slim
+#FROM python:3.10
+FROM python:3.10-bullseye
+
+WORKDIR /usr/src/app/
+COPY ./ ./pyomo
+
+# Install base utilities
+RUN apt-get update \
+    && apt-get upgrade -y \
+    && apt-get install -y build-essential \
+    && apt-get install -y wget \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
+# Install miniconda
+ENV CONDA_DIR /opt/conda
+RUN wget --quiet https://repo.anaconda.com/miniconda/Miniconda3-py310_24.3.0-0-Linux-x86_64.sh -O ~/miniconda.sh && \
+    /bin/bash ~/miniconda.sh -b -p /opt/conda
+
+# Put conda in path so we can use conda activate
+ENV PATH=$CONDA_DIR/bin:$PATH
+
+
+#RUN pip install -r ./pyomo/requirements.txt
+
+#Ver ruta actual
+#RUN pwd
+#Ver carpetas 1
+#RUN ls -l
+#Ver carpetas 2
+#RUN ls -l ./pyomo
+
+# Intall libraries
+#RUN pip install -r ./pyomo/requirements.txt
+RUN pip install -r ./pyomo/islander/optimization/pyomo/requirements.txt
+RUN conda install -c conda-forge scip
+
+
+RUN mkdir -p ./pyomo/var/log/pyomo
+WORKDIR /usr/src/app/pyomo/islander/optimization/pyomo
+
+ENTRYPOINT ["python3", "-u", "run-opt.py"]

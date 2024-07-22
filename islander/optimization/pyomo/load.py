@@ -5,52 +5,53 @@ import pandas as pd
 
 def load_data(starting_day,
               hours: int,
-              data_folder='data',
-              consumption_file='consumption_hour.csv',
-              wind_file='wind_50_hour.csv',
-              irradiance_file='irradiance_hour.csv',
-              panel_temperature_file='panel_temperature_file.csv',
+              dataframe
               ):
     """Load data and filter by starting day and number of hours. Timestep time is expected to be hours multiples"""
 
-    if not os.path.isfile(os.path.join(data_folder, irradiance_file)):
-        raise ValueError("Irradiance file missing")
-    if not os.path.isfile(os.path.join(data_folder, panel_temperature_file)):
-        raise ValueError("Panel temperature file missing")
-    if not os.path.isfile(os.path.join(data_folder, wind_file)):
-        raise ValueError("Wind speed file missing")
-    if not os.path.isfile(os.path.join(data_folder, consumption_file)):
-        raise ValueError("Consumption file missing")
-    consumption = load_consumption(folder=data_folder,
-                                   file=consumption_file).loc[starting_day:].values[:hours]
-    wind_speed = load_wind(folder=data_folder,
-                           file=wind_file).loc[starting_day:].values[:hours]
-    irradiance = load_irradiance(folder=data_folder,
-                                 file=irradiance_file).loc[starting_day:].values[:hours]
-    temperature = load_temperature(folder=data_folder,
-                                   file=panel_temperature_file).loc[starting_day:].values[:hours]
+    consumption = load_consumption(dataframe).loc[starting_day:].values[:hours]
+    wind_speed = load_wind(dataframe).loc[starting_day:].values[:hours]
+    irradiance = load_irradiance(dataframe).loc[starting_day:].values[:hours]
+    temperature = load_temperature(dataframe).loc[starting_day:].values[:hours]
+
+    return {'consumption': consumption,
+            'wind_speed': wind_speed,
+            'irradiance': irradiance,
+            'temperature': temperature
+            }
+
+
+def load_scheduling_data(starting_day,
+                         hours: int,
+                         consumption_content,
+                         wind_content,
+                         irradiance_content,
+                         panel_content,
+                         energy_cost_content
+                         ):
+    """Load data and filter by starting day and number of hours. Timestep time is expected to be hours multiples"""
+
+    consumption = load_consumption(consumption_content).loc[starting_day:].values[:hours]
+    wind_speed = load_wind(wind_content).loc[starting_day:].values[:hours]
+    irradiance = load_irradiance(irradiance_content).loc[starting_day:].values[:hours]
+    temperature = load_temperature(panel_content).loc[starting_day:].values[:hours]
+    energy_cost = load_energy_cost(energy_cost_content).loc[starting_day:].values[:hours]
 
     return {'consumption': consumption,
             'wind_speed': wind_speed,
             'irradiance': irradiance,
             'temperature': temperature,
+            'energy_cost': energy_cost
             }
 
 
 def load_ev_data(starting_day,
                  hours: int,
-                 data_folder='data',
-                 transportation_percentages_file='transportation_percentages.csv',
-                 number_of_vehicles_file='number_of_vehicles.csv'):
-
+                 dataframe):
     """Load EV data and filter by starting day and number of hours. Timestep time is expected to be hours multiples"""
 
-    if not os.path.isfile(os.path.join(data_folder, transportation_percentages_file)):
-        raise ValueError("Transportation percentages file missing")
-    if not os.path.isfile(os.path.join(data_folder, number_of_vehicles_file)):
-        raise ValueError("Number of vehicles file missing")
-    transportation_percentages = load_transportation_demand(folder=data_folder,
-                                                            file=transportation_percentages_file)
+    transportation_percentages = load_transportation_demand(dataframe)
+
     driving_percentage = transportation_percentages['driving_percentage'].loc[starting_day:].values[:hours]
     inhabitants_charging_percentage = transportation_percentages['inhabitants_charging_percentage'].loc[
                                       starting_day:].values[:hours]
@@ -62,7 +63,7 @@ def load_ev_data(starting_day,
                                    :hours]
     tourists_parked_percentage = 1 - (driving_percentage + tourists_charging_percentage)
 
-    number_of_vehicles = load_number_of_vehicles(folder=data_folder, file=number_of_vehicles_file)
+    number_of_vehicles = load_number_of_vehicles(dataframe)
     inhabitants_vehicles = number_of_vehicles[0].loc[starting_day:].values[:hours]
     tourists_vehicles = number_of_vehicles[1].loc[starting_day:].values[:hours]
     urban_services_vehicles = number_of_vehicles[2].loc[starting_day:].values[:hours]
@@ -81,7 +82,26 @@ def load_ev_data(starting_day,
 
 
 def apply_oversizing(array, oversizing_percentage=0.0):
+    if oversizing_percentage > 1.0:
+        raise ValueError("oversizing_percentage must be a float between 0 and 1.")
     return array * (1.0 + oversizing_percentage)
+
+
+def apply_dr_peak_reduction(array, peak_reduction_percentage=0.0):
+    """
+    Simulates the effect of Demande Response. To be revised:
+    - is it ok to apply it to ALL local max?
+    - is it ok to also effect minimums?
+    """
+    if peak_reduction_percentage > 1.0:
+        raise ValueError("peak_reduction_percentage must be a float between 0 and 1.")
+    percentages_array = np.ones(len(array))
+    for i in range(1, len(array) - 1):
+        if array[i] >= array[i - 1] and array[i] >= array[i + 1]:
+            percentages_array[i] = 1 - peak_reduction_percentage
+        if array[i] <= array[i - 1] and array[i] <= array[i + 1]:
+            percentages_array[i] = 1 + peak_reduction_percentage
+    return array * percentages_array
 
 
 def cluster_hours_array(array, hours_per_timestep):
@@ -97,34 +117,29 @@ def disaggregate_hours(array, hours_per_timestep):
     return array.tolist()
 
 
-def load_wind(folder='data', file='wind_50_hour.csv'):
-    df = pd.read_csv(os.path.join(folder, file),
-                     sep=';', index_col='date', parse_dates=True)
+def load_wind(df):
     return df['wind']
 
 
-def load_consumption(folder='data', file='consumption_hour.csv'):
-    df = pd.read_csv(os.path.join(folder, file),
-                     sep=';', index_col='date', parse_dates=True)
+def load_consumption(df):
     return df['cons']
 
 
-def load_temperature(folder='data', file='panel_temperature_hour.csv'):
-    df = pd.read_csv(os.path.join(folder, file),
-                     sep=';', index_col='date', parse_dates=True)
+def load_energy_cost(df):
+    return df['cost']
+
+
+def load_temperature(df):
     return df['temperature']
 
 
-def load_irradiance(folder='data', file='irradiance_hour.csv'):
-    df = pd.read_csv(os.path.join(folder, file),
-                     sep=';', index_col='date', parse_dates=True)
+def load_irradiance(df):
     return df['irradiance']
 
 
-def load_transportation_demand(folder='data', file='transportation_demand.csv', avg_charging_power=11.0,
+def load_transportation_demand(df, avg_charging_power=11.0,
                                consumption_file='consumption_hour.csv', ):
-    df = pd.read_csv(os.path.join(folder, file),
-                     sep=';', index_col='date', parse_dates=True)
+
     if 'inhabitants_charging_percentage' in df.columns:
         return df
     else:
@@ -141,9 +156,7 @@ def load_transportation_demand(folder='data', file='transportation_demand.csv', 
     return df
 
 
-def load_number_of_vehicles(folder='data', file='number_of_vehicles.csv'):
-    df = pd.read_csv(os.path.join(folder, file),
-                     sep=';', index_col='date', parse_dates=True)
+def load_number_of_vehicles(df):
     return df['inhabitants_vehicles'], df['tourists_vehicles'], df['urban_services_vehicles']
 
 

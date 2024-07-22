@@ -70,11 +70,6 @@ def plot_operational_results(model, starting_hour, ev_model=None,
     if model.flags['new_interconnection'] is True:
         new_interconnection = model.table_of_operational_results['New_net']
         plt.plot(new_interconnection, label='new_intercon')
-    # if model.flags['ev'] is True:
-    #     slow_charge = model.table_of_operational_results['EV_slow_charge_power']
-    #     fast_charge = model.table_of_operational_results['EV_fast_charge_power']
-    #     plt.plot(slow_charge, label='EV_slow_ch')
-    #     plt.plot(fast_charge, label='EV_fast_ch')
     plt.plot(consumption, label='consumption')
 
     plt.xlabel('Hours')
@@ -91,8 +86,60 @@ def plot_operational_results(model, starting_hour, ev_model=None,
     os.makedirs(folder, exist_ok=True)
     plt.savefig(os.path.join(folder, long_filename))
     plt.clf()
-    # if model.flags['ev'] is True:
-    #     plot_ev_results(model=model, starting_hour=starting_hour, folder=folder)
+
+
+def plot_scheduling_results(model, starting_hour,
+                            folder=os.path.join('optimization_results', 'scheduling',
+                                                'images'),
+                            filename='Results_scheduling_problem'):
+    """
+    Plot the timeseries from the table_of_operational_results.
+    """
+    consumption = model.table_of_operational_results['Consumption']
+    hours_per_timestep = model.hours_per_timestep
+    plt.figure('results')
+    if model.flags['battery'] is True:
+        lithium = model.table_of_operational_results['Battery_level']
+        plt.plot(lithium, label='battery')
+    if model.flags['hydrogen'] is True:
+        hydrogen = model.table_of_operational_results['Hydrogen_level']
+        plt.plot(hydrogen, label='H2')
+    if model.flags['solar_park'] is True:
+        pv_park_generation = model.table_of_operational_results['Solar_park_generation']
+        plt.plot(pv_park_generation, label='pv park')
+    if model.flags['prosumer'] is True:
+        prosumer_solar_generation = model.table_of_operational_results[
+            'prosumer_solar_generation']
+        plt.plot(prosumer_solar_generation, label='spros_sol_gen')
+        prosumer_battery_level = model.table_of_operational_results['prosumer_battery_level']
+        plt.plot(prosumer_battery_level, label='spros_battery')
+    if model.flags['onshore'] is True:
+        onshore_generation = model.table_of_operational_results['Onshore_generation']
+        plt.plot(onshore_generation, label='onshore')
+    if model.flags['offshore_floating'] is True:
+        offshore_floating_generation = model.table_of_operational_results['Offshore_floating_generation']
+        plt.plot(offshore_floating_generation, label='floating')
+    if model.flags['offshore_foundation'] is True:
+        offshore_foundation_generation = model.table_of_operational_results['Offshore_foundation_generation']
+        plt.plot(offshore_foundation_generation, label='foundation')
+    plt.plot(consumption, label='consumption')
+    interconnection = model.table_of_operational_results['Interconnection']
+    plt.plot(interconnection, label='intercon')
+
+    plt.xlabel('Hours')
+    plt.ylabel('kWh')
+
+    plt.legend()
+    plt.title('Scheduling results')
+    plt.suptitle('Objective: ' + str(round(pyo.value(model.obj), 1) * model.hours_per_timestep) + ' kWh')
+    now = dt.datetime.today()
+    now_str = now.strftime('%Y%m%d%H%M')
+    long_filename = now_str + filename + '_start_' + str(starting_hour) + '_length_' + str(len(model.timesteps_range))
+    if model.hours_per_timestep > 1:
+        long_filename = long_filename + '_cluster_' + str(model.hours_per_timestep)
+    os.makedirs(folder, exist_ok=True)
+    plt.savefig(os.path.join(folder, long_filename))
+    plt.clf()
 
 
 def plot_ev_results(model, ev_model, starting_hour,
@@ -120,8 +167,9 @@ def plot_ev_results(model, ev_model, starting_hour,
     plt.figure('ev')
     plt.plot(driving_percentage * (ev_tourists_vehicles + ev_urban_services_vehicles + ev_inhabitants_vehicles),
              label='driving')
-    plt.plot(inhabitants_charging_percentage * ev_model.inhabitant_vehicle_charging_percentage * ev_inhabitants_vehicles,
-             label='inhabitants_charging')
+    plt.plot(
+        inhabitants_charging_percentage * ev_model.inhabitant_vehicle_charging_percentage * ev_inhabitants_vehicles,
+        label='inhabitants_charging')
     plt.plot(urban_services_charging_percentage * ev_urban_services_vehicles, label='urban_services_charging')
     plt.plot(tourists_charging_percentage * ev_tourists_vehicles, label='tourists_charging')
     # plt.plot(general_parked_percentage * (ev_tourists_vehicles + ev_urban_services_vehicles), label='parked')
@@ -144,9 +192,9 @@ def plot_ev_results(model, ev_model, starting_hour,
 
 
 def plot_generation_results(model, starting_hour,
-                             folder=os.path.join('optimization_results',
-                                                 'images'),
-                             filename='Generation_sizing_problem'):
+                            folder=os.path.join('optimization_results',
+                                                'images'),
+                            filename='Generation_sizing_problem'):
     """
     Plot only the generation timeseries from the table_of_operational_results.
     """
@@ -192,10 +240,11 @@ def plot_generation_results(model, starting_hour,
     plt.savefig(os.path.join(folder, long_filename))
     plt.clf()
 
+
 def plot_storage_results(model, starting_hour,
-                             folder=os.path.join('optimization_results',
-                                                 'images'),
-                             filename='Storage_sizing_problem'):
+                         folder=os.path.join('optimization_results',
+                                             'images'),
+                         filename='Storage_sizing_problem'):
     """
     Plot the timeseries from the table_of_operational_results.
     """
