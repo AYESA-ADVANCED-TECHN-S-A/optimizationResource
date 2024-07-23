@@ -113,7 +113,7 @@ def cluster_hours_array(array, hours_per_timestep):
 
 
 def disaggregate_hours(array, hours_per_timestep):
-    array = np.repeat(array, hours_per_timestep) / hours_per_timestep
+    array = np.repeat(array, hours_per_timestep) #/ hours_per_timestep
     return array.tolist()
 
 
