@@ -166,12 +166,9 @@ def add_solar_park(model, solar_park_parameters):
     if model.solar_park_temperature_coefficient_gamma > 0.0:
         raise ValueError("Solar park's temperature coefficient gamma cannot be a positive number")
 
-    pv_park_generation_coefficient = np.array([(model.irradiance[t] / model.solar_park_stc_irradiance) * (
-            (model.solar_guaranteed_minimum_performance) ** (
-            (t * model.hours_per_timestep) / (24 * 365 * model.solar_park_lifespan_years))) * (
-                                                       1 + model.solar_park_temperature_coefficient_gamma * (
-                                                       model.temperature[t] - model.solar_park_stc_temperature))
-                                               for t in range(model.timesteps_number * model.hours_per_timestep)])
+    pv_park_generation_coefficient = np.array(
+        [(model.irradiance[t] / model.solar_park_stc_irradiance) * ((model.solar_guaranteed_minimum_performance)) for t
+         in range(model.timesteps_number * model.hours_per_timestep)])
 
     model.pv_park_generation_coefficient = cluster_hours_array(array=pv_park_generation_coefficient,
                                                                hours_per_timestep=model.hours_per_timestep)
@@ -238,10 +235,7 @@ def add_prosumer(model, prosumer_parameters):
 
     model.prosumer_generation_coefficient = \
         np.array([(model.irradiance[t] / model.prosumer_stc_irradiance) * (
-                    model.prosumer_guaranteed_minimum_performance ** (
-                        (t * model.hours_per_timestep) / (24 * 365 * model.prosumer_lifespan_years))) * (
-                              1 + model.prosumer_temperature_coefficient_gamma * (
-                                  model.temperature[t] - model.prosumer_stc_temperature)) for t in
+                model.prosumer_guaranteed_minimum_performance) for t in
                   range(model.timesteps_number * model.hours_per_timestep)])
 
     model.prosumer_generation_coefficient = cluster_hours_array(
@@ -276,9 +270,8 @@ def add_prosumer(model, prosumer_parameters):
         expr=model.prosumer_battery_size <= model.battery_prosumer_max_battery_size * model.prosumer_installed_power / model.prosumer_panel_peak_power)
     # Addition to objective and consumption rules
     model.consumption_expr = [
-        model.consumption_expr[t] - model.prosumer_generation_coefficient[
-            t] * model.prosumer_installed_power - model.prosumer_net[t]
-        for t in model.timesteps_range]
+        model.consumption_expr[t] - model.prosumer_generation_coefficient[t] * model.prosumer_installed_power -
+        (model.prosumer_net[t] / model.hours_per_timestep) for t in model.timesteps_range]
 
     # installation + O&M
     obj_expr = model.prosumer_panel_installation_cost * (
@@ -323,8 +316,9 @@ def add_battery(model, battery_parameters):
     model.lithium_power_constraint = pyo.Constraint(model.timesteps_range, rule=lithium_max_power_rule)
     model.lithium_energy_flow_constraint = pyo.Constraint(model.timesteps_range, rule=lithium_energy_flow_rule)
 
-    model.consumption_expr = [model.consumption_expr[t] - model.lithium_net[t]
-                              for t in model.timesteps_range]
+    model.consumption_expr = [model.consumption_expr[t] -
+                              (model.lithium_net[t]/model.hours_per_timestep) for t in model.timesteps_range]
+    # model.lithium_net is energy and the consumptión Power. (model.lithium_net[t]/model.hours_per_timestep) is power
     # The 2 is because we suppose the total amount of charge and discharge will be the same
     obj_expr = model.battery_installation_cost * model.battery_size  # + \
     # model.battery_maintenance_cost * 2 * sum(model.lithium_auxiliary)
@@ -373,9 +367,9 @@ def add_hydrogen(model, hydrogen_parameters):
              model.electrolizer_installation_space * model.electrolizer_size +
              model.fuel_cell_installation_space * model.fuel_cell_size <= model.total_hydrogen_space)
     # Addition to objective and consumption rule
-    model.consumption_expr = [
-        model.consumption_expr[t] + model.hydrogen_charging[t] - model.hydrogen_discharging[t]
-        for t in model.timesteps_range]
+    model.consumption_expr = [model.consumption_expr[t] + (
+                (model.hydrogen_charging[t] - model.hydrogen_discharging[t]) / model.hours_per_timestep) for
+                              t in model.timesteps_range]
     # not sure about the hydrogen tank maintenance costs
     obj_expr = model.hydrogen_tank_installation_cost * model.hydrogen_size * model.pci_h2 + \
                model.fuel_cell_installation_cost * model.fuel_cell_size + \
@@ -426,7 +420,8 @@ def add_existing_interconnection(model, existing_interconnection_parameters):
     # Addition to objective and consumption rule
     model.consumption_expr = [model.consumption_expr[t] - model.existing_interconnection_net[t]
                               for t in model.timesteps_range]
-    obj_expr = model.existing_interconnection_net_cost * sum(model.existing_interconnection_auxiliary)
+    obj_expr = model.existing_interconnection_net_cost * sum(model.existing_interconnection_auxiliary) * \
+               model.hours_per_timestep
     if hasattr(model, 'obj_fun'):
         obj_expr += model.obj_fun
     model.obj_fun = obj_expr
@@ -470,7 +465,8 @@ def add_new_interconnection(model, new_interconnection_parameters):
     # Addition to objective and consumption rule
     model.consumption_expr = [model.consumption_expr[t] - model.new_interconnection_net[t]
                               for t in model.timesteps_range]
-    obj_expr = model.new_interconnection_net_cost * sum(model.new_interconnection_auxiliary) + \
+    obj_expr = model.new_interconnection_net_cost * sum(
+        model.new_interconnection_auxiliary) * model.hours_per_timestep + \
                model.new_interconnection_installation_cost * model.new_interconnection_installed
     if hasattr(model, 'obj_fun'):
         obj_expr += model.obj_fun
