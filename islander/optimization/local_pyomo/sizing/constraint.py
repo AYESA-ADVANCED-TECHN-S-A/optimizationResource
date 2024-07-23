@@ -5,9 +5,7 @@ EPS = 10 ** -3  # tolerance
 
 def consumption_rule(model, t):
     """Constraint of the rest of the consumption demand (energy). Updated every time a module is added"""
-    return pyo.inequality(- EPS,
-                          model.consumption_expr[t],
-                          EPS)
+    return model.consumption_expr[t] <= EPS
 
 
 def existing_interconnection_rule(model, t):
