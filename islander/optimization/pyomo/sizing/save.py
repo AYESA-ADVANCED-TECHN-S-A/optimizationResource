@@ -206,11 +206,15 @@ def save_operational_results_to_csv(model, starting_day=pd.to_datetime('2019-01-
 def save_sizing_results_to_json(model, starting_day=pd.to_datetime('2019-01-01'),
                                 folder=os.path.join('optimization_results',
                                                     'sizing_optimization'),
-                                filename='Table_of_sizing_results'):
+                                filename='Table_of_sizing_results', exec_id=None):
     os.makedirs(folder, exist_ok=True)
-    now = dt.datetime.today()
-    now_str = now.strftime('%Y%m%d%H%M')
-    filename = now_str + filename + '_start_' + str(starting_day.date()) + '_length_' + str(
+
+    if exec_id:
+        iteration_save_name = str(exec_id)
+    else:
+        now = dt.datetime.today()
+        iteration_save_name = now.strftime('%Y%m%d%H%M')
+    filename = iteration_save_name + filename + '_start_' + str(starting_day.date()) + '_length_' + str(
         model.timesteps_number) + '.json'
     with open(os.path.abspath(os.path.join(folder, filename)), 'w') as outfile:
         json.dump(model.table_of_sizing_results, outfile, ensure_ascii=False, indent=4)
