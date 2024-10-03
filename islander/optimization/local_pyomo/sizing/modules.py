@@ -220,11 +220,17 @@ def add_prosumer(model, prosumer_parameters):
     model.prosumer_installation_space = prosumer_parameters['prosumer_installation_space']
     model.total_prosumer_space = prosumer_parameters['total_prosumer_space']
 
+    # commented prosumer degradation and gamma applied to temperature  (20241003)
     model.prosumer_generation_coefficient = np.array([(model.irradiance[t] / model.prosumer_stc_irradiance) * (
-            model.prosumer_guaranteed_minimum_performance ** (
-            (t * model.hours_per_timestep) / (24 * 365 * model.prosumer_lifespan_years))) * (
-                                                              1 + model.prosumer_temperature_coefficient_gamma * (
-                                                              model.temperature[t] - model.prosumer_stc_temperature))
+        model.prosumer_guaranteed_minimum_performance
+
+        # ** (
+        # (t * model.hours_per_timestep) / (24 * 365 * model.prosumer_lifespan_years))
+
+    ) * (1
+         # + model.prosumer_temperature_coefficient_gamma * (
+         #                                                     model.temperature[t] - model.prosumer_stc_temperature)
+         )
                                                       for t in
                                                       range(model.timesteps_number * model.hours_per_timestep)])
 
