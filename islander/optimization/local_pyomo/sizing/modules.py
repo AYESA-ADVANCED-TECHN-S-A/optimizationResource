@@ -330,6 +330,8 @@ def add_hydrogen(model, hydrogen_parameters):
     model.hydrogen_tank_maintenance_cost = hydrogen_parameters['hydrogen_tank_maintenance_cost']
     model.hydrogen_charging_efficiency = hydrogen_parameters['hydrogen_charging_efficiency']
     model.hydrogen_discharging_efficiency = hydrogen_parameters['hydrogen_discharging_efficiency']
+
+    # initial_stored_hydrogen parameter is not being used in the optimization
     model.initial_stored_hydrogen = hydrogen_parameters['initial_stored_hydrogen']
     model.pci_h2 = hydrogen_parameters['pci_h2']
     model.hydrogen_installation_space = hydrogen_parameters['hydrogen_installation_space']
