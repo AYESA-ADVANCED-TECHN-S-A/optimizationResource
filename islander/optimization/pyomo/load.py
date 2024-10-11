@@ -143,7 +143,7 @@ def load_transportation_demand(df, avg_charging_power=11.0,
     if 'inhabitants_charging_percentage' in df.columns:
         return df
     else:
-        charging_profiles = get_charging_profiles(avg_charging_power=avg_charging_power)
+        charging_profiles = get_charging_profiles(avg_charging_power=avg_charging_power, row_n=len(df))
         # inhabitants_charging_percentage = pd.Series(charging_profiles[0], index=df.index)
         # urban_services_charging_percentage = pd.Series(charging_profiles[1], index=df.index)
         # tourists_charging_percentage = pd.Series(charging_profiles[2], index=df.index)
@@ -160,7 +160,7 @@ def load_number_of_vehicles(df):
     return df['inhabitants_vehicles'], df['tourists_vehicles'], df['urban_services_vehicles']
 
 
-def get_charging_profiles(avg_charging_power=22.0):
+def get_charging_profiles(avg_charging_power=22.0, row_n=8760):
     """
     Generate charging profiles from bibliography.
     This function has hardcoded values, and should be used only if the user cannot provide charging profiles
@@ -175,7 +175,8 @@ def get_charging_profiles(avg_charging_power=22.0):
     inhabitants_workweek = pd.concat([public_stations_inhabitants_weekday_percentage] * 5)
     inhabitants_weekend = pd.concat([public_stations_inhabitants_weekend_percentage] * 2)
     inhabitants_week = pd.concat([inhabitants_workweek, inhabitants_weekend])
-    inhabitants_year = pd.concat([inhabitants_week] * 53)[:8760]
+    inhabitants_year = pd.concat([inhabitants_week] * 53)
+    inhabitants_year = adapt_df_dimension(df=inhabitants_year, row_n=row_n, data_name='inhabitants_data')
 
     public_stations_urban_services_percentage = [1.5, 2.0, 1.7, 1.1, 0.9, 0.6, 0.6, 0.9, 2.2, 4.3, 6.0, 6.3, 6.4, 6.6,
                                                  6.9, 7.4, 8.5, 7.8, 7.2, 6.2, 5.0, 4.0, 3.4, 2.3]
@@ -188,7 +189,8 @@ def get_charging_profiles(avg_charging_power=22.0):
     urban_services_workweek = pd.concat([public_stations_urban_services_weekday_percentage] * 5)
     urban_services_weekend = pd.concat([public_stations_urban_services_weekend_percentage] * 2)
     urban_services_week = pd.concat([urban_services_workweek, urban_services_weekend])
-    urban_services_year = pd.concat([urban_services_week] * 53)[:8760]
+    urban_services_year = pd.concat([urban_services_week] * 53)
+    urban_services_year = adapt_df_dimension(df=urban_services_year, row_n=row_n, data_name='urban_services_data')
 
     tourists_cars_weekday = {'jan': 325, 'feb': 400, 'mar': 415, 'apr': 850, 'may': 915, 'jun': 900, 'jul': 1375,
                              'aug': 1700, 'sep': 1250, 'oct': 250, 'nov': 200, 'dec': 250}
@@ -208,5 +210,17 @@ def get_charging_profiles(avg_charging_power=22.0):
             avg_charging_power * tourists_cars_weekend['aug'])
     tourist_august_kw_percentage = pd.DataFrame(
         tourist_august_weekend_kw_percentage + tourist_august_weekday_kw_percentage) / 2.0
-    tourist_year = pd.concat([tourist_august_kw_percentage] * 565)[:8760]
+    tourist_year = pd.concat([tourist_august_kw_percentage] * 565)
+    tourist_year = adapt_df_dimension(df=tourist_year, row_n=row_n, data_name='tourist_data')
     return inhabitants_year, urban_services_year, tourist_year
+
+def adapt_df_dimension(df, row_n, data_name):
+    # TODO: add logs with information about excessive or deficient rows
+    if len(df) == row_n:
+        out_df = df[:row_n]
+    elif len(df) > row_n:
+        out_df = df[:row_n]
+        print(f'{data_name}: size {len(df)} longer than {row_n}, reducing data to {row_n}')
+    else:
+        out_df = pd.DataFrame()
+    return out_df
