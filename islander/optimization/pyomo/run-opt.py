@@ -5,7 +5,7 @@ import base64
 import threading
 from io import StringIO
 from time import time
-from datetime import timedelta
+from datetime import timedelta, datetime
 import yaml
 import pandas as pd
 from amqpstorm import Connection
@@ -108,8 +108,20 @@ def publish_rabbit(algorithm_exec_id, rabbit_channel, algorithm_result, exchange
 
 
 def csv_to_dataframe(csv_content):
-    df = pd.read_csv(csv_content, sep=';', index_col='date', parse_dates=True)
-    return df
+    seps = [';', ',']
+    # Trying with different separators
+    try:
+        for sep in seps:
+            try:
+                csv_content.seek(
+                    0)  # string object has a flow beahavior: after trying to read it, it modifies its shape. This takes back the original value
+                out_df = pd.read_csv(csv_content, sep=sep, index_col='date', parse_dates=True)
+                break
+            except:
+                continue
+    except:
+        out_df = pd.DataFrame()
+    return out_df
 
 
 def algorithm_input(rabbit_input, algorithm_exec_id, max_time_steps, exchange_publish, channel):
@@ -117,9 +129,13 @@ def algorithm_input(rabbit_input, algorithm_exec_id, max_time_steps, exchange_pu
 
     user_id = rabbit_input['userId']
     opts = json.loads(rabbit_input['executionParams'])
-    data_df = csv_to_dataframe(decode_CSV_content_base_64(opts['csv']))
+
+    csv_content = decode_CSV_content_base_64(opts['csv'])
+    data_df = csv_to_dataframe(csv_content)
 
     starting_day = data_df.index[0]
+    datetime_starting_day = check_datetime(input_data=starting_day)
+
     timesteps_number = opts['timesteps_number']
     hours_per_timestep = opts["hours_per_timestep"]
 
@@ -156,16 +172,17 @@ def algorithm_input(rabbit_input, algorithm_exec_id, max_time_steps, exchange_pu
 
     model, results = solve_model(model=model, solver=opts["solver"], verbose=opts["verbose"])
 
-    plot_operational_results(model=model, starting_hour=starting_day.date())
-    plot_operational_results_mpl(model=model, starting_hour=starting_day.date())
-    plot_generation_results(model=model, starting_hour=starting_day.date())
-    plot_storage_results(model=model, starting_hour=starting_day.date())
-    plot_operational_results_generation_vs_consumption(model=model, starting_hour=starting_day.date())
+    # TODO: manage plots in local execution
+    # plot_operational_results(model=model, starting_hour=datetime_starting_day.date())
+    # plot_operational_results_mpl(model=model, starting_hour=datetime_starting_day.date())
+    # plot_generation_results(model=model, starting_hour=datetime_starting_day.date())
+    # plot_storage_results(model=model, starting_hour=datetime_starting_day.date())
+    # plot_operational_results_generation_vs_consumption(model=model, starting_hour=datetime_starting_day.date())
 
-    save_sizing_results_to_csv(model=model, starting_day=starting_day)
-    result = save_sizing_results_to_json(model=model, starting_day=starting_day, exec_id=algorithm_exec_id)
-    save_operational_results_to_csv(model=model, starting_day=starting_day)
-    save_operational_results_to_json(model=model, starting_day=starting_day)
+    save_sizing_results_to_csv(model=model, starting_day=datetime_starting_day)
+    result = save_sizing_results_to_json(model=model, starting_day=datetime_starting_day, exec_id=algorithm_exec_id)
+    save_operational_results_to_csv(model=model, starting_day=datetime_starting_day)
+    save_operational_results_to_json(model=model, starting_day=datetime_starting_day)
 
     end = time()
     elapsed_time = int(end - start)
@@ -181,6 +198,12 @@ def algorithm_input(rabbit_input, algorithm_exec_id, max_time_steps, exchange_pu
     print(" done ")
     return result, user_id, algorithm_exec_id
 
+def check_datetime(input_data):
+    if isinstance(input_data, str):
+        out_data = datetime.strptime(input_data, '%d/%m/%Y %H:%M')
+    else:
+        out_data = input_data
+    return out_data
 
 if __name__ == '__main__':
     main()
