@@ -178,8 +178,9 @@ def update_ev_operational_results(model, ev_model):
              model.timesteps_range],
             model.hours_per_timestep).tolist()
     })
-    if model.flags['ev'] is True:
-        plot_ev_results(model=model, ev_model=ev_model, starting_hour=model.starting_day.date())
+    # TODO: manage plot in local execution
+    # if model.flags['ev'] is True:
+    #     plot_ev_results(model=model, ev_model=ev_model, starting_hour=model.starting_day)
     return model
 
 
