@@ -31,6 +31,24 @@ def csv_to_dataframe(csv_content):
     return df
 
 
+def check_interconnection_hydrogen_pvs(flags, parameters):
+    """
+    Checks the existence of interconnection when having hydrogen and PVs. If there isn't, one is added.
+        Args:
+            flags: dictionary with the devices flags information
+            parameters: dictionary with the devices parameters information
+
+        Returns:
+            updated flags and parameters with interconnection
+    """
+
+    if flags['existing_interconnection'] is False and flags['new_interconnection'] is False:
+        flags['existing_interconnection'] = True
+        parameters['existing_interconnection'] = {"cable_size": 8, "net_cost": 0.11}
+
+    return flags, parameters
+
+
 def get_model(timesteps_number: int = 8760,
               hours_per_timestep=1,
               population_density=160,
@@ -212,6 +230,11 @@ def get_model(timesteps_number: int = 8760,
         'existing_interconnection': existing_interconnection_parameters,
         'new_interconnection': new_interconnection_parameters
     }
+
+    # Introduces interconnection with default values if there is not one when having hydrogen and PVs
+    if model.flags['hydrogen'] and model.flags['solar_park']:
+        model.flags, model.parameters = check_interconnection_hydrogen_pvs(flags=model.flags,
+                                                                           parameters=model.parameters)
 
     # MODULES
     model.consumption_expr = model.consumption
