@@ -2,7 +2,7 @@ import sys, os
 import json
 from unittest.mock import patch
 import importlib.util
-from time import time
+import traceback
 
 pyomo_path = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(pyomo_path)
@@ -39,4 +39,8 @@ def run_custom():
 
 
 if __name__ == "__main__":
-    run_custom()
+
+    try:
+        run_custom()
+    except:
+        print(traceback.format_exc())

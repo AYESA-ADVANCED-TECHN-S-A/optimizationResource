@@ -86,14 +86,24 @@ def add_ev(model,
     ev_model.ev_already_installed_slow_charge_power = ev_parameters['already_installed_slow_charge_power']
     ev_model.ev_already_installed_fast_charge_power = ev_parameters['already_installed_fast_charge_power']
 
-    ev_model.ev_slow_charge_installation_cost = ev_parameters['slow_charge_installation_cost']
+    ev_model.ev_slow_charge_installation_cost = check_parameter_higher_than(
+        ev_parameters['slow_charge_installation_cost'], 0, 0.00001)
+    ev_model.ev_fast_charge_installation_cost = check_parameter_higher_than(
+        ev_parameters['fast_charge_installation_cost'], 0, 0.00001)
+
     ev_model.ev_slow_charge_maintenance_cost = ev_parameters['slow_charge_maintenance_cost']
-    ev_model.ev_fast_charge_installation_cost = ev_parameters['fast_charge_installation_cost']
+
     ev_model.ev_fast_charge_maintenance_cost = ev_parameters['fast_charge_maintenance_cost']
 
     ev_model.ev_slow_charge_station_installation_space = ev_parameters['slow_charge_station_installation_space']
     ev_model.ev_fast_charge_station_installation_space = ev_parameters['fast_charge_station_installation_space']
     ev_model.ev_total_charging_station_space = ev_parameters['total_charging_station_space']
+
+    if (ev_model.ev_already_installed_slow_charge_power * ev_model.ev_slow_charge_station_installation_space +
+            ev_model.ev_already_installed_fast_charge_power * ev_model.ev_fast_charge_station_installation_space
+            > ev_model.ev_total_charging_station_space):
+        raise Exception("'Available space to install chargers' value is too low: fast and slow already installed "
+                        "chargers space exceeds this value.")
 
     # Variable
     # ev_model.ev_max_charge_power = pyo.Var(within=pyo.NonNegativeReals)
@@ -130,7 +140,6 @@ def add_ev(model,
     #     + ev_model.ev_tourists_charging_percentage[t] * ev_model.ev_tourists_vehicles[t]
     #     for t in model.timesteps_range]
 
-
     # Objective function
     ev_model.obj = pyo.Objective(expr=ev_model.ev_slow_charge_installation_cost * (
             ev_model.ev_total_slow_charge_stations - ev_model.ev_already_installed_slow_charge_power) + \
@@ -144,9 +153,10 @@ def add_ev(model,
     ev_model, ev_results = solve_ev_model(model=ev_model, solver=ev_model.solver, verbose=ev_model.verbose)
 
     model.consumption_expr = [
-            model.consumption_expr[t] + ev_model.ev_slow_charge_max_power * pyo.value(ev_model.ev_active_slow_charge_stations[t])
-            + ev_model.ev_fast_charge_max_power * pyo.value(ev_model.ev_active_fast_charge_stations[t])
-            for t in model.timesteps_range]
+        model.consumption_expr[t] + ev_model.ev_slow_charge_max_power * pyo.value(
+            ev_model.ev_active_slow_charge_stations[t])
+        + ev_model.ev_fast_charge_max_power * pyo.value(ev_model.ev_active_fast_charge_stations[t])
+        for t in model.timesteps_range]
 
     get_ev_results(model=model, ev_model=ev_model)
     return model
@@ -182,6 +192,24 @@ def update_ev_operational_results(model, ev_model):
     # if model.flags['ev'] is True:
     #     plot_ev_results(model=model, ev_model=ev_model, starting_hour=model.starting_day)
     return model
+
+
+def check_parameter_higher_than(input_data, min_value, alternative_value):
+    """
+    Check if the input data is higher than a specified minimum value.
+
+    Parameters:
+    input_data (float): The value to be checked.
+    min_value (float): The minimum value to compare against.
+    alternative_value (float): The value to return if input_data is less than or equal to min_value.
+
+    Returns:
+    float: Returns input_data if it is greater than min_value, otherwise returns alternative_value.
+    """
+
+    if input_data <= min_value:
+        return alternative_value
+    return input_data
 
 
 def get_ev_results(model, ev_model):

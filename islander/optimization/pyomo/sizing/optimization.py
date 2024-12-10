@@ -7,7 +7,7 @@ import pyomo.environ as pyo
 from islander.optimization.pyomo.sizing.save import get_table_results
 
 
-def solve_model(model, solver='cplex', verbose=True):
+def solve_model(model, solver='cplex', verbose=True, show_all_variables=True):
     """
     Solve the model.
     """
@@ -18,7 +18,7 @@ def solve_model(model, solver='cplex', verbose=True):
     results = opt.solve(model, tee=verbose)
     print('Finish!')
     # results.write()
-    if verbose is True:
+    if show_all_variables is True:
         model.display()
 
     model = get_table_results(model)
@@ -180,8 +180,6 @@ def get_model(timesteps_number: int = 8760,
     # Results initialization
     model.table_of_sizing_results = {}
     model.table_of_operational_results = {}
-
-
 
     # DATA
     model.starting_day = data_df.index[0]
