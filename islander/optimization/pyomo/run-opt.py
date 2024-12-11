@@ -59,7 +59,7 @@ def rabbit_declare_infrastructure(rabbit_listener_queue, rabbit_result_queue, ra
 def decode_CSV_content_base_64(content_base64: str):
     if content_base64 is not None:
         content_bytes = base64.b64decode(content_base64)
-        content_str = content_bytes.decode('utf-8')
+        content_str = content_bytes.decode('utf-8').replace('"', '')
         return StringIO(content_str)
 
 
@@ -109,6 +109,7 @@ def publish_rabbit(algorithm_exec_id, rabbit_channel, algorithm_result, exchange
 
 def csv_to_dataframe(csv_content):
     seps = [';', ',']
+    out_df = pd.DataFrame()
     # Trying with different separators
     try:
         for sep in seps:
@@ -124,6 +125,12 @@ def csv_to_dataframe(csv_content):
     return out_df
 
 
+def check_df_column_type(df, column_name, column_types):
+    if df[column_name].dtype in column_types:
+        return True
+    return False
+
+
 def algorithm_input(rabbit_input, algorithm_exec_id, max_time_steps, exchange_publish, channel):
     start = time()
 
@@ -132,6 +139,15 @@ def algorithm_input(rabbit_input, algorithm_exec_id, max_time_steps, exchange_pu
 
     csv_content = decode_CSV_content_base_64(opts['csv'])
     data_df = csv_to_dataframe(csv_content)
+
+    if data_df.empty is True:
+        raise Exception('Issues decoding csv field, please check input file')
+
+    correct_type = all([check_df_column_type(df=data_df, column_name=col, column_types=['float64', 'int64']) for col in
+                        data_df.columns])
+
+    if correct_type is False:
+        print(f'Not all dataframe (from csv) columns have the correct format. They should all be float64 or int64.')
 
     starting_day = data_df.index[0]
     datetime_starting_day = check_datetime(input_data=starting_day)
@@ -170,7 +186,7 @@ def algorithm_input(rabbit_input, algorithm_exec_id, max_time_steps, exchange_pu
         data_df=data_df
     )
 
-    model, results = solve_model(model=model, solver=opts["solver"], verbose=opts["verbose"])
+    model, results = solve_model(model=model, solver=opts["solver"], verbose=opts["verbose"], show_all_variables=False)
 
     # TODO: manage plots in local execution
     # plot_operational_results(model=model, starting_hour=datetime_starting_day.date())
@@ -198,12 +214,14 @@ def algorithm_input(rabbit_input, algorithm_exec_id, max_time_steps, exchange_pu
     print(" done ")
     return result, user_id, algorithm_exec_id
 
+
 def check_datetime(input_data):
     if isinstance(input_data, str):
         out_data = datetime.strptime(input_data, '%d/%m/%Y %H:%M')
     else:
         out_data = input_data
     return out_data
+
 
 if __name__ == '__main__':
     main()
