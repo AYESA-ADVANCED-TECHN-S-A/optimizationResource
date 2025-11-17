@@ -7,19 +7,8 @@ prod:
   max_time_steps: 2500
 
   rabbit:
-    host: rabbit-prod.gridpilot.com
-    port: 5672
-    username: guest
-    password: A902+p4gg#YVDTeK
-    virtual_host: /
-
-demo:
-
-  max_time_steps: 750
-
-  rabbit:
-    host: rabbitmq.aws-demo.gridpilot.com
-    port: 5672
-    username: guest
-    password: LBl+4*ar!IY5NbuW
-    virtual_host: /
+    host: RABBIT_HOST
+    port: RABBIT_PORT
+    username: RABBIT_USER
+    password: RABBIT_PASS
+    virtual_host: RABBIT_VHOST
